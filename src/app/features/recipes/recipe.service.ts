@@ -1,4 +1,6 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 import {
   collection,
   deleteDoc,
@@ -16,6 +18,7 @@ import {
 } from 'firebase/firestore';
 import { Recipe, normalizeSearchText, recipeSchema } from './recipe.model';
 import { getFirebaseFirestore } from '../../core/firebase/firestore.client';
+import { environment } from '../../../environments/environment';
 
 export type RecipeDraft = Omit<
   Recipe,
@@ -29,9 +32,11 @@ export interface RecipePage {
 
 @Injectable({ providedIn: 'root' })
 export class RecipeService {
-  readonly isConfigured = getFirebaseFirestore() !== null;
+  private readonly http = inject(HttpClient);
+  readonly isConfigured = environment.useMockData || getFirebaseFirestore() !== null;
 
   async listCatalog(): Promise<RecipePage> {
+    if (environment.useMockData) return firstValueFrom(this.http.get<RecipePage>('/api/mock/recipes'));
     const firestore = getFirebaseFirestore();
     if (!firestore) return { recipes: [], isPartial: false };
 
@@ -58,6 +63,7 @@ export class RecipeService {
   }
 
   async getById(id: string): Promise<Recipe | null> {
+    if (environment.useMockData) return firstValueFrom(this.http.get<Recipe>(`/api/mock/recipes/${encodeURIComponent(id)}`));
     const firestore = getFirebaseFirestore();
     if (!firestore) return null;
     const snapshot = await getDoc(doc(firestore, 'recipes', id));

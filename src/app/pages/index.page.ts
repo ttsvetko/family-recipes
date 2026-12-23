@@ -7,6 +7,15 @@ import { RecipeSort, SearchService } from '../features/recipes/search.service';
 import { NetworkStatusService } from '../core/network/network-status.service';
 import { AuthService } from '../core/auth/auth.service';
 import { FavoriteService } from '../features/recipes/favorite.service';
+import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatCardModule } from '@angular/material/card';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatToolbarModule } from '@angular/material/toolbar';
+import { environment } from '../../environments/environment';
 
 const categoryLabels: Record<RecipeCategory, string> = {
   soups: 'Супи',
@@ -23,41 +32,40 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
 
 @Component({
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatCardModule, MatChipsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatToolbarModule],
   template: `
     <main class="page">
-      <header>
-        <a routerLink="/" class="brand">Рецепти</a>
-        <nav><a routerLink="/shopping">Списък</a><a routerLink="/login">Вход</a></nav>
-      </header>
-      <section class="catalog" aria-labelledby="catalog-title">
-        <div class="catalog-heading">
-          <h1 id="catalog-title">Рецепти</h1>
-          <button class="button" type="button" routerLink="/new" [disabled]="!network.isOnline()">Нова рецепта</button>
+      <mat-toolbar class="topbar">
+        <h1 class="brand"><a routerLink="/">Рецепти</a></h1>
+        <span class="toolbar-spacer"></span>
+        <a mat-button routerLink="/shopping">Списък</a><a mat-button routerLink="/login">Вход</a>
+      </mat-toolbar>
+      @if (demoMode) { <p class="demo-notice" role="status">Демо режим · примерни рецепти; промените не се записват във Firebase.</p> }
+      <section class="catalog" aria-label="Каталог с рецепти">
+        <div class="catalog-actions">
+          <mat-button-toggle-group aria-label="Показване на рецепти" [value]="favoritesOnly() ? 'favorites' : 'all'" (change)="showFavorites($event.value === 'favorites')">
+          <mat-button-toggle value="all">Всички</mat-button-toggle>
+          @if (auth.isAuthenticated() && auth.isAuthorized()) {
+            <mat-button-toggle value="favorites">♡ Любими</mat-button-toggle>
+          }
+          </mat-button-toggle-group>
         </div>
-        <div class="view-switch" role="group" aria-label="Показване на рецепти">
-          <button type="button" [class.active]="!favoritesOnly()" (click)="showFavorites(false)">Всички</button>
-          <button type="button" [class.active]="favoritesOnly()" [disabled]="!auth.isAuthorized()" (click)="showFavorites(true)" [attr.aria-pressed]="favoritesOnly()">♡ Любими</button>
-          @if (!auth.isAuthorized()) { <a class="login-hint" routerLink="/login">Влезте, за да запазвате любими</a> }
+        <div class="search-row">
+          <mat-form-field class="search-field" appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Рецепта или съставка</mat-label>
+            <input matInput type="search" aria-label="Търсене на рецепта или съставка" [ngModel]="query()" (ngModelChange)="setQuery($event)" />
+          </mat-form-field>
+          <button mat-stroked-button type="button" (click)="toggleFilters()" [attr.aria-expanded]="filtersExpanded()" aria-controls="catalog-filters"><span class="filter-content">Филтри <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path [attr.d]="filtersExpanded() ? 'm3 10 5-5 5 5' : 'm3 6 5 5 5-5'" /></svg></span></button>
         </div>
-        <div class="filters" aria-label="Филтри на каталога">
-          <label>Търсене<input type="search" [ngModel]="query()" (ngModelChange)="setQuery($event)" placeholder="Рецепта, съставка…" /></label>
-          <label>Категория
-            <select [ngModel]="category()" (ngModelChange)="setCategory($event)">
-              <option value="">Всички</option>
-              @for (option of categories; track option.value) { <option [value]="option.value">{{ option.label }}</option> }
-            </select>
-          </label>
-          <label>Таг<input type="search" [ngModel]="tag()" (ngModelChange)="setTag($event)" placeholder="например постно" /></label>
-          <label>До (минути)<input type="number" min="1" [ngModel]="maxMinutes()" (ngModelChange)="setMaxMinutes($event)" /></label>
-          <label>Подреждане
-            <select [ngModel]="sort()" (ngModelChange)="setSort($event)">
-              <option value="newest">Най-нови</option><option value="oldest">Най-стари</option>
-              <option value="title-asc">Име А–Я</option><option value="title-desc">Име Я–А</option>
-            </select>
-          </label>
-          <button type="button" class="clear-button" (click)="clearFilters()">Изчисти</button>
-        </div>
+        @if (filtersExpanded()) {
+          <div id="catalog-filters" class="filters" aria-label="Допълнителни филтри" role="group">
+            <mat-form-field appearance="outline"><mat-label>Категория</mat-label><mat-select [ngModel]="category()" (ngModelChange)="setCategory($event)"><mat-option value="">Всички</mat-option>@for (option of categories; track option.value) { <mat-option [value]="option.value">{{ option.label }}</mat-option> }</mat-select></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Таг</mat-label><input matInput type="search" [ngModel]="tag()" (ngModelChange)="setTag($event)" placeholder="например постно" /></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>До (минути)</mat-label><input matInput type="number" min="1" [ngModel]="maxMinutes()" (ngModelChange)="setMaxMinutes($event)" /></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Подреждане</mat-label><mat-select [ngModel]="sort()" (ngModelChange)="setSort($event)"><mat-option value="newest">Най-нови</mat-option><mat-option value="oldest">Най-стари</mat-option><mat-option value="title-asc">Име А–Я</mat-option><mat-option value="title-desc">Име Я–А</mat-option></mat-select></mat-form-field>
+            <button mat-button type="button" (click)="clearFilters()">Изчисти</button>
+          </div>
+        }
         @if (loading()) { <p class="catalog-message" role="status">Зареждане на рецепти…</p> }
         @if (error(); as message) { <p class="catalog-message error" role="alert">{{ message }}</p> }
         @if (!loading() && !error()) {
@@ -70,67 +78,67 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
             @if (isPartial()) { <p class="catalog-message">Показани са първите 500 рецепти. Стеснете търсенето с филтрите.</p> }
             <div class="recipe-grid">
               @for (recipe of results(); track recipe.id) {
-                <article class="recipe-card">
+                <mat-card class="recipe-card">
                 <a class="recipe-link" [routerLink]="['/recipes', recipe.id]" [queryParams]="currentParams()">
                   <div class="recipe-image" aria-hidden="true">{{ categoryEmoji[recipe.category] }}</div>
-                  <div class="recipe-card-content">
-                    <span class="category-label">{{ categoryLabels[recipe.category] }}</span>
+                  <mat-card-content class="recipe-card-content">
                     <h3>{{ recipe.title }}</h3>
-                    @if (recipe.description) { <p>{{ recipe.description }}</p> }
-                    @if (recipe.prepMinutes || recipe.cookMinutes) {
-                      <span class="recipe-time">{{ (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0) }} мин.</span>
-                    }
-                  </div>
+                    @if (recipe.description) { <p>{{ recipe.description }}</p> } @else { <p aria-hidden="true">&nbsp;</p> }
+                    <mat-chip-set class="recipe-meta" aria-label="Категория и време за приготвяне">
+                      <mat-chip>{{ categoryLabels[recipe.category] }}</mat-chip>
+                      @if (recipe.prepMinutes || recipe.cookMinutes) {
+                        <mat-chip class="duration-chip">{{ (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0) }} мин.</mat-chip>
+                      }
+                    </mat-chip-set>
+                  </mat-card-content>
                 </a>
-                <button class="heart" type="button" [disabled]="!auth.isAuthorized() || favoriteBusy().has(recipe.id)" (click)="toggleFavorite(recipe.id, $event)" [attr.aria-pressed]="isFavorite(recipe.id)" [attr.aria-label]="isFavorite(recipe.id) ? 'Премахни от любими' : 'Добави в любими'">{{ isFavorite(recipe.id) ? '♥' : '♡' }}</button>
-                </article>
+                <button mat-icon-button class="heart" type="button" [disabled]="!auth.isAuthorized() || favoriteBusy().has(recipe.id)" (click)="toggleFavorite(recipe.id, $event)" [attr.aria-pressed]="isFavorite(recipe.id)" [attr.aria-label]="isFavorite(recipe.id) ? 'Премахни от любими' : 'Добави в любими'"><span aria-hidden="true">{{ isFavorite(recipe.id) ? '♥' : '♡' }}</span></button>
+                </mat-card>
               }
             </div>
           }
         }
       </section>
+      <button mat-fab extended class="new-recipe-fab" type="button" routerLink="/new" [disabled]="!network.isOnline()"><span class="fab-plus" aria-hidden="true">+</span>Нова рецепта</button>
     </main>
   `,
   styles: [
     `
-      :host { display: block; min-height: 100dvh; background: #fffaf3; }
-      header, nav, .catalog-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-      header { position: sticky; top: 0; z-index: 2; padding: .8rem max(1rem, calc((100% - 72rem) / 2)); background: #fffaf3ee; border-bottom: 1px solid #e8dfd3; backdrop-filter: blur(12px); }
-      .brand { font-size: 1.25rem; font-weight: 800; text-decoration: none; }
-      nav { gap: 1.25rem; }
-      nav a { text-decoration: none; }
-      .catalog { width: min(100% - 2rem, 72rem); margin: 0 auto; padding: 1.25rem 0 5rem; }
-      .catalog h1 { font-size: clamp(1.6rem, 4vw, 2.25rem); margin: 0; }
-      .catalog-heading button { border: 0; font: inherit; cursor: pointer; }
-      .catalog-heading button:disabled { opacity: .55; cursor: not-allowed; }
-      .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .75rem; align-items: end; margin: 1rem 0 1.5rem; }
-      label { display: grid; gap: .35rem; font-size: .88rem; font-weight: 650; }
-      input, select { width: 100%; min-height: 46px; border: 1px solid #d5cabc; border-radius: .55rem; background: white; color: inherit; padding: .65rem .7rem; font: inherit; }
-      .clear-button { min-height: 46px; border: 1px solid #d5cabc; border-radius: .55rem; background: transparent; padding: .65rem .8rem; font: inherit; cursor: pointer; }
-      .result-count { color: #62594e; font-size: .9rem; }
-      .recipe-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
-      .recipe-card { display: block; overflow: hidden; border: 1px solid #e8dfd3; border-radius: .85rem; background: white; text-decoration: none; }
-      .recipe-card:hover { border-color: #9c805e; }
-      .recipe-card { position: relative; }
-      .recipe-link { display: block; color: inherit; text-decoration: none; }
-      .heart { position: absolute; top: .65rem; right: .65rem; width: 44px; height: 44px; border: 0; border-radius: 50%; background: white; color: #a32643; box-shadow: 0 1px 5px #0002; font-size: 1.7rem; cursor: pointer; }
-      .view-switch { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .9rem 0 1rem; }
-      .view-switch button { min-height: 44px; border: 1px solid #d5cabc; border-radius: 999px; padding: .55rem 1rem; background: white; color: inherit; font: inherit; cursor: pointer; }
-      .view-switch button.active { background: #543c2b; color: white; border-color: #543c2b; }
-      .login-hint { font-size: .85rem; }
-      .recipe-image { display: grid; min-height: 8rem; place-items: center; background: #efe7db; font-size: 3rem; }
-      .recipe-card-content { padding: 1rem; }
-      .category-label, .recipe-time { color: #76552e; font-size: .8rem; font-weight: 700; }
-      .recipe-card h3 { margin: .4rem 0; font-size: 1.2rem; }
-      .recipe-card p { margin: .35rem 0 .75rem; color: #62594e; }
-      .catalog-message { padding: 1.25rem; border-radius: .65rem; background: #f0e9dd; }
-      .catalog-message.error { background: #fff0ed; color: #a32620; }
-      @media (max-width: 600px) { .catalog { width: calc(100% - 1.25rem); padding-top: .9rem; } header { padding-inline: .75rem; } nav { gap: .8rem; } .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; } .filters label:first-child { grid-column: 1 / -1; } .recipe-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; } .recipe-image { min-height: 6rem; font-size: 2.4rem; } .recipe-card-content { padding: .7rem; } .recipe-card h3 { font-size: 1rem; } .recipe-card p { font-size: .88rem; } .heart { top: .4rem; right: .4rem; width: 42px; height: 42px; } .catalog-heading .button { min-height: 44px; padding: .55rem .7rem; } }
+      :host { display: block; min-height: 100dvh; background: var(--mat-sys-background); }
+      .page { padding-top: 0; }
+      .topbar { position: sticky; top: 0; z-index: 2; padding-inline: max(1rem, calc((100% - 72rem) / 2)); }
+      .toolbar-spacer { flex: 1; }
+      .brand { margin: 0; font-size: 1.25rem; font-weight: 800; }
+      .brand a { text-decoration: none; }
+      .catalog { width: min(100% - 2rem, 72rem); margin: 0 auto; padding: 1.25rem 0 calc(8rem + env(safe-area-inset-bottom)); }
+      .catalog-actions { display: flex; margin: .25rem 0 1rem; }
+      .search-row { display: flex; align-items: center; gap: .6rem; margin: .8rem 0 .65rem; }
+      .search-field { flex: 1 1 auto; min-width: 0; }
+      .filter-content { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; }
+      .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .5rem; align-items: start; margin: 0 0 1rem; padding: .8rem; border: 1px solid var(--mat-sys-outline-variant); border-radius: var(--mat-sys-corner-large); background: var(--mat-sys-surface-container-low); }
+      .recipe-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); grid-auto-rows: auto; gap: 1rem; }
+      .recipe-card { position: relative; display: grid; grid-row: span 4; grid-template-rows: subgrid; overflow: hidden; border-radius: .85rem; }
+      .recipe-link { display: grid; grid-row: span 4; grid-template-rows: subgrid; color: inherit; text-decoration: none; }
+      .recipe-image { grid-row: 1; }
+      .recipe-card-content { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-items: start; }
+      .recipe-card-content h3, .recipe-card-content p { margin-block: 0; }
+      .recipe-meta { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: .5rem; margin-top: .75rem; }
+      :host ::ng-deep .recipe-meta .mdc-evolution-chip-set__chips { width: 100%; justify-content: space-between; }
+      .recipe-meta mat-chip { max-width: calc(50% - .25rem); }
+      .recipe-meta .duration-chip { margin-left: auto; }
+      .heart { position: absolute; top: .65rem; right: .65rem; color: var(--mat-sys-error); }
+      .new-recipe-fab { position: fixed; z-index: 5; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); }
+      .recipe-image { display: grid; min-height: 8rem; place-items: center; background: var(--mat-sys-surface-container-high); font-size: 3rem; }
+      .catalog-message { padding: 1.25rem; border-radius: var(--mat-sys-corner-large); background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+      .demo-notice { margin: 0; padding: .65rem 1rem; text-align: center; background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); font-size: .9rem; }
+      .catalog-message.error { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
+      @media (max-width: 600px) { .catalog { width: calc(100% - 1.25rem); padding-top: .7rem; } .topbar { padding-inline: .5rem; } .search-row { gap: .35rem; } .filters { grid-template-columns: 1fr; gap: .2rem; padding: .65rem; } .recipe-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; } .recipe-image { min-height: 6rem; font-size: 2.4rem; } .heart { top: .4rem; right: .4rem; } .new-recipe-fab { right: max(.75rem, env(safe-area-inset-right)); bottom: max(.75rem, env(safe-area-inset-bottom)); } }
       @media (max-width: 360px) { .recipe-grid { grid-template-columns: 1fr; } }
     `,
   ],
 })
 export class IndexPage implements OnInit {
+  readonly demoMode = environment.useMockData;
   private readonly recipeService = inject(RecipeService);
   private readonly searchService = inject(SearchService);
   private readonly route = inject(ActivatedRoute);
@@ -141,6 +149,7 @@ export class IndexPage implements OnInit {
   readonly favoriteIds = signal<Set<string>>(new Set());
   readonly favoriteBusy = signal<Set<string>>(new Set());
   readonly favoritesOnly = signal(false);
+  readonly filtersExpanded = signal(false);
 
   readonly categoryLabels = categoryLabels;
   readonly categoryEmoji: Record<RecipeCategory, string> = {
@@ -227,6 +236,7 @@ export class IndexPage implements OnInit {
 
   isFavorite(id: string): boolean { return this.favoriteIds().has(id); }
   showFavorites(value: boolean): void { this.favoritesOnly.set(value); }
+  toggleFilters(): void { this.filtersExpanded.update((expanded) => !expanded); }
   async toggleFavorite(id: string, event: Event): Promise<void> {
     event.preventDefault(); event.stopPropagation();
     const uid = this.auth.currentUser()?.uid;

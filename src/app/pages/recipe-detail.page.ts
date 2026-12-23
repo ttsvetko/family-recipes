@@ -5,10 +5,16 @@ import { RecipeService } from '../features/recipes/recipe.service';
 import { ShoppingListService } from '../features/shopping/shopping-list.service';
 import { AuthService } from '../core/auth/auth.service';
 import { ImageService } from '../features/recipes/image.service';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 
 @Component({
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, MatButtonModule, MatCardModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, MatProgressBarModule],
   template: `
     <main class="page recipe-detail">
       <a routerLink="/" [queryParams]="returnParams">← Към каталога</a>
@@ -26,7 +32,7 @@ import { ImageService } from '../features/recipes/image.service';
               <span>{{ item.baseServings }} порции</span>
             </div>
             @if (auth.isAuthorized()) {
-              <a class="quiet-button edit-link" [routerLink]="['/recipes', item.id, 'edit']">Редактирай</a>
+              <a mat-stroked-button class="edit-link" [routerLink]="['/recipes', item.id, 'edit']">Редактирай</a>
             }
           </header>
           @if (imageUrl(); as url) { <img class="recipe-image" [src]="url" [alt]="item.imageAlt || item.title" decoding="async" /> }
@@ -34,15 +40,13 @@ import { ImageService } from '../features/recipes/image.service';
           <section class="ingredients-section" aria-labelledby="ingredients-heading">
             <div class="section-heading">
               <h2 id="ingredients-heading">Съставки</h2>
-              <label class="servings">Порции
-                <input type="number" min="1" max="100" [value]="servings()" (change)="setServings($event)" />
-              </label>
+              <mat-form-field class="servings" appearance="outline"><mat-label>Порции</mat-label><input matInput type="number" min="1" max="100" [value]="servings()" (change)="setServings($event)" /></mat-form-field>
             </div>
             <ul class="ingredients-list">
               @for (ingredient of item.ingredients; track ingredient.id) {
                 <li>
                   <label class="ingredient-row">
-                    <input type="checkbox" [checked]="checkedIngredients().has(ingredient.id)" (change)="toggleIngredient(ingredient.id)" />
+                    <mat-checkbox [checked]="checkedIngredients().has(ingredient.id)" (change)="toggleIngredient(ingredient.id)"></mat-checkbox>
                     <span><strong>{{ ingredientQuantity(ingredient, item) }}</strong> {{ ingredient.name }}
                       @if (ingredient.preparation) { <small>({{ ingredient.preparation }})</small> }
                     </span>
@@ -50,30 +54,30 @@ import { ImageService } from '../features/recipes/image.service';
                 </li>
               }
             </ul>
-            <button type="button" class="quiet-button" (click)="copyIngredients(item)">Копирай съставките</button>
-            <button type="button" class="quiet-button" (click)="addSelectedIngredients(item)">Добави избраните към списъка</button>
+            <button mat-stroked-button type="button" (click)="copyIngredients(item)">Копирай съставките</button>
+            <button mat-flat-button color="primary" type="button" (click)="addSelectedIngredients(item)">Добави избраните към списъка</button>
             @if (copyMessage()) { <span class="copy-message" role="status">{{ copyMessage() }}</span> }
           </section>
 
           <section class="instructions-section" aria-labelledby="instructions-heading">
             <div class="section-heading">
               <h2 id="instructions-heading">Начин на приготвяне</h2>
-              <button type="button" class="button" (click)="toggleCookingMode()">
+              <button mat-flat-button color="primary" type="button" (click)="toggleCookingMode()">
                 {{ cookingMode() ? 'Изход от режим Готвене' : 'Режим Готвене' }}
               </button>
             </div>
             @if (cookingMode()) {
               @if (currentStep(); as step) {
-                <div class="cooking-card">
+                <mat-card class="cooking-card"><mat-card-content>
                   <p class="progress">Стъпка {{ stepIndex() + 1 }} от {{ item.instructions.length }}</p>
-                  <progress [value]="stepIndex() + 1" [max]="item.instructions.length"></progress>
+                  <mat-progress-bar mode="determinate" [value]="(stepIndex() + 1) / item.instructions.length * 100"></mat-progress-bar>
                   <p class="cooking-instruction">{{ step.instruction }}</p>
-                  <label class="step-check"><input type="checkbox" [checked]="completedSteps().has(step.id)" (change)="toggleStep(step.id)" /> Готово</label>
+                  <mat-checkbox class="step-check" [checked]="completedSteps().has(step.id)" (change)="toggleStep(step.id)">Готово</mat-checkbox>
                   <div class="step-navigation">
-                    <button class="quiet-button" type="button" [disabled]="stepIndex() === 0" (click)="stepIndex.update((value) => value - 1)">Предишна</button>
-                    <button class="button" type="button" [disabled]="stepIndex() >= item.instructions.length - 1" (click)="stepIndex.update((value) => value + 1)">Следваща</button>
+                    <button mat-stroked-button type="button" [disabled]="stepIndex() === 0" (click)="stepIndex.update((value) => value - 1)">Предишна</button>
+                    <button mat-flat-button color="primary" type="button" [disabled]="stepIndex() >= item.instructions.length - 1" (click)="stepIndex.update((value) => value + 1)">Следваща</button>
                   </div>
-                </div>
+                </mat-card-content></mat-card>
               } @else { <p>Добавете стъпки към рецептата, за да използвате този режим.</p> }
               @if (!wakeLockAvailable()) { <p class="hint">Този браузър не поддържа поддържане на екрана включен.</p> }
             } @else {
@@ -81,7 +85,7 @@ import { ImageService } from '../features/recipes/image.service';
                 @for (step of item.instructions; track step.id) {
                   <li>
                     <label class="step-row">
-                      <input type="checkbox" [checked]="completedSteps().has(step.id)" (change)="toggleStep(step.id)" />
+                      <mat-checkbox [checked]="completedSteps().has(step.id)" (change)="toggleStep(step.id)"></mat-checkbox>
                       <span>{{ step.instruction }}</span>
                     </label>
                   </li>
@@ -102,30 +106,24 @@ import { ImageService } from '../features/recipes/image.service';
       .recipe-image { display: block; width: 100%; max-height: 34rem; object-fit: cover; border-radius: .9rem; margin-bottom: 1.5rem; }
       h1 { margin: .4rem 0 1rem; }
       h2 { font-size: clamp(1.4rem, 4vw, 2rem); margin: 0; }
-      .description { max-width: 46rem; font-size: 1.15rem; color: #62594e; }
-      .metadata { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; color: #62594e; font-size: .92rem; }
+      .description { max-width: 46rem; font-size: 1.15rem; color: var(--mat-sys-on-surface-variant); }
+      .metadata { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; color: var(--mat-sys-on-surface-variant); font-size: .92rem; }
       .edit-link { width: fit-content; margin-top: 1rem; text-decoration: none; }
-      .ingredients-section, .instructions-section, .notes { padding: 1.5rem 0; border-top: 1px solid #e8dfd3; }
+      .ingredients-section, .instructions-section, .notes { padding: 1.5rem 0; border-top: 1px solid var(--mat-sys-outline-variant); }
       .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-      .servings { display: flex; align-items: center; gap: .5rem; font-weight: 650; }
-      .servings input { width: 5rem; min-height: 44px; padding: .5rem; border: 1px solid #d5cabc; border-radius: .5rem; font: inherit; }
+      .servings { width: 8rem; }
       .ingredients-list, .steps-list { list-style: none; padding: 0; margin: 1rem 0; }
-      .ingredients-list li, .steps-list li { border-bottom: 1px solid #eee7df; }
+      .ingredients-list li, .steps-list li { border-bottom: 1px solid var(--mat-sys-outline-variant); }
       .ingredient-row, .step-row { display: flex; align-items: flex-start; gap: .8rem; min-height: 48px; padding: .75rem .25rem; line-height: 1.5; }
-      input[type='checkbox'] { width: 1.2rem; height: 1.2rem; margin-top: .15rem; accent-color: #38533b; flex: 0 0 auto; }
-      small { color: #62594e; }
-      .quiet-button { min-height: 44px; padding: .55rem .8rem; border: 1px solid #d5cabc; border-radius: .55rem; background: transparent; color: inherit; font: inherit; cursor: pointer; }
-      .quiet-button:disabled { opacity: .5; cursor: default; }
-      .copy-message { margin-left: .75rem; color: #38533b; }
-      .cooking-card { margin-top: 1rem; padding: clamp(1.25rem, 5vw, 2.5rem); border-radius: .9rem; background: #f0e9dd; }
+      small { color: var(--mat-sys-on-surface-variant); }
+      .copy-message { margin-left: .75rem; color: var(--mat-sys-primary); }
+      .cooking-card { margin-top: 1rem; }
       .progress { font-weight: 700; }
-      progress { width: 100%; height: .75rem; accent-color: #38533b; }
       .cooking-instruction { min-height: 8rem; font-size: clamp(1.5rem, 5vw, 2.25rem); line-height: 1.4; }
       .step-check { display: flex; gap: .6rem; align-items: center; min-height: 48px; }
       .step-navigation { display: flex; justify-content: space-between; gap: .75rem; margin-top: 1.5rem; }
-      button { font: inherit; }
-      .hint, .message { padding: 1rem; border-radius: .6rem; background: #f0e9dd; }
-      .error { background: #fff0ed; color: #a32620; }
+      .hint, .message { padding: 1rem; border-radius: var(--mat-sys-corner-large); background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+      .error { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
       @media (max-width: 520px) { .section-heading { align-items: flex-start; flex-direction: column; } }
     `,
   ],

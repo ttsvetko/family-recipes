@@ -1,19 +1,22 @@
 import { Component, effect, inject } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
 
 @Component({
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, MatButtonModule, MatCardModule],
   template: `
     <main class="page login-page">
-      <a routerLink="/">← Начало</a>
-      <section class="login-card">
+      <a mat-button class="back-link" routerLink="/">← Начало</a>
+      <mat-card class="login-card">
+        <mat-card-content>
         <p class="eyebrow">СЕМЕЕН ДОСТЪП</p>
         <h1>Вход</h1>
         <p>Влезте с Google, за да управлявате семейните рецепти.</p>
         @if (auth.isConfigured) {
-          <button class="button" type="button" [disabled]="auth.isLoading()" (click)="signIn()">
+          <button mat-flat-button color="primary" type="button" [disabled]="auth.isLoading()" (click)="signIn()">
             {{ auth.isLoading() ? 'Зареждане…' : 'Продължи с Google' }}
           </button>
         } @else {
@@ -25,18 +28,19 @@ import { AuthService } from '../core/auth/auth.service';
         @if (auth.isAuthenticated() && !auth.isAuthorized()) {
           <p class="error" role="alert">Този Google профил няма достъп до семейния каталог.</p>
         }
-      </section>
+        </mat-card-content>
+      </mat-card>
     </main>
   `,
   styles: [
     `
-      .login-page { max-width: 42rem; }
-      .login-card { padding: clamp(2rem, 8vw, 4rem) 0; }
+      .login-page { width: min(calc(100% - 2rem), 42rem); margin: 0 auto; padding-top: 1.25rem; }
+      .back-link { margin-left: -.5rem; }
+      .login-card { margin-top: 2rem; }
+      .login-card mat-card-content { padding: clamp(1.25rem, 6vw, 3rem); }
       .login-card h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: .4rem 0 1rem; }
-      .notice { margin-top: 1.5rem; padding: 1rem; border-radius: .6rem; background: #f0e9dd; }
-      .error { margin-top: 1rem; color: #a32620; }
-      button { border: 0; font: inherit; cursor: pointer; }
-      button:disabled { opacity: .6; cursor: wait; }
+      .notice { margin-top: 1.5rem; padding: 1rem; border-radius: var(--mat-sys-corner-large); background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+      .error { margin-top: 1rem; color: var(--mat-sys-error); }
     `,
   ],
 })

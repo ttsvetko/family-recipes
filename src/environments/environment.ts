@@ -1,5 +1,6 @@
 export const environment = {
   production: false,
+  useMockData: true,
   firebase: {
     apiKey: '',
     authDomain: '',
