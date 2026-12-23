@@ -65,9 +65,19 @@ export class RecipeService {
   }
 
   async create(draft: RecipeDraft, authorUid: string): Promise<string> {
+    return this.createWithId(draft, authorUid);
+  }
+
+  newId(): string {
     const firestore = getFirebaseFirestore();
     if (!firestore) throw new Error('Firebase не е конфигуриран за тази среда.');
-    const recipeRef = doc(collection(firestore, 'recipes'));
+    return doc(collection(firestore, 'recipes')).id;
+  }
+
+  async createWithId(draft: RecipeDraft, authorUid: string, id?: string): Promise<string> {
+    const firestore = getFirebaseFirestore();
+    if (!firestore) throw new Error('Firebase не е конфигуриран за тази среда.');
+    const recipeRef = id ? doc(firestore, 'recipes', id) : doc(collection(firestore, 'recipes'));
     const recipe = recipeSchema.parse(stripUndefined({
       ...draft,
       id: recipeRef.id,

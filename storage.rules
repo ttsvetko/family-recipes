@@ -11,12 +11,13 @@ service firebase.storage {
         && firestore.get(/databases/(default)/documents/config/authorizedUsers).data.emails.hasAny([request.auth.token.email]);
     }
 
-    match /recipe-images/{recipeId}/main.webp {
-      allow read: if true;
+    match /recipe-images/{recipeId}/{fileName} {
+      allow read: if fileName.matches('main(-[a-zA-Z0-9-]+)?\\.webp');
       allow create, update: if allowedUser()
+        && fileName.matches('main(-[a-zA-Z0-9-]+)?\\.webp')
         && request.resource.size < 5 * 1024 * 1024
         && request.resource.contentType in ['image/webp', 'image/jpeg', 'image/png'];
-      allow delete: if allowedUser();
+      allow delete: if allowedUser() && fileName.matches('main(-[a-zA-Z0-9-]+)?\\.webp');
     }
   }
 }

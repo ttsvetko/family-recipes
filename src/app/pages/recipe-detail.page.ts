@@ -4,6 +4,7 @@ import { Ingredient, Recipe, formatQuantity, scaleAmount } from '../features/rec
 import { RecipeService } from '../features/recipes/recipe.service';
 import { ShoppingListService } from '../features/shopping/shopping-list.service';
 import { AuthService } from '../core/auth/auth.service';
+import { ImageService } from '../features/recipes/image.service';
 
 @Component({
   standalone: true,
@@ -28,6 +29,7 @@ import { AuthService } from '../core/auth/auth.service';
               <a class="quiet-button edit-link" [routerLink]="['/recipes', item.id, 'edit']">Редактирай</a>
             }
           </header>
+          @if (imageUrl(); as url) { <img class="recipe-image" [src]="url" [alt]="item.imageAlt || item.title" decoding="async" /> }
 
           <section class="ingredients-section" aria-labelledby="ingredients-heading">
             <div class="section-heading">
@@ -97,6 +99,7 @@ import { AuthService } from '../core/auth/auth.service';
     `
       .recipe-detail { max-width: 56rem; }
       .recipe-header { padding: clamp(2.5rem, 8vw, 5rem) 0 2rem; }
+      .recipe-image { display: block; width: 100%; max-height: 34rem; object-fit: cover; border-radius: .9rem; margin-bottom: 1.5rem; }
       h1 { margin: .4rem 0 1rem; }
       h2 { font-size: clamp(1.4rem, 4vw, 2rem); margin: 0; }
       .description { max-width: 46rem; font-size: 1.15rem; color: #62594e; }
@@ -131,11 +134,13 @@ export class RecipeDetailPage implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly recipes = inject(RecipeService);
   private readonly shoppingList = inject(ShoppingListService);
+  private readonly images = inject(ImageService);
   readonly auth = inject(AuthService);
   private wakeLock: WakeLockSentinel | null = null;
 
   readonly recipe = signal<Recipe | null>(null);
   readonly loading = signal(true);
+  readonly imageUrl = signal<string | null>(null);
   readonly error = signal<string | null>(null);
   readonly servings = signal(1);
   readonly checkedIngredients = signal(new Set<string>());
@@ -223,6 +228,9 @@ export class RecipeDetailPage implements OnInit, OnDestroy {
       else {
         this.recipe.set(recipe);
         this.servings.set(recipe.baseServings);
+        if (recipe.imagePath) {
+          try { this.imageUrl.set(await this.images.downloadUrl(recipe.imagePath)); } catch { /* Recipe content remains readable without its image. */ }
+        }
       }
     } catch (error: unknown) {
       this.error.set(error instanceof Error ? error.message : 'Рецептата не може да се зареди.');

@@ -1,4 +1,4 @@
-import { Component, DestroyRef, HostListener, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { AuthService } from '../core/auth/auth.service';
 import { RecipeCategory } from '../features/recipes/recipe.model';
 import { RecipeDraft, RecipeService } from '../features/recipes/recipe.service';
+import { ImageService, ProcessedImage } from '../features/recipes/image.service';
 
 const categoryOptions: Array<{ value: RecipeCategory; label: string }> = [
   { value: 'soups', label: 'Супи' }, { value: 'main', label: 'Основни' },
@@ -98,6 +99,19 @@ const localDraftSchema = z.object({
           </section>
 
           <label>Бележки <textarea formControlName="notes" rows="4" maxlength="4000"></textarea></label>
+          <section class="image-section">
+            <h2>Снимка</h2>
+            <label>JPEG, PNG или WebP до 20 MB
+              <input type="file" accept="image/webp,image/jpeg,image/png" (change)="selectImage($event)" />
+            </label>
+            @if (imagePreview(); as preview) {
+              <img class="image-preview" [src]="preview" [alt]="form.controls.title.value || 'Преглед на снимката'" />
+            }
+            @if (processedImage(); as image) {
+              <p class="image-size">{{ image.width }}×{{ image.height }} px · {{ formatBytes(image.originalSize) }} → {{ formatBytes(image.optimizedSize) }} WebP</p>
+            }
+            @if (imageMessage()) { <p class="message" role="alert">{{ imageMessage() }}</p> }
+          </section>
           @if (message()) { <p class="message" role="alert">{{ message() }}</p> }
           <div class="form-actions">
             <a class="quiet-button cancel-link" routerLink="/">Отказ</a>
@@ -133,19 +147,23 @@ const localDraftSchema = z.object({
       .cancel-link { min-height: 48px; }
       .form-actions { justify-content: flex-end; padding: 1rem 0 3rem; }
       .message { color: #a32620; }
+      .image-preview { display: block; width: min(100%, 28rem); max-height: 22rem; object-fit: cover; border-radius: .75rem; margin-top: .75rem; }
+      .image-size { color: #62594e; }
       button:disabled { opacity: .6; cursor: wait; }
       @media (max-width: 600px) { .two-columns, .ingredient-fields { grid-template-columns: 1fr; } }
     `,
   ],
 })
-export class RecipeEditorPage implements OnInit {
+export class RecipeEditorPage implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly recipes = inject(RecipeService);
+  private readonly images = inject(ImageService);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
   private draftKeyId = 'new';
+  private existingImagePath: string | undefined;
 
   readonly categories = categoryOptions;
   readonly recipeId = signal<string | null>(null);
@@ -155,6 +173,9 @@ export class RecipeEditorPage implements OnInit {
   readonly message = signal('');
   readonly pasteText = signal('');
   readonly pastePreview = signal<PasteIngredient[]>([]);
+  readonly processedImage = signal<ProcessedImage | null>(null);
+  readonly imagePreview = signal<string | null>(null);
+  readonly imageMessage = signal('');
   readonly form = this.fb.group({
     title: ['', [Validators.required, Validators.maxLength(160)]],
     description: ['', Validators.maxLength(2000)],
@@ -182,6 +203,11 @@ export class RecipeEditorPage implements OnInit {
       this.restoreDraft('new');
     }
     this.form.valueChanges.pipe(debounceTime(350), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.saveDraft());
+  }
+
+  ngOnDestroy(): void {
+    const preview = this.imagePreview();
+    if (preview?.startsWith('blob:')) URL.revokeObjectURL(preview);
   }
 
   @HostListener('window:beforeunload', ['$event'])
@@ -216,6 +242,26 @@ export class RecipeEditorPage implements OnInit {
     this.pasteText.set('');
   }
 
+  async selectImage(event: Event): Promise<void> {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    this.imageMessage.set('');
+    try {
+      const image = await this.images.process(file);
+      const oldPreview = this.imagePreview();
+      if (oldPreview?.startsWith('blob:')) URL.revokeObjectURL(oldPreview);
+      this.processedImage.set(image);
+      this.imagePreview.set(URL.createObjectURL(image.blob));
+    } catch (error: unknown) {
+      this.processedImage.set(null);
+      this.imageMessage.set(error instanceof Error ? error.message : 'Снимката не може да се обработи.');
+    }
+  }
+
+  formatBytes(size: number): string {
+    return size < 1024 * 1024 ? `${Math.round(size / 1024)} KB` : `${(size / 1024 / 1024).toFixed(1)} MB`;
+  }
+
   async save(): Promise<void> {
     this.form.markAllAsTouched();
     if (this.form.invalid) {
@@ -232,7 +278,7 @@ export class RecipeEditorPage implements OnInit {
     this.message.set('');
     try {
       const raw = this.form.getRawValue();
-      const draft: RecipeDraft = {
+      let draft: RecipeDraft = {
         title: (raw.title ?? '').trim(),
         description: (raw.description ?? '').trim() || undefined,
         category: raw.category ?? 'other',
@@ -255,16 +301,41 @@ export class RecipeEditorPage implements OnInit {
           .filter((step) => (step.instruction ?? '').trim())
           .map((step, index) => ({ id: step.id || createId(), order: index + 1, instruction: (step.instruction ?? '').trim() })),
         notes: (raw.notes ?? '').trim() || undefined,
-        imagePath: undefined,
-        imageAlt: undefined,
         authorName: this.auth.currentUser()?.displayName ?? undefined,
       };
 
       const id = this.recipeId();
-      if (id) await this.recipes.update(id, draft);
-      else this.recipeId.set(await this.recipes.create(draft, authorUid));
+      let targetId = id;
+      let uploadedPath: string | null = null;
+      let documentSaved = false;
+      try {
+        const image = this.processedImage();
+        if (image) {
+          targetId ??= this.recipes.newId();
+          uploadedPath = await this.images.upload(targetId, image.blob, !!this.existingImagePath);
+          draft = { ...draft, imagePath: uploadedPath, imageAlt: draft.title };
+        }
+        if (id) await this.recipes.update(id, draft);
+        else targetId = await this.recipes.createWithId(draft, authorUid, targetId ?? undefined);
+        documentSaved = true;
+        this.recipeId.set(targetId);
+
+        if (id && uploadedPath && this.existingImagePath && uploadedPath !== this.existingImagePath) {
+          try {
+            await this.images.delete(this.existingImagePath);
+          } catch {
+            this.message.set('Рецептата е запазена, но старата снимка не можа да се изтрие.');
+            return;
+          }
+        }
+      } catch (error: unknown) {
+        if (uploadedPath && !documentSaved) {
+          try { await this.images.delete(uploadedPath); } catch { /* Leave cleanup failure for maintenance. */ }
+        }
+        throw error;
+      }
       this.removeDraft();
-      await this.router.navigate(['/recipes', this.recipeId()]);
+      await this.router.navigate(['/recipes', targetId]);
     } catch (error: unknown) {
       this.message.set(error instanceof Error ? error.message : 'Рецептата не можа да се запази.');
     } finally {
@@ -290,6 +361,10 @@ export class RecipeEditorPage implements OnInit {
         baseServings: recipe.baseServings,
         notes: recipe.notes ?? '',
       });
+      this.existingImagePath = recipe.imagePath;
+      if (recipe.imagePath) {
+        try { this.imagePreview.set(await this.images.downloadUrl(recipe.imagePath)); } catch { /* Editing stays available without a preview. */ }
+      }
       this.ingredients.clear();
       recipe.ingredients.forEach((ingredient) => this.ingredients.push(this.createIngredientGroup(ingredient)));
       this.instructions.clear();
