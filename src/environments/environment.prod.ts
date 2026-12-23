@@ -7,4 +7,6 @@ export const environment = {
     storageBucket: '',
     appId: '',
   },
+  authorizedEmails: [] as string[],
+  useFirebaseEmulators: false,
 };

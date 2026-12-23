@@ -1,12 +1,36 @@
-import { Routes } from '@angular/router';
+import { inject, Injector, runInInjectionContext } from '@angular/core';
+import { CanActivateFn, GuardResult, Routes } from '@angular/router';
+import { firstValueFrom, isObservable } from 'rxjs';
+
+async function evaluateLazyGuard(
+  guard: CanActivateFn,
+  injector: Injector,
+  route: Parameters<CanActivateFn>[0],
+  state: Parameters<CanActivateFn>[1],
+): Promise<GuardResult> {
+  const result = runInInjectionContext(injector, () => guard(route, state));
+  return isObservable(result) ? firstValueFrom(result) : result;
+}
+
+const lazyAuthGuard: CanActivateFn = async (route, state) => {
+  const injector = inject(Injector);
+  const { authGuard } = await import('./core/auth/auth.guards');
+  return evaluateLazyGuard(authGuard, injector, route, state);
+};
+
+const lazyAllowedUserGuard: CanActivateFn = async (route, state) => {
+  const injector = inject(Injector);
+  const { allowedUserGuard } = await import('./core/auth/auth.guards');
+  return evaluateLazyGuard(allowedUserGuard, injector, route, state);
+};
 
 export const routes: Routes = [
   { path: '', loadComponent: () => import('./pages/index.page').then((m) => m.IndexPage) },
   { path: 'about', loadComponent: () => import('./pages/about.page').then((m) => m.AboutPage) },
   { path: 'login', loadComponent: () => import('./pages/login.page').then((m) => m.LoginPage) },
-  { path: 'new', loadComponent: () => import('./pages/placeholder.page').then((m) => m.PlaceholderPage) },
-  { path: 'recipes/:id/edit', loadComponent: () => import('./pages/placeholder.page').then((m) => m.PlaceholderPage) },
+  { path: 'new', canActivate: [lazyAllowedUserGuard], loadComponent: () => import('./pages/placeholder.page').then((m) => m.PlaceholderPage) },
+  { path: 'recipes/:id/edit', canActivate: [lazyAllowedUserGuard], loadComponent: () => import('./pages/placeholder.page').then((m) => m.PlaceholderPage) },
   { path: 'recipes/:id', loadComponent: () => import('./pages/placeholder.page').then((m) => m.PlaceholderPage) },
-  { path: 'admin/backup', loadComponent: () => import('./pages/placeholder.page').then((m) => m.PlaceholderPage) },
+  { path: 'admin/backup', canActivate: [lazyAuthGuard, lazyAllowedUserGuard], loadComponent: () => import('./pages/placeholder.page').then((m) => m.PlaceholderPage) },
   { path: '**', redirectTo: '' },
 ];
