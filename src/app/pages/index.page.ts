@@ -13,6 +13,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { environment } from '../../environments/environment';
@@ -32,7 +33,7 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
 
 @Component({
   standalone: true,
-  imports: [FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatCardModule, MatChipsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatToolbarModule],
+  imports: [FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatCardModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatToolbarModule],
   template: `
     <main class="page">
       <mat-toolbar class="topbar">
@@ -85,14 +86,16 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
                     <h3>{{ recipe.title }}</h3>
                     @if (recipe.description) { <p>{{ recipe.description }}</p> } @else { <p aria-hidden="true">&nbsp;</p> }
                     <mat-chip-set class="recipe-meta" aria-label="Категория и време за приготвяне">
-                      <mat-chip>{{ categoryLabels[recipe.category] }}</mat-chip>
+                      <mat-chip><mat-icon matChipLeadingIcon fontSet="material-symbols-outlined" aria-hidden="true">{{ categoryIcons[recipe.category] }}</mat-icon>{{ categoryLabels[recipe.category] }}</mat-chip>
                       @if (recipe.prepMinutes || recipe.cookMinutes) {
-                        <mat-chip class="duration-chip">{{ (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0) }} мин.</mat-chip>
+                        <mat-chip class="duration-chip"><mat-icon matChipLeadingIcon fontSet="material-symbols-outlined" aria-hidden="true">schedule</mat-icon>{{ (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0) }} мин.</mat-chip>
                       }
                     </mat-chip-set>
                   </mat-card-content>
                 </a>
-                <button mat-icon-button class="heart" type="button" [disabled]="!auth.isAuthorized() || favoriteBusy().has(recipe.id)" (click)="toggleFavorite(recipe.id, $event)" [attr.aria-pressed]="isFavorite(recipe.id)" [attr.aria-label]="isFavorite(recipe.id) ? 'Премахни от любими' : 'Добави в любими'"><span aria-hidden="true">{{ isFavorite(recipe.id) ? '♥' : '♡' }}</span></button>
+                @if (auth.isAuthenticated() && auth.isAuthorized()) {
+                  <button mat-icon-button class="heart" type="button" [disabled]="favoriteBusy().has(recipe.id)" (click)="toggleFavorite(recipe.id, $event)" [attr.aria-pressed]="isFavorite(recipe.id)" [attr.aria-label]="isFavorite(recipe.id) ? 'Премахни от любими' : 'Добави в любими'"><span aria-hidden="true">{{ isFavorite(recipe.id) ? '♥' : '♡' }}</span></button>
+                }
                 </mat-card>
               }
             </div>
@@ -155,6 +158,10 @@ export class IndexPage implements OnInit {
   readonly categoryEmoji: Record<RecipeCategory, string> = {
     soups: '🍲', main: '🍽️', salads: '🥗', desserts: '🍰', pastries: '🥐',
     'side-dishes': '🥔', sauces: '🥣', other: '🍴',
+  };
+  readonly categoryIcons: Record<RecipeCategory, string> = {
+    soups: 'soup_kitchen', main: 'dinner_dining', salads: 'eco', desserts: 'cake',
+    pastries: 'bakery_dining', 'side-dishes': 'tapas', sauces: 'water_drop', other: 'restaurant_menu',
   };
   readonly categories = Object.entries(categoryLabels).map(([value, label]) => ({ value, label }));
   readonly recipes = signal<Recipe[]>([]);
