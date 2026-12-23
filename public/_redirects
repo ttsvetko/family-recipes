@@ -1,0 +1,6 @@
+/ /index.html 200
+/about /index.html 200
+/login /index.html 200
+/new /index.html 200
+/recipes/* /index.html 200
+/admin/backup /index.html 200
