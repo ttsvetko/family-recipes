@@ -1,0 +1,63 @@
+import { Injectable, signal } from '@angular/core';
+import { z } from 'zod';
+
+const shoppingItemSchema = z.object({
+  id: z.string().min(1),
+  recipeId: z.string().min(1),
+  recipeTitle: z.string().min(1),
+  name: z.string().min(1),
+  amount: z.string(),
+  checked: z.boolean(),
+});
+
+export type ShoppingItem = z.infer<typeof shoppingItemSchema>;
+
+@Injectable({ providedIn: 'root' })
+export class ShoppingListService {
+  private readonly storageKey = 'family-recipes.shopping-list.v1';
+  readonly items = signal<ShoppingItem[]>(this.load());
+
+  add(recipeId: string, recipeTitle: string, ingredients: Array<Pick<ShoppingItem, 'name' | 'amount'>>): void {
+    const existing = new Set(this.items().map((item) => `${item.recipeId}:${item.name.toLocaleLowerCase('bg')}`));
+    const added = ingredients
+      .filter((ingredient) => !existing.has(`${recipeId}:${ingredient.name.toLocaleLowerCase('bg')}`))
+      .map((ingredient) => ({
+        id: this.createId(), recipeId, recipeTitle, name: ingredient.name, amount: ingredient.amount, checked: false,
+      }));
+    this.commit([...this.items(), ...added]);
+  }
+
+  toggle(id: string): void {
+    this.commit(this.items().map((item) => item.id === id ? { ...item, checked: !item.checked } : item));
+  }
+
+  removeChecked(): void {
+    this.commit(this.items().filter((item) => !item.checked));
+  }
+
+  clear(): void {
+    this.commit([]);
+  }
+
+  private load(): ShoppingItem[] {
+    if (typeof localStorage === 'undefined') return [];
+    try {
+      const raw: unknown = JSON.parse(localStorage.getItem(this.storageKey) ?? '[]');
+      const parsed = z.array(shoppingItemSchema).safeParse(raw);
+      return parsed.success ? parsed.data : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private commit(items: ShoppingItem[]): void {
+    this.items.set(items);
+    if (typeof localStorage !== 'undefined') localStorage.setItem(this.storageKey, JSON.stringify(items));
+  }
+
+  private createId(): string {
+    return typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  }
+}

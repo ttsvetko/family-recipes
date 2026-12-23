@@ -1,0 +1,248 @@
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Ingredient, Recipe, formatQuantity, scaleAmount } from '../features/recipes/recipe.model';
+import { RecipeService } from '../features/recipes/recipe.service';
+import { ShoppingListService } from '../features/shopping/shopping-list.service';
+
+@Component({
+  standalone: true,
+  imports: [RouterLink],
+  template: `
+    <main class="page recipe-detail">
+      <a routerLink="/" [queryParams]="returnParams">← Към каталога</a>
+      @if (loading()) { <p role="status">Зареждане на рецептата…</p> }
+      @else if (error()) { <p class="message error" role="alert">{{ error() }}</p> }
+      @else if (recipe(); as item) {
+        <article>
+          <header class="recipe-header">
+            <p class="eyebrow">{{ categoryLabels[item.category] }}</p>
+            <h1>{{ item.title }}</h1>
+            @if (item.description) { <p class="description">{{ item.description }}</p> }
+            <div class="metadata">
+              @if (item.prepMinutes) { <span>Подготовка: {{ item.prepMinutes }} мин.</span> }
+              @if (item.cookMinutes) { <span>Готвене: {{ item.cookMinutes }} мин.</span> }
+              <span>{{ item.baseServings }} порции</span>
+            </div>
+          </header>
+
+          <section class="ingredients-section" aria-labelledby="ingredients-heading">
+            <div class="section-heading">
+              <h2 id="ingredients-heading">Съставки</h2>
+              <label class="servings">Порции
+                <input type="number" min="1" max="100" [value]="servings()" (change)="setServings($event)" />
+              </label>
+            </div>
+            <ul class="ingredients-list">
+              @for (ingredient of item.ingredients; track ingredient.id) {
+                <li>
+                  <label class="ingredient-row">
+                    <input type="checkbox" [checked]="checkedIngredients().has(ingredient.id)" (change)="toggleIngredient(ingredient.id)" />
+                    <span><strong>{{ ingredientQuantity(ingredient, item) }}</strong> {{ ingredient.name }}
+                      @if (ingredient.preparation) { <small>({{ ingredient.preparation }})</small> }
+                    </span>
+                  </label>
+                </li>
+              }
+            </ul>
+            <button type="button" class="quiet-button" (click)="copyIngredients(item)">Копирай съставките</button>
+            <button type="button" class="quiet-button" (click)="addSelectedIngredients(item)">Добави избраните към списъка</button>
+            @if (copyMessage()) { <span class="copy-message" role="status">{{ copyMessage() }}</span> }
+          </section>
+
+          <section class="instructions-section" aria-labelledby="instructions-heading">
+            <div class="section-heading">
+              <h2 id="instructions-heading">Начин на приготвяне</h2>
+              <button type="button" class="button" (click)="toggleCookingMode()">
+                {{ cookingMode() ? 'Изход от режим Готвене' : 'Режим Готвене' }}
+              </button>
+            </div>
+            @if (cookingMode()) {
+              @if (currentStep(); as step) {
+                <div class="cooking-card">
+                  <p class="progress">Стъпка {{ stepIndex() + 1 }} от {{ item.instructions.length }}</p>
+                  <progress [value]="stepIndex() + 1" [max]="item.instructions.length"></progress>
+                  <p class="cooking-instruction">{{ step.instruction }}</p>
+                  <label class="step-check"><input type="checkbox" [checked]="completedSteps().has(step.id)" (change)="toggleStep(step.id)" /> Готово</label>
+                  <div class="step-navigation">
+                    <button class="quiet-button" type="button" [disabled]="stepIndex() === 0" (click)="stepIndex.update((value) => value - 1)">Предишна</button>
+                    <button class="button" type="button" [disabled]="stepIndex() >= item.instructions.length - 1" (click)="stepIndex.update((value) => value + 1)">Следваща</button>
+                  </div>
+                </div>
+              } @else { <p>Добавете стъпки към рецептата, за да използвате този режим.</p> }
+              @if (!wakeLockAvailable()) { <p class="hint">Този браузър не поддържа поддържане на екрана включен.</p> }
+            } @else {
+              <ol class="steps-list">
+                @for (step of item.instructions; track step.id) {
+                  <li>
+                    <label class="step-row">
+                      <input type="checkbox" [checked]="completedSteps().has(step.id)" (change)="toggleStep(step.id)" />
+                      <span>{{ step.instruction }}</span>
+                    </label>
+                  </li>
+                }
+              </ol>
+            }
+          </section>
+
+          @if (item.notes) { <section class="notes"><h2>Бележки</h2><p>{{ item.notes }}</p></section> }
+        </article>
+      }
+    </main>
+  `,
+  styles: [
+    `
+      .recipe-detail { max-width: 56rem; }
+      .recipe-header { padding: clamp(2.5rem, 8vw, 5rem) 0 2rem; }
+      h1 { margin: .4rem 0 1rem; }
+      h2 { font-size: clamp(1.4rem, 4vw, 2rem); margin: 0; }
+      .description { max-width: 46rem; font-size: 1.15rem; color: #62594e; }
+      .metadata { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; color: #62594e; font-size: .92rem; }
+      .ingredients-section, .instructions-section, .notes { padding: 1.5rem 0; border-top: 1px solid #e8dfd3; }
+      .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+      .servings { display: flex; align-items: center; gap: .5rem; font-weight: 650; }
+      .servings input { width: 5rem; min-height: 44px; padding: .5rem; border: 1px solid #d5cabc; border-radius: .5rem; font: inherit; }
+      .ingredients-list, .steps-list { list-style: none; padding: 0; margin: 1rem 0; }
+      .ingredients-list li, .steps-list li { border-bottom: 1px solid #eee7df; }
+      .ingredient-row, .step-row { display: flex; align-items: flex-start; gap: .8rem; min-height: 48px; padding: .75rem .25rem; line-height: 1.5; }
+      input[type='checkbox'] { width: 1.2rem; height: 1.2rem; margin-top: .15rem; accent-color: #38533b; flex: 0 0 auto; }
+      small { color: #62594e; }
+      .quiet-button { min-height: 44px; padding: .55rem .8rem; border: 1px solid #d5cabc; border-radius: .55rem; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+      .quiet-button:disabled { opacity: .5; cursor: default; }
+      .copy-message { margin-left: .75rem; color: #38533b; }
+      .cooking-card { margin-top: 1rem; padding: clamp(1.25rem, 5vw, 2.5rem); border-radius: .9rem; background: #f0e9dd; }
+      .progress { font-weight: 700; }
+      progress { width: 100%; height: .75rem; accent-color: #38533b; }
+      .cooking-instruction { min-height: 8rem; font-size: clamp(1.5rem, 5vw, 2.25rem); line-height: 1.4; }
+      .step-check { display: flex; gap: .6rem; align-items: center; min-height: 48px; }
+      .step-navigation { display: flex; justify-content: space-between; gap: .75rem; margin-top: 1.5rem; }
+      button { font: inherit; }
+      .hint, .message { padding: 1rem; border-radius: .6rem; background: #f0e9dd; }
+      .error { background: #fff0ed; color: #a32620; }
+      @media (max-width: 520px) { .section-heading { align-items: flex-start; flex-direction: column; } }
+    `,
+  ],
+})
+export class RecipeDetailPage implements OnInit, OnDestroy {
+  private readonly route = inject(ActivatedRoute);
+  private readonly recipes = inject(RecipeService);
+  private readonly shoppingList = inject(ShoppingListService);
+  private wakeLock: WakeLockSentinel | null = null;
+
+  readonly recipe = signal<Recipe | null>(null);
+  readonly loading = signal(true);
+  readonly error = signal<string | null>(null);
+  readonly servings = signal(1);
+  readonly checkedIngredients = signal(new Set<string>());
+  readonly completedSteps = signal(new Set<string>());
+  readonly cookingMode = signal(false);
+  readonly stepIndex = signal(0);
+  readonly copyMessage = signal('');
+  readonly currentStep = computed(() => this.recipe()?.instructions[this.stepIndex()] ?? null);
+  readonly wakeLockAvailable = typeof navigator !== 'undefined' && 'wakeLock' in navigator;
+  readonly returnParams = this.route.snapshot.queryParams;
+  readonly categoryLabels = {
+    soups: 'Супи', main: 'Основни', salads: 'Салати', desserts: 'Десерти',
+    pastries: 'Печива', 'side-dishes': 'Гарнитури', sauces: 'Сосове', other: 'Други',
+  };
+
+  ngOnInit(): void {
+    void this.loadRecipe();
+  }
+
+  ngOnDestroy(): void {
+    void this.releaseWakeLock();
+  }
+
+  setServings(event: Event): void {
+    const value = Number((event.target as HTMLInputElement).value);
+    if (Number.isFinite(value) && value > 0) this.servings.set(Math.min(100, Math.round(value)));
+  }
+
+  ingredientQuantity(ingredient: Ingredient, recipe: Recipe): string {
+    if (ingredient.amount === null) return ingredient.quantityText ?? '';
+    const amount = ingredient.scalable
+      ? scaleAmount(ingredient.amount, recipe.baseServings, this.servings())
+      : ingredient.amount;
+    return formatQuantity(amount, ingredient.unit);
+  }
+
+  toggleIngredient(id: string): void {
+    this.checkedIngredients.update((current) => toggleSetValue(current, id));
+  }
+
+  toggleStep(id: string): void {
+    this.completedSteps.update((current) => toggleSetValue(current, id));
+  }
+
+  async copyIngredients(recipe: Recipe): Promise<void> {
+    const lines = recipe.ingredients.map((ingredient) => `• ${this.ingredientQuantity(ingredient, recipe)} ${ingredient.name}`);
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      this.copyMessage.set('Съставките са копирани.');
+    } catch {
+      this.copyMessage.set('Копирането не е налично в този браузър.');
+    }
+  }
+
+  addSelectedIngredients(recipe: Recipe): void {
+    const selected = recipe.ingredients.filter((ingredient) => this.checkedIngredients().has(ingredient.id));
+    if (selected.length === 0) {
+      this.copyMessage.set('Изберете поне една съставка.');
+      return;
+    }
+    this.shoppingList.add(recipe.id, recipe.title, selected.map((ingredient) => ({
+      name: ingredient.name,
+      amount: this.ingredientQuantity(ingredient, recipe),
+    })));
+    this.copyMessage.set('Избраните съставки са добавени към списъка.');
+  }
+
+  async toggleCookingMode(): Promise<void> {
+    const next = !this.cookingMode();
+    this.cookingMode.set(next);
+    if (next) await this.requestWakeLock();
+    else await this.releaseWakeLock();
+  }
+
+  private async loadRecipe(): Promise<void> {
+    const id = this.route.snapshot.paramMap.get('id');
+    if (!id) {
+      this.error.set('Липсва идентификатор на рецептата.');
+      this.loading.set(false);
+      return;
+    }
+    try {
+      const recipe = await this.recipes.getById(id);
+      if (!recipe) this.error.set('Рецептата не е намерена или Firebase не е конфигуриран.');
+      else {
+        this.recipe.set(recipe);
+        this.servings.set(recipe.baseServings);
+      }
+    } catch (error: unknown) {
+      this.error.set(error instanceof Error ? error.message : 'Рецептата не може да се зареди.');
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  private async requestWakeLock(): Promise<void> {
+    if (!('wakeLock' in navigator)) return;
+    try {
+      this.wakeLock = await navigator.wakeLock.request('screen');
+    } catch {
+      this.wakeLock = null;
+    }
+  }
+
+  private async releaseWakeLock(): Promise<void> {
+    if (this.wakeLock) await this.wakeLock.release();
+    this.wakeLock = null;
+  }
+}
+
+function toggleSetValue(current: Set<string>, value: string): Set<string> {
+  const next = new Set(current);
+  if (next.has(value)) next.delete(value);
+  else next.add(value);
+  return next;
+}

@@ -25,7 +25,7 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
     <main class="page">
       <header>
         <a routerLink="/" class="brand">Семейни рецепти</a>
-        <nav><a routerLink="/about">За проекта</a><a routerLink="/login">Вход</a></nav>
+        <nav><a routerLink="/shopping">Списък</a><a routerLink="/about">За проекта</a><a routerLink="/login">Вход</a></nav>
       </header>
       <section class="hero">
         <p class="eyebrow">НАШИЯТ СЕМЕЕН ТЕФТЕР</p>

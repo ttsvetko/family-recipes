@@ -27,10 +27,11 @@ const lazyAllowedUserGuard: CanActivateFn = async (route, state) => {
 export const routes: Routes = [
   { path: '', loadComponent: () => import('./pages/index.page').then((m) => m.IndexPage) },
   { path: 'about', loadComponent: () => import('./pages/about.page').then((m) => m.AboutPage) },
+  { path: 'shopping', loadComponent: () => import('./pages/shopping-list.page').then((m) => m.ShoppingListPage) },
   { path: 'login', loadComponent: () => import('./pages/login.page').then((m) => m.LoginPage) },
   { path: 'new', canActivate: [lazyAllowedUserGuard], loadComponent: () => import('./pages/placeholder.page').then((m) => m.PlaceholderPage) },
   { path: 'recipes/:id/edit', canActivate: [lazyAllowedUserGuard], loadComponent: () => import('./pages/placeholder.page').then((m) => m.PlaceholderPage) },
-  { path: 'recipes/:id', loadComponent: () => import('./pages/placeholder.page').then((m) => m.PlaceholderPage) },
+  { path: 'recipes/:id', loadComponent: () => import('./pages/recipe-detail.page').then((m) => m.RecipeDetailPage) },
   { path: 'admin/backup', canActivate: [lazyAuthGuard, lazyAllowedUserGuard], loadComponent: () => import('./pages/placeholder.page').then((m) => m.PlaceholderPage) },
   { path: '**', redirectTo: '' },
 ];
