@@ -125,6 +125,7 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
       .recipe-image { grid-row: 1; }
       .recipe-card-content { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-items: start; }
       .recipe-card-content h3, .recipe-card-content p { margin-block: 0; }
+      .recipe-card-content h3 { font-weight: 700; }
       .recipe-meta { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: .5rem; margin-top: .75rem; }
       :host ::ng-deep .recipe-meta .mdc-evolution-chip-set__chips { width: 100%; justify-content: space-between; }
       .recipe-meta mat-chip { max-width: calc(50% - .25rem); }
