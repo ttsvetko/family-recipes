@@ -65,6 +65,21 @@ function recipe(authorUid = 'family-member') {
 }
 
 describe('Firestore recipe rules', () => {
+  it('keeps favorites private to the verified family user who owns them', async () => {
+    const ownerDb = familyContext('family-member').firestore();
+    const otherDb = familyContext('other-member').firestore();
+    const outsiderDb = testEnv.unauthenticatedContext().firestore();
+    await assertSucceeds(setDoc(doc(ownerDb, 'users/family-member/favorites/recipe-1'), {
+      recipeId: 'recipe-1', createdAt: Date.now(),
+    }));
+    await assertSucceeds(getDoc(doc(ownerDb, 'users/family-member/favorites/recipe-1')));
+    await assertFails(getDoc(doc(otherDb, 'users/family-member/favorites/recipe-1')));
+    await assertFails(setDoc(doc(otherDb, 'users/family-member/favorites/recipe-2'), {
+      recipeId: 'recipe-2', createdAt: Date.now(),
+    }));
+    await assertFails(getDoc(doc(outsiderDb, 'users/family-member/favorites/recipe-1')));
+  });
+
   it('allows public reads and denies public writes', async () => {
     const publicDb = testEnv.unauthenticatedContext().firestore();
     const familyDb = familyContext().firestore();

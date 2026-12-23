@@ -5,6 +5,8 @@ import { Recipe, RecipeCategory } from '../features/recipes/recipe.model';
 import { RecipeService } from '../features/recipes/recipe.service';
 import { RecipeSort, SearchService } from '../features/recipes/search.service';
 import { NetworkStatusService } from '../core/network/network-status.service';
+import { AuthService } from '../core/auth/auth.service';
+import { FavoriteService } from '../features/recipes/favorite.service';
 
 const categoryLabels: Record<RecipeCategory, string> = {
   soups: 'Супи',
@@ -25,18 +27,18 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
   template: `
     <main class="page">
       <header>
-        <a routerLink="/" class="brand">Семейни рецепти</a>
-        <nav><a routerLink="/shopping">Списък</a><a routerLink="/about">За проекта</a><a routerLink="/login">Вход</a></nav>
+        <a routerLink="/" class="brand">Рецепти</a>
+        <nav><a routerLink="/shopping">Списък</a><a routerLink="/login">Вход</a></nav>
       </header>
-      <section class="hero">
-        <p class="eyebrow">НАШИЯТ СЕМЕЕН ТЕФТЕР</p>
-        <h1>Любимите вкусове<br />на едно място.</h1>
-        <p>Запазвайте и споделяйте рецепти с близките си.</p>
-      </section>
       <section class="catalog" aria-labelledby="catalog-title">
         <div class="catalog-heading">
-          <div><p class="eyebrow">КОЛЕКЦИЯТА</p><h2 id="catalog-title">Рецепти</h2></div>
+          <h1 id="catalog-title">Рецепти</h1>
           <button class="button" type="button" routerLink="/new" [disabled]="!network.isOnline()">Нова рецепта</button>
+        </div>
+        <div class="view-switch" role="group" aria-label="Показване на рецепти">
+          <button type="button" [class.active]="!favoritesOnly()" (click)="showFavorites(false)">Всички</button>
+          <button type="button" [class.active]="favoritesOnly()" [disabled]="!auth.isAuthorized()" (click)="showFavorites(true)" [attr.aria-pressed]="favoritesOnly()">♡ Любими</button>
+          @if (!auth.isAuthorized()) { <a class="login-hint" routerLink="/login">Влезте, за да запазвате любими</a> }
         </div>
         <div class="filters" aria-label="Филтри на каталога">
           <label>Търсене<input type="search" [ngModel]="query()" (ngModelChange)="setQuery($event)" placeholder="Рецепта, съставка…" /></label>
@@ -68,7 +70,8 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
             @if (isPartial()) { <p class="catalog-message">Показани са първите 500 рецепти. Стеснете търсенето с филтрите.</p> }
             <div class="recipe-grid">
               @for (recipe of results(); track recipe.id) {
-                <a class="recipe-card" [routerLink]="['/recipes', recipe.id]" [queryParams]="currentParams()">
+                <article class="recipe-card">
+                <a class="recipe-link" [routerLink]="['/recipes', recipe.id]" [queryParams]="currentParams()">
                   <div class="recipe-image" aria-hidden="true">{{ categoryEmoji[recipe.category] }}</div>
                   <div class="recipe-card-content">
                     <span class="category-label">{{ categoryLabels[recipe.category] }}</span>
@@ -79,6 +82,8 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
                     }
                   </div>
                 </a>
+                <button class="heart" type="button" [disabled]="!auth.isAuthorized() || favoriteBusy().has(recipe.id)" (click)="toggleFavorite(recipe.id, $event)" [attr.aria-pressed]="isFavorite(recipe.id)" [attr.aria-label]="isFavorite(recipe.id) ? 'Премахни от любими' : 'Добави в любими'">{{ isFavorite(recipe.id) ? '♥' : '♡' }}</button>
+                </article>
               }
             </div>
           }
@@ -88,13 +93,14 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
   `,
   styles: [
     `
+      :host { display: block; min-height: 100dvh; background: #fffaf3; }
       header, nav, .catalog-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+      header { position: sticky; top: 0; z-index: 2; padding: .8rem max(1rem, calc((100% - 72rem) / 2)); background: #fffaf3ee; border-bottom: 1px solid #e8dfd3; backdrop-filter: blur(12px); }
+      .brand { font-size: 1.25rem; font-weight: 800; text-decoration: none; }
       nav { gap: 1.25rem; }
       nav a { text-decoration: none; }
-      .hero { padding: clamp(3rem, 8vw, 6rem) 0 2rem; }
-      .hero h1 { margin: .75rem 0 1rem; }
-      .catalog { padding: 2rem 0 5rem; }
-      .catalog h2 { font-size: clamp(1.8rem, 4vw, 2.7rem); margin: .25rem 0 1.5rem; }
+      .catalog { width: min(100% - 2rem, 72rem); margin: 0 auto; padding: 1.25rem 0 5rem; }
+      .catalog h1 { font-size: clamp(1.6rem, 4vw, 2.25rem); margin: 0; }
       .catalog-heading button { border: 0; font: inherit; cursor: pointer; }
       .catalog-heading button:disabled { opacity: .55; cursor: not-allowed; }
       .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .75rem; align-items: end; margin: 1rem 0 1.5rem; }
@@ -105,6 +111,13 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
       .recipe-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
       .recipe-card { display: block; overflow: hidden; border: 1px solid #e8dfd3; border-radius: .85rem; background: white; text-decoration: none; }
       .recipe-card:hover { border-color: #9c805e; }
+      .recipe-card { position: relative; }
+      .recipe-link { display: block; color: inherit; text-decoration: none; }
+      .heart { position: absolute; top: .65rem; right: .65rem; width: 44px; height: 44px; border: 0; border-radius: 50%; background: white; color: #a32643; box-shadow: 0 1px 5px #0002; font-size: 1.7rem; cursor: pointer; }
+      .view-switch { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .9rem 0 1rem; }
+      .view-switch button { min-height: 44px; border: 1px solid #d5cabc; border-radius: 999px; padding: .55rem 1rem; background: white; color: inherit; font: inherit; cursor: pointer; }
+      .view-switch button.active { background: #543c2b; color: white; border-color: #543c2b; }
+      .login-hint { font-size: .85rem; }
       .recipe-image { display: grid; min-height: 8rem; place-items: center; background: #efe7db; font-size: 3rem; }
       .recipe-card-content { padding: 1rem; }
       .category-label, .recipe-time { color: #76552e; font-size: .8rem; font-weight: 700; }
@@ -112,7 +125,8 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
       .recipe-card p { margin: .35rem 0 .75rem; color: #62594e; }
       .catalog-message { padding: 1.25rem; border-radius: .65rem; background: #f0e9dd; }
       .catalog-message.error { background: #fff0ed; color: #a32620; }
-      @media (max-width: 480px) { .catalog-heading { align-items: start; } .catalog-heading .button { min-height: 42px; padding: .6rem .7rem; } }
+      @media (max-width: 600px) { .catalog { width: calc(100% - 1.25rem); padding-top: .9rem; } header { padding-inline: .75rem; } nav { gap: .8rem; } .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; } .filters label:first-child { grid-column: 1 / -1; } .recipe-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; } .recipe-image { min-height: 6rem; font-size: 2.4rem; } .recipe-card-content { padding: .7rem; } .recipe-card h3 { font-size: 1rem; } .recipe-card p { font-size: .88rem; } .heart { top: .4rem; right: .4rem; width: 42px; height: 42px; } .catalog-heading .button { min-height: 44px; padding: .55rem .7rem; } }
+      @media (max-width: 360px) { .recipe-grid { grid-template-columns: 1fr; } }
     `,
   ],
 })
@@ -122,6 +136,11 @@ export class IndexPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly network = inject(NetworkStatusService);
+  readonly auth = inject(AuthService);
+  private readonly favorites = inject(FavoriteService);
+  readonly favoriteIds = signal<Set<string>>(new Set());
+  readonly favoriteBusy = signal<Set<string>>(new Set());
+  readonly favoritesOnly = signal(false);
 
   readonly categoryLabels = categoryLabels;
   readonly categoryEmoji: Record<RecipeCategory, string> = {
@@ -146,9 +165,12 @@ export class IndexPage implements OnInit {
     minutes: this.maxMinutes()?.toString() ?? null,
     sort: this.sort() === 'newest' ? null : this.sort(),
   }));
-  readonly results = computed(() => this.searchService.searchLoadedRecipes(this.recipes(), {
-    query: this.query(), category: this.category(), tag: this.tag(), maxMinutes: this.maxMinutes(), sort: this.sort(),
-  }));
+  readonly results = computed(() => {
+    const matches = this.searchService.searchLoadedRecipes(this.recipes(), {
+      query: this.query(), category: this.category(), tag: this.tag(), maxMinutes: this.maxMinutes(), sort: this.sort(),
+    });
+    return this.favoritesOnly() ? matches.filter((recipe) => this.favoriteIds().has(recipe.id)) : matches;
+  });
 
   ngOnInit(): void {
     const params = this.route.snapshot.queryParamMap;
@@ -189,8 +211,11 @@ export class IndexPage implements OnInit {
     this.loading.set(true);
     this.error.set(null);
     try {
+      await this.auth.waitUntilReady();
       const page = await this.recipeService.listCatalog();
       this.recipes.set(page.recipes);
+      const user = this.auth.currentUser();
+      if (user && this.auth.isAuthorized()) this.favoriteIds.set(new Set(await this.favorites.list(user.uid)));
       this.isPartial.set(page.isPartial);
       this.configured.set(this.recipeService.isConfigured);
     } catch (error: unknown) {
@@ -198,5 +223,19 @@ export class IndexPage implements OnInit {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  isFavorite(id: string): boolean { return this.favoriteIds().has(id); }
+  showFavorites(value: boolean): void { this.favoritesOnly.set(value); }
+  async toggleFavorite(id: string, event: Event): Promise<void> {
+    event.preventDefault(); event.stopPropagation();
+    const uid = this.auth.currentUser()?.uid;
+    if (!uid) return;
+    const busy = new Set(this.favoriteBusy()); busy.add(id); this.favoriteBusy.set(busy);
+    try {
+      if (this.isFavorite(id)) { await this.favorites.remove(uid, id); const next = new Set(this.favoriteIds()); next.delete(id); this.favoriteIds.set(next); }
+      else { await this.favorites.add(uid, id); this.favoriteIds.set(new Set(this.favoriteIds()).add(id)); }
+    } catch { this.error.set('Любимите не могат да се обновят. Опитайте отново.'); }
+    finally { const next = new Set(this.favoriteBusy()); next.delete(id); this.favoriteBusy.set(next); }
   }
 }

@@ -1,4 +1,4 @@
-# Семейни рецепти
+# Рецепти
 
 Клиентско Angular приложение с AnalogJS/Vite. Production build-ът е статичен и се публикува в Cloudflare Pages.
 

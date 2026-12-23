@@ -60,6 +60,10 @@ service cloud.firestore {
       allow delete: if isAllowedFamilyUser();
     }
 
+    match /users/{userId}/favorites/{recipeId} {
+      allow read, write: if isAllowedFamilyUser() && request.auth.uid == userId;
+    }
+
     match /config/{document=**} {
       allow read, write: if false;
     }
