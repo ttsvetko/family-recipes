@@ -1,0 +1,14 @@
+{
+  "name": "Семейни рецепти",
+  "short_name": "Рецепти",
+  "description": "Семейна колекция от любими рецепти.",
+  "lang": "bg",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fffaf3",
+  "theme_color": "#fffaf3",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

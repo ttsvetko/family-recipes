@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Recipe, RecipeCategory } from '../features/recipes/recipe.model';
 import { RecipeService } from '../features/recipes/recipe.service';
 import { RecipeSort, SearchService } from '../features/recipes/search.service';
+import { NetworkStatusService } from '../core/network/network-status.service';
 
 const categoryLabels: Record<RecipeCategory, string> = {
   soups: 'Супи',
@@ -35,7 +36,7 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
       <section class="catalog" aria-labelledby="catalog-title">
         <div class="catalog-heading">
           <div><p class="eyebrow">КОЛЕКЦИЯТА</p><h2 id="catalog-title">Рецепти</h2></div>
-          <a class="button" routerLink="/new">Нова рецепта</a>
+          <button class="button" type="button" routerLink="/new" [disabled]="!network.isOnline()">Нова рецепта</button>
         </div>
         <div class="filters" aria-label="Филтри на каталога">
           <label>Търсене<input type="search" [ngModel]="query()" (ngModelChange)="setQuery($event)" placeholder="Рецепта, съставка…" /></label>
@@ -94,6 +95,8 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
       .hero h1 { margin: .75rem 0 1rem; }
       .catalog { padding: 2rem 0 5rem; }
       .catalog h2 { font-size: clamp(1.8rem, 4vw, 2.7rem); margin: .25rem 0 1.5rem; }
+      .catalog-heading button { border: 0; font: inherit; cursor: pointer; }
+      .catalog-heading button:disabled { opacity: .55; cursor: not-allowed; }
       .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .75rem; align-items: end; margin: 1rem 0 1.5rem; }
       label { display: grid; gap: .35rem; font-size: .88rem; font-weight: 650; }
       input, select { width: 100%; min-height: 46px; border: 1px solid #d5cabc; border-radius: .55rem; background: white; color: inherit; padding: .65rem .7rem; font: inherit; }
@@ -118,6 +121,7 @@ export class IndexPage implements OnInit {
   private readonly searchService = inject(SearchService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  readonly network = inject(NetworkStatusService);
 
   readonly categoryLabels = categoryLabels;
   readonly categoryEmoji: Record<RecipeCategory, string> = {

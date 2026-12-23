@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.json",
-  "compilerOptions": { "types": ["vitest/globals"] },
+  "compilerOptions": { "types": ["vitest/globals", "vite/client"] },
   "include": ["src/**/*.ts", "vite.config.ts", "vitest.config.ts"]
 }
