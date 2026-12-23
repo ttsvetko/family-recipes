@@ -3,6 +3,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Ingredient, Recipe, formatQuantity, scaleAmount } from '../features/recipes/recipe.model';
 import { RecipeService } from '../features/recipes/recipe.service';
 import { ShoppingListService } from '../features/shopping/shopping-list.service';
+import { AuthService } from '../core/auth/auth.service';
 
 @Component({
   standalone: true,
@@ -23,6 +24,9 @@ import { ShoppingListService } from '../features/shopping/shopping-list.service'
               @if (item.cookMinutes) { <span>Готвене: {{ item.cookMinutes }} мин.</span> }
               <span>{{ item.baseServings }} порции</span>
             </div>
+            @if (auth.isAuthorized()) {
+              <a class="quiet-button edit-link" [routerLink]="['/recipes', item.id, 'edit']">Редактирай</a>
+            }
           </header>
 
           <section class="ingredients-section" aria-labelledby="ingredients-heading">
@@ -97,6 +101,7 @@ import { ShoppingListService } from '../features/shopping/shopping-list.service'
       h2 { font-size: clamp(1.4rem, 4vw, 2rem); margin: 0; }
       .description { max-width: 46rem; font-size: 1.15rem; color: #62594e; }
       .metadata { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; color: #62594e; font-size: .92rem; }
+      .edit-link { width: fit-content; margin-top: 1rem; text-decoration: none; }
       .ingredients-section, .instructions-section, .notes { padding: 1.5rem 0; border-top: 1px solid #e8dfd3; }
       .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
       .servings { display: flex; align-items: center; gap: .5rem; font-weight: 650; }
@@ -126,6 +131,7 @@ export class RecipeDetailPage implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly recipes = inject(RecipeService);
   private readonly shoppingList = inject(ShoppingListService);
+  readonly auth = inject(AuthService);
   private wakeLock: WakeLockSentinel | null = null;
 
   readonly recipe = signal<Recipe | null>(null);

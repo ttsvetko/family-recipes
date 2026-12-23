@@ -68,7 +68,7 @@ export class RecipeService {
     const firestore = getFirebaseFirestore();
     if (!firestore) throw new Error('Firebase не е конфигуриран за тази среда.');
     const recipeRef = doc(collection(firestore, 'recipes'));
-    const recipe = recipeSchema.parse({
+    const recipe = recipeSchema.parse(stripUndefined({
       ...draft,
       id: recipeRef.id,
       normalizedTitle: normalizeSearchText(draft.title),
@@ -76,7 +76,7 @@ export class RecipeService {
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
       schemaVersion: 1,
-    });
+    }));
     await setDoc(recipeRef, recipe);
     return recipeRef.id;
   }
@@ -89,12 +89,12 @@ export class RecipeService {
     if (!currentSnapshot.exists()) throw new Error('Рецептата не е намерена.');
 
     const current = recipeSchema.parse(currentSnapshot.data());
-    const next = recipeSchema.parse({
+    const next = recipeSchema.parse(stripUndefined({
       ...current,
       ...updates,
       normalizedTitle: normalizeSearchText(updates.title ?? current.title),
       updatedAt: serverTimestamp(),
-    });
+    }));
     await setDoc(recipeRef, next);
   }
 
@@ -103,4 +103,16 @@ export class RecipeService {
     if (!firestore) throw new Error('Firebase не е конфигуриран за тази среда.');
     await deleteDoc(doc(firestore, 'recipes', id));
   }
+}
+
+function stripUndefined(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(stripUndefined);
+  if (typeof value !== 'object' || value === null) return value;
+  const prototype = Object.getPrototypeOf(value) as object | null;
+  if (prototype !== Object.prototype && prototype !== null) return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([, entry]) => entry !== undefined)
+      .map(([key, entry]) => [key, stripUndefined(entry)]),
+  );
 }

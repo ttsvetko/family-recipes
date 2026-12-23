@@ -1,0 +1,384 @@
+import { Component, DestroyRef, HostListener, inject, OnInit, signal } from '@angular/core';
+import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { debounceTime } from 'rxjs';
+import { z } from 'zod';
+import { AuthService } from '../core/auth/auth.service';
+import { RecipeCategory } from '../features/recipes/recipe.model';
+import { RecipeDraft, RecipeService } from '../features/recipes/recipe.service';
+
+const categoryOptions: Array<{ value: RecipeCategory; label: string }> = [
+  { value: 'soups', label: 'Супи' }, { value: 'main', label: 'Основни' },
+  { value: 'salads', label: 'Салати' }, { value: 'desserts', label: 'Десерти' },
+  { value: 'pastries', label: 'Печива' }, { value: 'side-dishes', label: 'Гарнитури' },
+  { value: 'sauces', label: 'Сосове' }, { value: 'other', label: 'Други' },
+];
+
+interface PasteIngredient {
+  name: string;
+  amount: number | null;
+  unit: string;
+  quantityText: string;
+}
+
+const localDraftSchema = z.object({
+  title: z.string(), description: z.string(), category: z.enum(['soups', 'main', 'salads', 'desserts', 'pastries', 'side-dishes', 'sauces', 'other']),
+  tags: z.string(), prepMinutes: z.number().nullable(), cookMinutes: z.number().nullable(), baseServings: z.number().nullable(),
+  notes: z.string(),
+  ingredients: z.array(z.object({ id: z.string(), name: z.string(), amount: z.number().nullable(), unit: z.string(), preparation: z.string(), quantityText: z.string(), scalable: z.boolean() })),
+  instructions: z.array(z.object({ id: z.string(), instruction: z.string() })),
+});
+
+@Component({
+  standalone: true,
+  imports: [ReactiveFormsModule, RouterLink],
+  template: `
+    <main class="page editor-page">
+      <a routerLink="/">← Към каталога</a>
+      <header><p class="eyebrow">СЕМЕЕН ТЕФТЕР</p><h1>{{ isEditing() ? 'Редакция на рецепта' : 'Нова рецепта' }}</h1></header>
+      @if (loading()) { <p role="status">Зареждане…</p> }
+      @else {
+        <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+          <label>Име на рецептата <input formControlName="title" maxlength="160" required /></label>
+          <label>Кратко описание <textarea formControlName="description" rows="3" maxlength="2000"></textarea></label>
+          <div class="two-columns">
+            <label>Категория
+              <select formControlName="category">
+                @for (option of categories; track option.value) { <option [value]="option.value">{{ option.label }}</option> }
+              </select>
+            </label>
+            <label>Тагове, разделени със запетая <input formControlName="tags" placeholder="постно, бързо" /></label>
+          </div>
+          <div class="two-columns">
+            <label>Подготовка (минути) <input type="number" min="1" max="1440" formControlName="prepMinutes" /></label>
+            <label>Готвене (минути) <input type="number" min="1" max="1440" formControlName="cookMinutes" /></label>
+          </div>
+          <label>Базови порции <input type="number" min="1" max="100" formControlName="baseServings" required /></label>
+
+          <section>
+            <div class="section-heading"><h2>Съставки</h2><button class="quiet-button" type="button" (click)="addIngredient()">+ Съставка</button></div>
+            <label>Постави списък със съставки
+              <textarea rows="4" [value]="pasteText()" (input)="setPasteText($event)" placeholder="200 г боб&#10;1 л вода&#10;сол на вкус"></textarea>
+            </label>
+            <button class="quiet-button parse-button" type="button" [disabled]="!pasteText().trim()" (click)="previewIngredients()">Раздели и прегледай</button>
+            @if (pastePreview().length > 0) {
+              <div class="paste-preview">
+                <p>Проверете резултата преди добавяне:</p>
+                <ul>@for (item of pastePreview(); track $index) { <li>{{ item.amount ?? item.quantityText }} {{ item.unit }} {{ item.name }}</li> }</ul>
+                <button class="button" type="button" (click)="confirmPaste()">Добави {{ pastePreview().length }} съставки</button>
+              </div>
+            }
+            <div formArrayName="ingredients" class="form-list">
+              @for (ingredient of ingredients.controls; track ingredient; let index = $index) {
+                <div class="ingredient-fields" [formGroupName]="index">
+                  <label>Име<input formControlName="name" /></label>
+                  <label>Количество<input type="number" min="0" step="any" formControlName="amount" /></label>
+                  <label>Мярка<input formControlName="unit" placeholder="г, мл, бр." /></label>
+                  <label>Текстово количество<input formControlName="quantityText" placeholder="на вкус" /></label>
+                  <label>Подготовка<input formControlName="preparation" placeholder="нарязан" /></label>
+                  <label class="check-label"><input type="checkbox" formControlName="scalable" /> Мащабира се</label>
+                  <button class="remove-button" type="button" (click)="removeIngredient(index)" aria-label="Премахни съставката">Премахни</button>
+                </div>
+              }
+            </div>
+          </section>
+
+          <section>
+            <div class="section-heading"><h2>Стъпки</h2><button class="quiet-button" type="button" (click)="addStep()">+ Стъпка</button></div>
+            <div formArrayName="instructions" class="form-list">
+              @for (step of instructions.controls; track step; let index = $index) {
+                <div class="step-fields" [formGroupName]="index">
+                  <span class="step-number">{{ index + 1 }}.</span>
+                  <textarea formControlName="instruction" rows="3" aria-label="Инструкция"></textarea>
+                  <button class="remove-button" type="button" (click)="removeStep(index)">Премахни</button>
+                </div>
+              }
+            </div>
+          </section>
+
+          <label>Бележки <textarea formControlName="notes" rows="4" maxlength="4000"></textarea></label>
+          @if (message()) { <p class="message" role="alert">{{ message() }}</p> }
+          <div class="form-actions">
+            <a class="quiet-button cancel-link" routerLink="/">Отказ</a>
+            <button class="button" type="submit" [disabled]="saving()">{{ saving() ? 'Запазване…' : 'Запази рецептата' }}</button>
+          </div>
+        </form>
+      }
+    </main>
+  `,
+  styles: [
+    `
+      .editor-page { max-width: 54rem; }
+      header { padding: 2rem 0 1rem; }
+      h1 { margin: .25rem 0; }
+      form { display: grid; gap: 1.15rem; }
+      label { display: grid; gap: .4rem; font-weight: 650; }
+      input:not([type='checkbox']), select, textarea { width: 100%; min-height: 46px; border: 1px solid #d5cabc; border-radius: .55rem; background: white; padding: .65rem .75rem; color: inherit; font: inherit; }
+      textarea { resize: vertical; }
+      .two-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+      section { border-top: 1px solid #e8dfd3; padding-top: 1rem; }
+      h2 { font-size: 1.4rem; }
+      .section-heading, .form-actions { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+      .form-list { display: grid; gap: .75rem; }
+      .parse-button { margin: .65rem 0; }
+      .paste-preview { margin: .5rem 0 1rem; padding: 1rem; border-radius: .65rem; background: #f0e9dd; }
+      .paste-preview ul { margin: .5rem 0 1rem; padding-left: 1.25rem; }
+      .ingredient-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; padding: .9rem; border: 1px solid #e8dfd3; border-radius: .65rem; }
+      .check-label { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+      .step-fields { display: grid; grid-template-columns: auto 1fr auto; align-items: start; gap: .65rem; }
+      .step-number { padding-top: .7rem; font-weight: 700; }
+      .remove-button { justify-self: start; border: 0; background: transparent; color: #8d2a24; text-decoration: underline; cursor: pointer; font: inherit; }
+      .quiet-button { display: inline-flex; min-height: 44px; align-items: center; padding: .55rem .8rem; border: 1px solid #d5cabc; border-radius: .55rem; background: transparent; color: inherit; text-decoration: none; font: inherit; cursor: pointer; }
+      .cancel-link { min-height: 48px; }
+      .form-actions { justify-content: flex-end; padding: 1rem 0 3rem; }
+      .message { color: #a32620; }
+      button:disabled { opacity: .6; cursor: wait; }
+      @media (max-width: 600px) { .two-columns, .ingredient-fields { grid-template-columns: 1fr; } }
+    `,
+  ],
+})
+export class RecipeEditorPage implements OnInit {
+  private readonly fb = inject(FormBuilder);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly recipes = inject(RecipeService);
+  private readonly auth = inject(AuthService);
+  private readonly destroyRef = inject(DestroyRef);
+  private draftKeyId = 'new';
+
+  readonly categories = categoryOptions;
+  readonly recipeId = signal<string | null>(null);
+  readonly isEditing = signal(false);
+  readonly loading = signal(false);
+  readonly saving = signal(false);
+  readonly message = signal('');
+  readonly pasteText = signal('');
+  readonly pastePreview = signal<PasteIngredient[]>([]);
+  readonly form = this.fb.group({
+    title: ['', [Validators.required, Validators.maxLength(160)]],
+    description: ['', Validators.maxLength(2000)],
+    category: this.fb.control<RecipeCategory>('other', Validators.required),
+    tags: [''],
+    prepMinutes: this.fb.control<number | null>(null),
+    cookMinutes: this.fb.control<number | null>(null),
+    baseServings: [4, [Validators.required, Validators.min(1), Validators.max(100)]],
+    ingredients: this.fb.array([this.createIngredientGroup()]),
+    instructions: this.fb.array([this.createStepGroup()]),
+    notes: ['', Validators.maxLength(4000)],
+  });
+
+  get ingredients(): FormArray { return this.form.controls.ingredients; }
+  get instructions(): FormArray { return this.form.controls.instructions; }
+
+  ngOnInit(): void {
+    const id = this.route.snapshot.paramMap.get('id');
+    if (id) {
+      this.draftKeyId = id;
+      this.recipeId.set(id);
+      this.isEditing.set(true);
+      void this.loadRecipe(id).then(() => this.restoreDraft(id));
+    } else {
+      this.restoreDraft('new');
+    }
+    this.form.valueChanges.pipe(debounceTime(350), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.saveDraft());
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  warnBeforeLeaving(event: BeforeUnloadEvent): void {
+    if (this.form.dirty && !this.saving()) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  }
+
+  addIngredient(): void { this.ingredients.push(this.createIngredientGroup()); }
+  removeIngredient(index: number): void { this.ingredients.removeAt(index); }
+  addStep(): void { this.instructions.push(this.createStepGroup()); }
+  removeStep(index: number): void { this.instructions.removeAt(index); }
+
+  setPasteText(event: Event): void {
+    this.pasteText.set((event.target as HTMLTextAreaElement).value);
+    this.pastePreview.set([]);
+  }
+
+  previewIngredients(): void {
+    this.pastePreview.set(
+      this.pasteText().split(/\r?\n|;/).map((line) => parseIngredientLine(line)).filter((item) => item.name),
+    );
+  }
+
+  confirmPaste(): void {
+    for (const item of this.pastePreview()) {
+      this.ingredients.push(this.createIngredientGroup({ ...item, scalable: true }));
+    }
+    this.pastePreview.set([]);
+    this.pasteText.set('');
+  }
+
+  async save(): Promise<void> {
+    this.form.markAllAsTouched();
+    if (this.form.invalid) {
+      this.message.set('Попълнете задължителните полета и проверете стойностите.');
+      return;
+    }
+    const authorUid = this.auth.currentUser()?.uid;
+    if (!authorUid || !this.auth.isAuthorized()) {
+      this.message.set('Нямате право да записвате рецепти.');
+      return;
+    }
+
+    this.saving.set(true);
+    this.message.set('');
+    try {
+      const raw = this.form.getRawValue();
+      const draft: RecipeDraft = {
+        title: (raw.title ?? '').trim(),
+        description: (raw.description ?? '').trim() || undefined,
+        category: raw.category ?? 'other',
+        tags: (raw.tags ?? '').split(',').map((tag) => tag.trim()).filter(Boolean),
+        prepMinutes: raw.prepMinutes ?? undefined,
+        cookMinutes: raw.cookMinutes ?? undefined,
+        baseServings: raw.baseServings ?? 4,
+        ingredients: raw.ingredients
+          .filter((ingredient) => (ingredient.name ?? '').trim())
+          .map((ingredient) => ({
+            id: ingredient.id || createId(),
+            name: (ingredient.name ?? '').trim(),
+            amount: ingredient.amount,
+            unit: (ingredient.unit ?? '').trim(),
+            preparation: (ingredient.preparation ?? '').trim() || undefined,
+            quantityText: (ingredient.quantityText ?? '').trim() || undefined,
+            scalable: ingredient.scalable ?? true,
+          })),
+        instructions: raw.instructions
+          .filter((step) => (step.instruction ?? '').trim())
+          .map((step, index) => ({ id: step.id || createId(), order: index + 1, instruction: (step.instruction ?? '').trim() })),
+        notes: (raw.notes ?? '').trim() || undefined,
+        imagePath: undefined,
+        imageAlt: undefined,
+        authorName: this.auth.currentUser()?.displayName ?? undefined,
+      };
+
+      const id = this.recipeId();
+      if (id) await this.recipes.update(id, draft);
+      else this.recipeId.set(await this.recipes.create(draft, authorUid));
+      this.removeDraft();
+      await this.router.navigate(['/recipes', this.recipeId()]);
+    } catch (error: unknown) {
+      this.message.set(error instanceof Error ? error.message : 'Рецептата не можа да се запази.');
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  private async loadRecipe(id: string): Promise<void> {
+    this.loading.set(true);
+    try {
+      const recipe = await this.recipes.getById(id);
+      if (!recipe) {
+        this.message.set('Рецептата не е намерена.');
+        return;
+      }
+      this.form.patchValue({
+        title: recipe.title,
+        description: recipe.description ?? '',
+        category: recipe.category,
+        tags: recipe.tags.join(', '),
+        prepMinutes: recipe.prepMinutes ?? null,
+        cookMinutes: recipe.cookMinutes ?? null,
+        baseServings: recipe.baseServings,
+        notes: recipe.notes ?? '',
+      });
+      this.ingredients.clear();
+      recipe.ingredients.forEach((ingredient) => this.ingredients.push(this.createIngredientGroup(ingredient)));
+      this.instructions.clear();
+      recipe.instructions.forEach((step) => this.instructions.push(this.createStepGroup(step)));
+    } catch (error: unknown) {
+      this.message.set(error instanceof Error ? error.message : 'Рецептата не може да се зареди.');
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  private restoreDraft(key: string): void {
+    try {
+      const saved = localStorage.getItem(this.draftKey(key));
+      if (!saved || !window.confirm('Намерена е локална чернова. Да я възстановя?')) return;
+      const parsed = localDraftSchema.safeParse(JSON.parse(saved) as unknown);
+      if (!parsed.success) {
+        localStorage.removeItem(this.draftKey(key));
+        return;
+      }
+      const draft = parsed.data;
+      this.form.patchValue({
+        title: draft.title, description: draft.description, category: draft.category, tags: draft.tags,
+        prepMinutes: draft.prepMinutes, cookMinutes: draft.cookMinutes, baseServings: draft.baseServings ?? 4, notes: draft.notes,
+      });
+      this.ingredients.clear();
+      draft.ingredients.forEach((ingredient) => this.ingredients.push(this.createIngredientGroup(ingredient)));
+      this.instructions.clear();
+      draft.instructions.forEach((step) => this.instructions.push(this.createStepGroup(step)));
+      this.form.markAsDirty();
+    } catch {
+      // Local storage can be unavailable in private browsing; editing can continue without drafts.
+    }
+  }
+
+  private saveDraft(): void {
+    if (!this.form.dirty || this.saving() || typeof localStorage === 'undefined') return;
+    try {
+      localStorage.setItem(this.draftKey(this.draftKeyId), JSON.stringify(this.form.getRawValue()));
+    } catch {
+      this.message.set('Локалната чернова не можа да се запази.');
+    }
+  }
+
+  private removeDraft(): void {
+    if (typeof localStorage !== 'undefined') localStorage.removeItem(this.draftKey(this.draftKeyId));
+  }
+
+  private draftKey(id: string): string {
+    return `family-recipes.recipe-draft.${id}`;
+  }
+
+  private createIngredientGroup(initial?: Partial<{ id: string; name: string; amount: number | null; unit: string; preparation: string; quantityText: string; scalable: boolean }>) {
+    return this.fb.group({
+      id: [initial?.id ?? createId()],
+      name: [initial?.name ?? ''],
+      amount: this.fb.control<number | null>(initial?.amount ?? null),
+      unit: [initial?.unit ?? ''],
+      preparation: [initial?.preparation ?? ''],
+      quantityText: [initial?.quantityText ?? ''],
+      scalable: [initial?.scalable ?? true],
+    });
+  }
+
+  private createStepGroup(initial?: Partial<{ id: string; instruction: string }>) {
+    return this.fb.group({ id: [initial?.id ?? createId()], instruction: [initial?.instruction ?? ''] });
+  }
+}
+
+function createId(): string {
+  return typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+function parseIngredientLine(line: string): PasteIngredient {
+  const text = line.trim();
+  const amountAndUnit = text.match(/^(\d+(?:[.,]\d+)?)\s*([^\s]*)\s+(.+)$/u);
+  if (amountAndUnit) {
+    return {
+      amount: Number(amountAndUnit[1]?.replace(',', '.')),
+      unit: amountAndUnit[2] ?? '',
+      name: amountAndUnit[3]?.trim() ?? '',
+      quantityText: '',
+    };
+  }
+  const amountOnly = text.match(/^(\d+(?:[.,]\d+)?)\s+(.+)$/u);
+  if (amountOnly) {
+    return { amount: Number(amountOnly[1]?.replace(',', '.')), unit: '', name: amountOnly[2]?.trim() ?? '', quantityText: '' };
+  }
+  return { amount: null, unit: '', name: text, quantityText: '' };
+}
