@@ -1,0 +1,22 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function allowedUser() {
+      return request.auth != null
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == request.auth.token.email.lower()
+        && firestore.exists(/databases/(default)/documents/config/authorizedUsers)
+        && firestore.get(/databases/(default)/documents/config/authorizedUsers).data.emails is list
+        && firestore.get(/databases/(default)/documents/config/authorizedUsers).data.emails.hasAny([request.auth.token.email]);
+    }
+
+    match /recipe-images/{recipeId}/main.webp {
+      allow read: if true;
+      allow create, update: if allowedUser()
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType in ['image/webp', 'image/jpeg', 'image/png'];
+      allow delete: if allowedUser();
+    }
+  }
+}

@@ -1,0 +1,131 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+  type RulesTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import {
+  deleteDoc,
+  doc,
+  getDoc,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+} from 'firebase/firestore';
+import { deleteObject, ref, uploadBytes } from 'firebase/storage';
+import { readFileSync } from 'node:fs';
+
+const projectId = 'family-recipes-rules-test';
+const allowedEmail = 'owner@example.com';
+let testEnv: RulesTestEnvironment;
+
+beforeAll(async () => {
+  testEnv = await initializeTestEnvironment({
+    projectId,
+    firestore: { rules: readFileSync('firestore.rules', 'utf8') },
+    storage: { rules: readFileSync('storage.rules', 'utf8') },
+  });
+});
+
+afterAll(async () => {
+  await testEnv.cleanup();
+});
+
+beforeEach(async () => {
+  await testEnv.clearFirestore();
+  await testEnv.clearStorage();
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'config/authorizedUsers'), { emails: [allowedEmail] });
+  });
+});
+
+function familyContext(uid = 'family-member') {
+  return testEnv.authenticatedContext(uid, {
+    email: allowedEmail,
+    email_verified: true,
+  });
+}
+
+function recipe(authorUid = 'family-member') {
+  return {
+    id: 'recipe-1',
+    title: 'Боб чорба',
+    normalizedTitle: 'боб чорба',
+    category: 'soups',
+    tags: ['традиционно'],
+    baseServings: 4,
+    ingredients: [],
+    instructions: [],
+    authorUid,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    schemaVersion: 1,
+  };
+}
+
+describe('Firestore recipe rules', () => {
+  it('allows public reads and denies public writes', async () => {
+    const publicDb = testEnv.unauthenticatedContext().firestore();
+    const familyDb = familyContext().firestore();
+    await assertSucceeds(getDoc(doc(publicDb, 'recipes/missing')));
+    await assertFails(setDoc(doc(publicDb, 'recipes/recipe-1'), recipe()));
+    await assertSucceeds(setDoc(doc(familyDb, 'recipes/recipe-1'), recipe()));
+  });
+
+  it('requires a verified email on the family whitelist', async () => {
+    const unverifiedDb = testEnv.authenticatedContext('family-member', {
+      email: allowedEmail,
+      email_verified: false,
+    }).firestore();
+    const outsiderDb = testEnv.authenticatedContext('outsider', {
+      email: 'outsider@example.com',
+      email_verified: true,
+    }).firestore();
+    await assertFails(setDoc(doc(unverifiedDb, 'recipes/recipe-1'), recipe()));
+    await assertFails(setDoc(doc(outsiderDb, 'recipes/recipe-1'), recipe('outsider')));
+  });
+
+  it('checks document id, author, fields and update invariants', async () => {
+    const db = familyContext().firestore();
+    await assertFails(setDoc(doc(db, 'recipes/different-id'), recipe()));
+    await assertFails(setDoc(doc(db, 'recipes/recipe-1'), { ...recipe(), unexpected: true }));
+    await assertFails(setDoc(doc(db, 'recipes/recipe-1'), recipe('another-user')));
+    await assertSucceeds(setDoc(doc(db, 'recipes/recipe-1'), recipe()));
+
+    await assertFails(updateDoc(doc(db, 'recipes/recipe-1'), {
+      title: 'Променен автор',
+      authorUid: 'another-user',
+      updatedAt: serverTimestamp(),
+    }));
+    await assertSucceeds(updateDoc(doc(db, 'recipes/recipe-1'), {
+      title: 'Боб чорба по семейна рецепта',
+      updatedAt: serverTimestamp(),
+    }));
+    await assertSucceeds(deleteDoc(doc(db, 'recipes/recipe-1')));
+  });
+});
+
+describe('Storage recipe image rules', () => {
+  it('allows family image writes with supported content types', async () => {
+    const storage = familyContext().storage();
+    const imageRef = ref(storage, 'recipe-images/recipe-1/main.webp');
+    await assertSucceeds(uploadBytes(imageRef, new Uint8Array([1, 2, 3]), { contentType: 'image/webp' }));
+    await assertSucceeds(deleteObject(imageRef));
+  });
+
+  it('rejects unsupported types, oversized files and non-family writes', async () => {
+    const storage = familyContext().storage();
+    const imageRef = ref(storage, 'recipe-images/recipe-1/main.webp');
+    await assertFails(uploadBytes(imageRef, new Uint8Array([1]), { contentType: 'application/pdf' }));
+    await assertFails(uploadBytes(imageRef, new Uint8Array(5 * 1024 * 1024 + 1), { contentType: 'image/png' }));
+
+    const outsider = testEnv.authenticatedContext('outsider', {
+      email: 'outsider@example.com',
+      email_verified: true,
+    }).storage();
+    await assertFails(uploadBytes(ref(outsider, 'recipe-images/recipe-2/main.webp'), new Uint8Array([1]), {
+      contentType: 'image/webp',
+    }));
+  });
+});

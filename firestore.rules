@@ -1,0 +1,67 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedInAndVerified() {
+      return request.auth != null
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == request.auth.token.email.lower();
+    }
+
+    function isAllowedFamilyUser() {
+      return signedInAndVerified()
+        && exists(/databases/$(database)/documents/config/authorizedUsers)
+        && get(/databases/$(database)/documents/config/authorizedUsers).data.emails is list
+        && get(/databases/$(database)/documents/config/authorizedUsers).data.emails.hasAny([request.auth.token.email]);
+    }
+
+    function validRecipe(data, recipeId) {
+      return data.keys().hasAll([
+          'id', 'title', 'normalizedTitle', 'category', 'tags', 'baseServings',
+          'ingredients', 'instructions', 'authorUid', 'createdAt', 'updatedAt', 'schemaVersion'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'normalizedTitle', 'description', 'category', 'tags', 'prepMinutes',
+          'cookMinutes', 'baseServings', 'ingredients', 'instructions', 'notes', 'imagePath',
+          'imageAlt', 'authorUid', 'authorName', 'createdAt', 'updatedAt', 'schemaVersion'
+        ])
+        && data.id == recipeId
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 160
+        && data.normalizedTitle is string && data.normalizedTitle.size() > 0 && data.normalizedTitle.size() <= 160
+        && data.category in ['soups', 'main', 'salads', 'desserts', 'pastries', 'side-dishes', 'sauces', 'other']
+        && data.tags is list && data.tags.size() <= 30
+        && data.baseServings is number && data.baseServings > 0
+        && data.ingredients is list && data.ingredients.size() <= 100
+        && data.instructions is list && data.instructions.size() <= 100
+        && data.authorUid is string && data.authorUid.size() > 0
+        && data.createdAt is timestamp && data.updatedAt is timestamp
+        && data.schemaVersion is int && data.schemaVersion > 0
+        && (!('description' in data) || (data.description is string && data.description.size() <= 2000))
+        && (!('prepMinutes' in data) || (data.prepMinutes is int && data.prepMinutes > 0 && data.prepMinutes <= 1440))
+        && (!('cookMinutes' in data) || (data.cookMinutes is int && data.cookMinutes > 0 && data.cookMinutes <= 1440))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 4000))
+        && (!('imagePath' in data) || (data.imagePath is string && data.imagePath.size() <= 500))
+        && (!('imageAlt' in data) || (data.imageAlt is string && data.imageAlt.size() <= 250))
+        && (!('authorName' in data) || (data.authorName is string && data.authorName.size() <= 120));
+    }
+
+    match /recipes/{recipeId} {
+      allow read: if true;
+      allow create: if isAllowedFamilyUser()
+        && validRecipe(request.resource.data, recipeId)
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isAllowedFamilyUser()
+        && validRecipe(request.resource.data, recipeId)
+        && request.resource.data.authorUid == resource.data.authorUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAllowedFamilyUser();
+    }
+
+    match /config/{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
