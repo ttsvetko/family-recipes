@@ -124,7 +124,9 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
           }
         }
       </section>
-      <button mat-fab extended class="new-recipe-fab" type="button" routerLink="/new" [disabled]="!network.isOnline()"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">add</mat-icon><strong>Нова рецепта</strong></button>
+      @if (auth.isAuthenticated() && auth.isAuthorized()) {
+        <button mat-fab extended class="new-recipe-fab" type="button" routerLink="/new" [disabled]="!network.isOnline()"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">add</mat-icon><strong>Нова рецепта</strong></button>
+      }
     </main>
   `,
   styles: [
