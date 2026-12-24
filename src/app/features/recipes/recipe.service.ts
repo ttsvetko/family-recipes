@@ -108,6 +108,7 @@ export class RecipeService {
     const next = recipeSchema.parse(stripUndefined({
       ...current,
       ...updates,
+      authorName: current.authorName,
       normalizedTitle: normalizeSearchText(updates.title ?? current.title),
       updatedAt: serverTimestamp(),
     }));

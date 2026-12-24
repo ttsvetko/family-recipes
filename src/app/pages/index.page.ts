@@ -40,12 +40,13 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
         <header class="kitchen-banner">
           <h1>Какво ще готвим днес?</h1>
           @if (auth.isAuthenticated() && auth.isAuthorized()) {
-          <div class="catalog-actions">
-          <mat-button-toggle-group aria-label="Показване на рецепти" [value]="favoritesOnly() ? 'favorites' : 'all'" (change)="showFavorites($event.value === 'favorites')">
-          <mat-button-toggle value="all">Всички</mat-button-toggle>
-          <mat-button-toggle value="favorites"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">favorite_border</mat-icon> Любими</mat-button-toggle>
-          </mat-button-toggle-group>
-          </div>
+            <div class="catalog-actions">
+              <mat-button-toggle-group aria-label="Показване на рецепти" hideSingleSelectionIndicator [value]="scope()" (change)="scope.set($event.value)">
+                <mat-button-toggle value="all">Всички</mat-button-toggle>
+                <mat-button-toggle value="favorites"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">favorite</mat-icon> Любими</mat-button-toggle>
+                <mat-button-toggle value="mine"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">person</mat-icon> Моите</mat-button-toggle>
+              </mat-button-toggle-group>
+            </div>
           }
         </header>
         <div class="search-row">
@@ -92,7 +93,7 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
                 } @else {
                   <h2>Няма намерени рецепти</h2>
                   <p>Опитайте с друго търсене или изчистете филтрите.</p>
-                  <button mat-stroked-button type="button" (click)="clearFilters(); showFavorites(false)">Изчисти филтрите</button>
+                  <button mat-stroked-button type="button" (click)="clearFilters(); scope.set('all')">Изчисти филтрите</button>
                 }
               </mat-card-content>
             </mat-card>
@@ -165,7 +166,10 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
       .empty-catalog p { margin: 0 0 1rem; color: var(--mat-sys-on-surface-variant); }
       .empty-illustration { display: block; width: min(100%, 12rem); height: auto; margin: 0 auto; border-radius: 1rem; }
       @media (max-width: 600px) { .catalog { width: calc(100% - 1.25rem); padding-top: .7rem; } .topbar { padding-inline: .5rem; } .search-row { gap: .35rem; } .filters { grid-template-columns: 1fr; gap: .2rem; padding: .65rem; } .recipe-grid { grid-template-columns: 1fr; gap: .75rem; } .recipe-image { min-height: 6rem; font-size: 2.4rem; } .heart { top: .4rem; right: .4rem; } .new-recipe-fab { right: max(.75rem, env(safe-area-inset-right)); bottom: max(.75rem, env(safe-area-inset-bottom)); } }
-      @media (max-width: 360px) { .recipe-grid { grid-template-columns: 1fr; } }
+      @media (max-width: 480px) {
+        .catalog-actions mat-icon { display: none; }
+        .catalog-actions { margin-inline: -.5rem; }
+      }
     `,
   ],
 })
@@ -180,7 +184,7 @@ export class IndexPage implements OnInit {
   private readonly favorites = inject(FavoriteService);
   readonly favoriteIds = signal<Set<string>>(new Set());
   readonly favoriteBusy = signal<Set<string>>(new Set());
-  readonly favoritesOnly = signal(false);
+  readonly scope = signal<'all' | 'favorites' | 'mine'>('all');
   readonly filtersExpanded = signal(false);
 
   readonly categoryLabels = categoryLabels;
@@ -211,17 +215,19 @@ export class IndexPage implements OnInit {
     sort: this.sort() === 'newest' ? null : this.sort(),
   }));
   readonly results = computed(() => {
+    const uid = this.auth.isAuthorized() ? this.auth.currentUser()?.uid : undefined;
     const matches = this.searchService.searchLoadedRecipes(this.recipes(), {
+      authorUid: this.scope() === 'mine' ? uid : undefined,
       query: this.query(), category: this.category(), tag: this.tag(), maxMinutes: this.maxMinutes(), sort: this.sort(),
     });
-    return this.favoritesOnly() && this.auth.isAuthorized() ? matches.filter((recipe) => this.favoriteIds().has(recipe.id)) : matches;
+    return this.scope() === 'favorites' && uid ? matches.filter((recipe) => this.favoriteIds().has(recipe.id)) : matches;
   });
 
   constructor() {
     effect(() => {
       const user = this.auth.currentUser();
       if (user && this.auth.isAuthorized()) void this.loadFavorites();
-      else { this.favoriteIds.set(new Set()); this.favoritesOnly.set(false); }
+      else { this.favoriteIds.set(new Set()); this.scope.set('all'); }
     });
   }
 
@@ -294,7 +300,6 @@ export class IndexPage implements OnInit {
   }
 
   isFavorite(id: string): boolean { return this.favoriteIds().has(id); }
-  showFavorites(value: boolean): void { this.favoritesOnly.set(value); }
   toggleFilters(): void { this.filtersExpanded.update((expanded) => !expanded); }
   async toggleFavorite(id: string, event: Event): Promise<void> {
     event.preventDefault(); event.stopPropagation();

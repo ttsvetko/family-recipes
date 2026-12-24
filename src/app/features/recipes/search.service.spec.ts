@@ -50,6 +50,13 @@ describe('SearchService', () => {
     expect(search.searchLoadedRecipes(recipes, { category: 'soups', maxMinutes: 40 })).toHaveLength(0);
   });
 
+  it('matches the creator by UID even when authors share a name', () => {
+    const catalog = recipes.map((recipe) => ({ ...recipe, authorName: 'Алекс', authorUid: recipe.id + '-author' }));
+    expect(search.searchLoadedRecipes(catalog, { authorUid: 'cake-author' })).toEqual([catalog[1]]);
+    expect(search.searchLoadedRecipes(catalog, { authorUid: 'cake-author', query: 'боб' })).toEqual([]);
+    expect(search.searchLoadedRecipes(catalog, { authorUid: 'unknown' })).toEqual([]);
+  });
+
   it('sorts titles using Bulgarian collation', () => {
     expect(search.searchLoadedRecipes(recipes, { sort: 'title-asc' }).map((recipe) => recipe.id)).toEqual(['soup', 'cake']);
   });

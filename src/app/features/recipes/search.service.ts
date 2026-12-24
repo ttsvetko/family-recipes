@@ -5,6 +5,7 @@ import { normalizeSearchText } from './recipe.model';
 export type RecipeSort = 'newest' | 'oldest' | 'title-asc' | 'title-desc';
 
 export interface RecipeFilters {
+  authorUid?: string;
   query?: string;
   category?: Recipe['category'] | '';
   tag?: string;
@@ -19,6 +20,7 @@ export class SearchService {
     const tag = normalizeSearchText(filters.tag ?? '');
 
     const result = recipes.filter((recipe) => {
+      if (filters.authorUid && recipe.authorUid !== filters.authorUid) return false;
       if (filters.category && recipe.category !== filters.category) return false;
       if (tag && !recipe.tags.some((item) => normalizeSearchText(item) === tag)) return false;
       if (filters.maxMinutes) {
