@@ -10,121 +10,123 @@ import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatIconModule } from '@angular/material/icon';
+import { MatChipsModule } from '@angular/material/chips';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatToolbarModule } from '@angular/material/toolbar';
 
 @Component({
   standalone: true,
-  imports: [RouterLink, MatButtonModule, MatCardModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, MatProgressBarModule],
+  imports: [RouterLink, MatButtonModule, MatCardModule, MatCheckboxModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, MatToolbarModule],
   template: `
     <main class="page recipe-detail">
-      <a routerLink="/" [queryParams]="returnParams">← Към каталога</a>
-      @if (loading()) { <p role="status">Зареждане на рецептата…</p> }
-      @else if (error()) { <p class="message error" role="alert">{{ error() }}</p> }
+      <mat-toolbar class="detail-toolbar">
+        <mat-toolbar-row>
+          <a mat-button routerLink="/"><strong>Рецепти</strong></a>
+          <div class="toolbar-actions">
+            <a mat-button routerLink="/" [queryParams]="returnParams"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">arrow_back</mat-icon>Към каталога</a>
+            @if (recipe(); as item) {
+              @if (auth.isAuthorized()) { <a mat-flat-button color="primary" [routerLink]="['/recipes', item.id, 'edit']"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">edit</mat-icon>Редактирай</a> }
+            }
+          </div>
+        </mat-toolbar-row>
+      </mat-toolbar>
+      @if (loading()) { <mat-card class="state-card"><mat-card-content><p role="status">Зареждане на рецептата…</p><mat-progress-bar mode="indeterminate"></mat-progress-bar></mat-card-content></mat-card> }
+      @else if (error()) { <mat-card class="state-card" role="alert"><mat-card-content>{{ error() }}</mat-card-content></mat-card> }
       @else if (recipe(); as item) {
-        <article>
-          <header class="recipe-header">
-            <p class="eyebrow">{{ categoryLabels[item.category] }}</p>
-            <h1>{{ item.title }}</h1>
-            @if (item.description) { <p class="description">{{ item.description }}</p> }
-            <div class="metadata">
-              @if (item.prepMinutes) { <span>Подготовка: {{ item.prepMinutes }} мин.</span> }
-              @if (item.cookMinutes) { <span>Готвене: {{ item.cookMinutes }} мин.</span> }
-              <span>{{ item.baseServings }} порции</span>
-            </div>
-            @if (auth.isAuthorized()) {
-              <a mat-stroked-button class="edit-link" [routerLink]="['/recipes', item.id, 'edit']">Редактирай</a>
-            }
-          </header>
-          @if (imageUrl(); as url) { <img class="recipe-image" [src]="url" [alt]="item.imageAlt || item.title" decoding="async" /> }
+        <article class="recipe-article">
+          <mat-card class="recipe-hero" appearance="filled">
+            @if (imageUrl(); as url) { <img mat-card-image [src]="url" [alt]="item.imageAlt || item.title" decoding="async" /> }
+            <mat-card-content>
+              <h1 mat-card-title><strong>{{ item.title }}</strong></h1>
+              @if (item.description) { <p><small>{{ item.description }}</small></p> }
+              <mat-chip-set aria-label="Категория, време и порции">
+                <mat-chip>
+                  <mat-icon matChipLeadingIcon fontSet="material-symbols-outlined" aria-hidden="true">{{ categoryIcons[item.category] }}</mat-icon>
+                  <a matChipAction [routerLink]="['/']" [queryParams]="{ category: item.category }" [attr.aria-label]="'Покажи рецепти от категория ' + categoryLabels[item.category]">{{ categoryLabels[item.category] }}</a>
+                </mat-chip>
+                @if (item.prepMinutes || item.cookMinutes) { <mat-chip><mat-icon matChipLeadingIcon fontSet="material-symbols-outlined" aria-hidden="true">schedule</mat-icon>{{ (item.prepMinutes ?? 0) + (item.cookMinutes ?? 0) }} мин.</mat-chip> }
+                <mat-chip><mat-icon matChipLeadingIcon fontSet="material-symbols-outlined" aria-hidden="true">restaurant</mat-icon>{{ item.baseServings }} порции</mat-chip>
+              </mat-chip-set>
+            </mat-card-content>
+          </mat-card>
 
-          <section class="ingredients-section" aria-labelledby="ingredients-heading">
-            <div class="section-heading">
-              <h2 id="ingredients-heading">Съставки</h2>
-              <mat-form-field class="servings" appearance="outline"><mat-label>Порции</mat-label><input matInput type="number" min="1" max="100" [value]="servings()" (change)="setServings($event)" /></mat-form-field>
-            </div>
-            <ul class="ingredients-list">
-              @for (ingredient of item.ingredients; track ingredient.id) {
-                <li>
-                  <label class="ingredient-row">
-                    <mat-checkbox [checked]="checkedIngredients().has(ingredient.id)" (change)="toggleIngredient(ingredient.id)"></mat-checkbox>
-                    <span><strong>{{ ingredientQuantity(ingredient, item) }}</strong> {{ ingredient.name }}
-                      @if (ingredient.preparation) { <small>({{ ingredient.preparation }})</small> }
-                    </span>
-                  </label>
-                </li>
-              }
-            </ul>
-            <button mat-stroked-button type="button" (click)="copyIngredients(item)">Копирай съставките</button>
-            <button mat-flat-button color="primary" type="button" (click)="addSelectedIngredients(item)">Добави избраните към списъка</button>
-            @if (copyMessage()) { <span class="copy-message" role="status">{{ copyMessage() }}</span> }
-          </section>
+          <div class="recipe-sections">
+            <mat-card aria-labelledby="ingredients-heading" appearance="outlined">
+              <mat-card-header><h2 mat-card-title id="ingredients-heading"><strong>Съставки</strong></h2></mat-card-header>
+              <mat-card-content>
+                <mat-form-field class="servings mt-6" appearance="outline"><mat-label>Порции</mat-label><input matInput type="number" min="1" max="100" [value]="servings()" (change)="setServings($event)" /></mat-form-field>
+                <ul class="ingredients-list">
+                  @for (ingredient of item.ingredients; track ingredient.id) {
+                    <li><mat-checkbox [checked]="checkedIngredients().has(ingredient.id)" (change)="toggleIngredient(ingredient.id)"><strong>{{ ingredientQuantity(ingredient, item) }}</strong> {{ ingredient.name }} @if (ingredient.preparation) { <span>({{ ingredient.preparation }})</span> }</mat-checkbox></li>
+                  }
+                </ul>
+              </mat-card-content>
+              <mat-card-actions>
+                <button mat-button type="button" (click)="copyIngredients(item)"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">content_copy</mat-icon>Копирай</button>
+                <button mat-flat-button color="primary" type="button" (click)="addSelectedIngredients(item)"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">add_shopping_cart</mat-icon>Добави избраните</button>
+              </mat-card-actions>
+              @if (copyMessage()) { <mat-card-content><p role="status">{{ copyMessage() }}</p></mat-card-content> }
+            </mat-card>
 
-          <section class="instructions-section" aria-labelledby="instructions-heading">
-            <div class="section-heading">
-              <h2 id="instructions-heading">Начин на приготвяне</h2>
-              <button mat-flat-button color="primary" type="button" (click)="toggleCookingMode()">
-                {{ cookingMode() ? 'Изход от режим Готвене' : 'Режим Готвене' }}
-              </button>
-            </div>
-            @if (cookingMode()) {
-              @if (currentStep(); as step) {
-                <mat-card class="cooking-card"><mat-card-content>
-                  <p class="progress">Стъпка {{ stepIndex() + 1 }} от {{ item.instructions.length }}</p>
-                  <mat-progress-bar mode="determinate" [value]="(stepIndex() + 1) / item.instructions.length * 100"></mat-progress-bar>
-                  <p class="cooking-instruction">{{ step.instruction }}</p>
-                  <mat-checkbox class="step-check" [checked]="completedSteps().has(step.id)" (change)="toggleStep(step.id)">Готово</mat-checkbox>
-                  <div class="step-navigation">
-                    <button mat-stroked-button type="button" [disabled]="stepIndex() === 0" (click)="stepIndex.update((value) => value - 1)">Предишна</button>
-                    <button mat-flat-button color="primary" type="button" [disabled]="stepIndex() >= item.instructions.length - 1" (click)="stepIndex.update((value) => value + 1)">Следваща</button>
-                  </div>
-                </mat-card-content></mat-card>
-              } @else { <p>Добавете стъпки към рецептата, за да използвате този режим.</p> }
-              @if (!wakeLockAvailable()) { <p class="hint">Този браузър не поддържа поддържане на екрана включен.</p> }
-            } @else {
-              <ol class="steps-list">
-                @for (step of item.instructions; track step.id) {
-                  <li>
-                    <label class="step-row">
-                      <mat-checkbox [checked]="completedSteps().has(step.id)" (change)="toggleStep(step.id)"></mat-checkbox>
-                      <span>{{ step.instruction }}</span>
-                    </label>
-                  </li>
+            <mat-card aria-labelledby="instructions-heading" appearance="outlined">
+              <mat-card-header><mat-card-title-group><h2 mat-card-title id="instructions-heading"><strong>Начин на приготвяне</strong></h2><button mat-stroked-button type="button" (click)="toggleCookingMode()"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">{{ cookingMode() ? 'close_fullscreen' : 'fullscreen' }}</mat-icon>{{ cookingMode() ? 'Изход' : 'Режим готвене' }}</button></mat-card-title-group></mat-card-header>
+              <mat-card-content>
+                @if (cookingMode()) {
+                  @if (currentStep(); as step) {
+                    <p>Стъпка {{ stepIndex() + 1 }} от {{ item.instructions.length }}</p>
+                    <mat-progress-bar mode="determinate" [value]="(stepIndex() + 1) / item.instructions.length * 100"></mat-progress-bar>
+                    <p class="cooking-instruction">{{ step.instruction }}</p>
+                    <mat-checkbox [checked]="completedSteps().has(step.id)" (change)="toggleStep(step.id)">Готово</mat-checkbox>
+                    <div class="step-navigation">
+                      <button mat-button type="button" [disabled]="stepIndex() === 0" (click)="stepIndex.update((value) => value - 1)"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">arrow_back</mat-icon>Предишна</button>
+                      <button mat-flat-button color="primary" type="button" [disabled]="stepIndex() >= item.instructions.length - 1" (click)="stepIndex.update((value) => value + 1)">Следваща<mat-icon fontSet="material-symbols-outlined" aria-hidden="true">arrow_forward</mat-icon></button>
+                    </div>
+                  } @else { <p>Добавете стъпки към рецептата, за да използвате този режим.</p> }
+                  @if (!wakeLockAvailable()) { <p>Този браузър не поддържа поддържане на екрана включен.</p> }
+                } @else {
+                  <ol class="steps-list">
+                    @for (step of item.instructions; track step.id) {
+                      <li><mat-checkbox [checked]="completedSteps().has(step.id)" (change)="toggleStep(step.id)">{{ step.instruction }}</mat-checkbox></li>
+                    }
+                  </ol>
                 }
-              </ol>
+              </mat-card-content>
+            </mat-card>
+            @if (item.notes) {
+              <mat-card appearance="outlined"><mat-card-header><h2 mat-card-title><strong>Бележки</strong></h2></mat-card-header><mat-card-content><p>{{ item.notes }}</p></mat-card-content></mat-card>
             }
-          </section>
-
-          @if (item.notes) { <section class="notes"><h2>Бележки</h2><p>{{ item.notes }}</p></section> }
+          </div>
         </article>
       }
     </main>
   `,
   styles: [
     `
-      .recipe-detail { max-width: 56rem; }
-      .recipe-header { padding: clamp(2.5rem, 8vw, 5rem) 0 2rem; }
-      .recipe-image { display: block; width: 100%; max-height: 34rem; object-fit: cover; border-radius: .9rem; margin-bottom: 1.5rem; }
-      h1 { margin: .4rem 0 1rem; }
-      h2 { font-size: clamp(1.4rem, 4vw, 2rem); margin: 0; }
-      .description { max-width: 46rem; font-size: 1.15rem; color: var(--mat-sys-on-surface-variant); }
-      .metadata { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; color: var(--mat-sys-on-surface-variant); font-size: .92rem; }
-      .edit-link { width: fit-content; margin-top: 1rem; text-decoration: none; }
-      .ingredients-section, .instructions-section, .notes { padding: 1.5rem 0; border-top: 1px solid var(--mat-sys-outline-variant); }
-      .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+      .recipe-detail { width: min(100% - 2rem, 72rem); margin: 0 auto; padding-bottom: 3rem; }
+      .detail-toolbar { margin-bottom: 1rem; padding-inline: 0; background: transparent; }
+      .detail-toolbar a { display: inline-flex; align-items: center; gap: .35rem; }
+      .toolbar-actions { display: flex; align-items: center; gap: .5rem; margin-left: auto; }
+      .recipe-article { display: grid; gap: 1.5rem; }
+      .recipe-hero img { max-height: 32rem; object-fit: cover; }
+      .recipe-hero h1 { margin: 1.25rem 0 .5rem; }
+      .recipe-hero p { margin-bottom: 0; }
+      .recipe-sections { display: flex; flex-direction: column; gap: 1.5rem; }
+      .recipe-sections mat-card-header { align-items: center; gap: 1rem; }
+      .recipe-sections mat-card-title-group { align-items: center; gap: 1rem; }
+      .recipe-sections mat-card-header h2 { margin: 0; }
+      .recipe-sections mat-card-content { padding-top: 1rem; }
       .servings { width: 8rem; }
-      .ingredients-list, .steps-list { list-style: none; padding: 0; margin: 1rem 0; }
-      .ingredients-list li, .steps-list li { border-bottom: 1px solid var(--mat-sys-outline-variant); }
-      .ingredient-row, .step-row { display: flex; align-items: flex-start; gap: .8rem; min-height: 48px; padding: .75rem .25rem; line-height: 1.5; }
-      small { color: var(--mat-sys-on-surface-variant); }
-      .copy-message { margin-left: .75rem; color: var(--mat-sys-primary); }
-      .cooking-card { margin-top: 1rem; }
-      .progress { font-weight: 700; }
-      .cooking-instruction { min-height: 8rem; font-size: clamp(1.5rem, 5vw, 2.25rem); line-height: 1.4; }
-      .step-check { display: flex; gap: .6rem; align-items: center; min-height: 48px; }
+      .ingredients-list, .steps-list { margin: 0; padding: 0; list-style: none; }
+      .ingredients-list li, .steps-list li { padding-block: .35rem; }
+      .ingredients-list li + li, .steps-list li + li { border-top: 1px solid var(--mat-sys-outline-variant); }
+      .ingredients-list span { color: var(--mat-sys-on-surface-variant); }
       .step-navigation { display: flex; justify-content: space-between; gap: .75rem; margin-top: 1.5rem; }
-      .hint, .message { padding: 1rem; border-radius: var(--mat-sys-corner-large); background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
-      .error { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
-      @media (max-width: 520px) { .section-heading { align-items: flex-start; flex-direction: column; } }
+      .step-navigation button, .recipe-sections mat-card-header button { display: inline-flex; align-items: center; gap: .35rem; }
+      .cooking-instruction { min-height: 7rem; font-size: clamp(1.4rem, 4vw, 2rem); line-height: 1.45; }
+      .state-card { margin-top: 1rem; }
+      @media (max-width: 760px) { .recipe-detail { width: min(100% - 1rem, 72rem); } }
+      @media (max-width: 760px) { .recipe-sections mat-card-title-group { flex-wrap: wrap; justify-content: flex-start; } .recipe-sections mat-card-title-group h2 { flex-basis: 100%; } }
     `,
   ],
 })
@@ -152,6 +154,10 @@ export class RecipeDetailPage implements OnInit, OnDestroy {
   readonly categoryLabels = {
     soups: 'Супи', main: 'Основни', salads: 'Салати', desserts: 'Десерти',
     pastries: 'Печива', 'side-dishes': 'Гарнитури', sauces: 'Сосове', other: 'Други',
+  };
+  readonly categoryIcons = {
+    soups: 'soup_kitchen', main: 'dinner_dining', salads: 'eco', desserts: 'cake',
+    pastries: 'bakery_dining', 'side-dishes': 'tapas', sauces: 'water_drop', other: 'restaurant_menu',
   };
 
   ngOnInit(): void {

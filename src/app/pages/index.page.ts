@@ -67,6 +67,17 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
             <button mat-button type="button" (click)="clearFilters()">Изчисти</button>
           </div>
         }
+        @if (category(); as activeCategory) {
+          <mat-chip-set aria-label="Активни филтри">
+            <mat-chip>
+              <mat-icon matChipLeadingIcon fontSet="material-symbols-outlined" aria-hidden="true">filter_alt</mat-icon>
+              Категория: {{ categoryLabels[activeCategory] }}
+              <button matChipRemove type="button" aria-label="Премахни филтъра за категория" (click)="clearCategoryFilter()">
+                <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">close</mat-icon>
+              </button>
+            </mat-chip>
+          </mat-chip-set>
+        }
         @if (loading()) { <p class="catalog-message" role="status">Зареждане на рецепти…</p> }
         @if (error(); as message) { <p class="catalog-message error" role="alert">{{ message }}</p> }
         @if (!loading() && !error()) {
@@ -203,6 +214,7 @@ export class IndexPage implements OnInit {
 
   setQuery(value: string): void { this.query.set(value); this.syncFilters(); }
   setCategory(value: RecipeCategory | ''): void { this.category.set(value); this.syncFilters(); }
+  clearCategoryFilter(): void { this.setCategory(''); }
   setTag(value: string): void { this.tag.set(value); this.syncFilters(); }
   setSort(value: RecipeSort): void { this.sort.set(value); this.syncFilters(); }
   setMaxMinutes(value: number | string | null): void {
