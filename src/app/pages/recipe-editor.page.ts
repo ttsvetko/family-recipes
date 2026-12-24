@@ -185,17 +185,23 @@ class EditorConfirmation {
             </mat-card-content>
           </mat-card>
           @if (message()) { <p class="message" role="alert">{{ message() }}</p> }
-          <div class="form-actions">
-            @if (isEditing() && loaded()) {
-              <button mat-button type="button" [disabled]="saving()" (click)="deleteRecipe()">
-                <mat-icon fontSet="material-symbols-outlined">delete_outline</mat-icon>Изтрий
+          @if (isEditing() && loaded()) {
+            <button mat-button class="delete-recipe" type="button" [disabled]="saving()" (click)="deleteRecipe()">
+              <mat-icon fontSet="material-symbols-outlined">delete_outline</mat-icon>Изтрий
+            </button>
+          }
+          @if (!isEditing() || hasEdits()) {
+            <div class="form-actions" [class.edit-actions]="isEditing()">
+              @if (activeIndex !== null) {
+                <button mat-button type="button" [disabled]="saving()" (click)="backToImport()">Към списъка</button>
+              } @else {
+                <a mat-button routerLink="/" [disabled]="saving() || processing()">Отказ</a>
+              }
+              <button mat-flat-button type="submit" [disabled]="saving() || processing()">
+                {{ saving() ? 'Запазване…' : isEditing() ? 'Запази' : 'Запази рецептата' }}
               </button>
-            }
-            @if (activeIndex !== null) {
-              <button mat-button type="button" [disabled]="saving()" (click)="backToImport()">Към списъка</button>
-            } @else { <a mat-button class="cancel-link" routerLink="/">Отказ</a> }
-            <button mat-flat-button color="primary" type="submit" [disabled]="saving() || processing() || (isEditing() && !loaded())">{{ saving() ? 'Запазване…' : 'Запази рецептата' }}</button>
-          </div>
+            </div>
+          }
         </form>
         }
       }
@@ -221,14 +227,28 @@ class EditorConfirmation {
       summary { cursor: pointer; padding-block: .75rem; font-weight: 600; }
       details { margin-bottom: 1rem; padding-inline: .75rem; background: var(--mat-sys-surface-container-low); border-radius: var(--mat-sys-corner-medium); }
       details[open] summary { margin-bottom: .5rem; }
-      .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+      .delete-recipe { justify-self:start; }
+      .form-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:.75rem; padding-top:1rem; }
+      form:has(.edit-actions) { padding-bottom:5rem; }
+      .edit-actions {
+        position:fixed;
+        z-index:2;
+        right:1rem;
+        bottom:1rem;
+        padding:.75rem 1rem;
+        background:var(--mat-sys-surface-container);
+        border-radius:var(--mat-sys-corner-medium);
+        box-shadow:var(--mat-sys-level2);
+      }
+      @media (max-width:760px) {
+        .edit-actions { inset-inline:0; bottom:var(--mobile-nav-space); border-radius:0; }
+      }
       .paste-preview { margin: .5rem 0 1rem; padding: 1rem; border-radius: var(--mat-sys-corner-large); background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
       .paste-preview ul { margin: .5rem 0 1rem; padding-left: 1.25rem; }
       .ingredient-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem .65rem; padding: .9rem; border: 1px solid var(--mat-sys-outline-variant); border-radius: var(--mat-sys-corner-large); }
       .check-label { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
       .step-fields { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: .65rem; }
 
-      .form-actions { justify-content: flex-end; padding-top: 1rem; }
       .message { color: var(--mat-sys-error); }
       .image-preview { display: block; width: min(100%, 28rem); max-height: 22rem; object-fit: cover; border-radius: var(--mat-sys-corner-medium); margin-top: .75rem; }
       .image-size { color: var(--mat-sys-on-surface-variant); }
@@ -334,6 +354,8 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
   readonly pasteText = signal('');
   readonly pastePreview = signal<PasteIngredient[]>([]);
   readonly processedImage = signal<ProcessedImage | null>(null);
+  private readonly fieldsChanged = signal(false);
+  readonly hasEdits = computed(() => this.loaded() && (this.fieldsChanged() || !!this.processedImage()));
   readonly imagePreview = signal<string | null>(null);
   readonly imageMessage = signal('');
   private readonly dialog = inject(MatDialog);
@@ -364,7 +386,17 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
       this.draftKeyId = id;
       this.recipeId.set(id);
       this.isEditing.set(true);
-      void this.loadRecipe(id).then(() => this.restoreDraft(id));
+      void this.loadRecipe(id).then(() => {
+        if (!this.loaded() || this.destroyRef.destroyed) return;
+        // FormGroup.dirty stays true even after the user restores the original values.
+        const original = JSON.stringify(this.form.getRawValue());
+        this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+          const changed = JSON.stringify(this.form.getRawValue()) !== original;
+          if (!changed && this.fieldsChanged()) this.removeDraft();
+          this.fieldsChanged.set(changed);
+        });
+        this.restoreDraft(id);
+      });
     } else {
       if (this.importMode) this.draftKeyId = 'import.' + this.importUserId;
       if (!this.session?.batch()) this.restoreDraft(this.draftKeyId);
@@ -386,15 +418,19 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
       return;
     }
     if (this.activeIndex !== null) this.saveDraft();
-    if (this.form.dirty && !this.saving() && (this.activeIndex === null || this.processedImage() || this.session?.storageError())) {
+    if (this.hasUnsavedChanges() && !this.saving() && (this.activeIndex === null || this.processedImage() || this.session?.storageError())) {
       event.preventDefault();
       event.returnValue = '';
     }
   }
 
+  private hasUnsavedChanges(): boolean {
+    return this.form.dirty && (!this.isEditing() || this.hasEdits());
+  }
+
   async canLeave(): Promise<boolean> {
     if (this.session?.busy() || this.saving() || this.processing()) return false;
-    if (!this.form.dirty) return true;
+    if (!this.hasUnsavedChanges()) return true;
     const leave = await firstValueFrom(this.dialog.open(EditorConfirmation, {data: {
       title:'Незаписани промени', message:'Да напуснете ли формата? Избраната снимка няма да се запази в черновата.', action:'Напусни'
     }}).afterClosed());
@@ -480,7 +516,7 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
   }
 
   async save(): Promise<void> {
-    if (this.processing() || (this.isEditing() && !this.loaded())) return;
+    if (this.processing() || (this.isEditing() && !this.hasEdits())) return;
     this.form.markAllAsTouched();
     if (this.form.invalid) {
       this.message.set('Попълнете задължителните полета и проверете стойностите.');
@@ -595,7 +631,6 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
         baseServings: recipe.baseServings ?? null,
         notes: recipe.notes ?? '',
       });
-      this.loaded.set(true);
       this.existingImagePath = recipe.imagePath;
       if (recipe.imagePath) {
         try { this.imagePreview.set(await this.images.downloadUrl(recipe.imagePath)); } catch { /* Editing stays available without a preview. */ }
@@ -604,6 +639,7 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
       recipe.ingredients.forEach((ingredient) => this.ingredients.push(this.createIngredientGroup(ingredient)));
       this.instructions.clear();
       recipe.instructions.forEach((step) => this.instructions.push(this.createStepGroup(step)));
+      this.loaded.set(true);
     } catch (error: unknown) {
       this.message.set(error instanceof Error ? error.message : 'Рецептата не може да се зареди.');
     } finally {
@@ -645,7 +681,7 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
   }
 
   private saveDraft(): void {
-    if (!this.form.dirty || this.saving()) return;
+    if (!this.hasUnsavedChanges() || this.saving()) return;
     if (this.activeIndex !== null && this.session) {
       const draft = localDraftSchema.safeParse({ ...this.form.getRawValue(), importedBy: this.importedBy() });
       if (draft.success) this.session.update(this.activeIndex, { draft: draft.data });
