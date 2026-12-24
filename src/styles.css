@@ -8,6 +8,28 @@ body { margin: 0; min-width: 320px; font-family: Roboto, "Helvetica Neue", sans-
 a { color: inherit; text-underline-offset: .2em; }
 .eyebrow { color: var(--mat-sys-primary); font-weight: 700; letter-spacing: .12em; }
 
+.app-toolbar { position: sticky; top: 0; z-index: 3; gap: .5rem; padding-inline: max(1rem, calc((100% - 72rem) / 2)); }
+.app-toolbar .site-name { font-size: 1.25rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.app-toolbar .toolbar-spacer { flex: 1 1 auto; }
+.app-toolbar .desktop-navigation, .app-toolbar .header-account { display: flex; align-items: center; min-width: 0; gap: .5rem; }
+.app-toolbar .account-name { min-width: 0; max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
+.app-toolbar .mobile-menu-button { display: none; }
+.app-toolbar .header-link-active, mat-nav-list .header-link-active { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+.app-container { min-height: calc(100dvh - 64px); }
+.app-container mat-sidenav { width: min(18rem, 85vw); }
+.header-error { padding: .75rem 1rem; color: var(--mat-sys-error); }
+.detail-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding-block: .75rem; }
+@media (max-width: 600px) {
+  .app-toolbar { padding-inline: .5rem; gap: .25rem; }
+  .app-toolbar .mobile-menu-button { display: inline-flex; }
+  .app-toolbar .desktop-navigation { display: none; }
+  .app-toolbar .account-name { max-width: 6rem; }
+  .app-toolbar .header-account { gap: .25rem; }
+  .app-toolbar .account-action-label { display: none; }
+  .app-toolbar .header-account .mat-mdc-button > .mat-icon { margin-inline: 0; }
+  .app-container { min-height: calc(100dvh - 56px); }
+}
+
 /* Layout for the recipe detail page. */
 .recipe-detail { width: min(100% - 2rem, 72rem); margin-inline: auto; padding-bottom: 3rem; }
 .recipe-detail .recipe-article { display: grid; gap: 1.5rem; }

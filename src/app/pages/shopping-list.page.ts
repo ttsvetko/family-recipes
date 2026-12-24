@@ -5,19 +5,13 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
-import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatChipsModule } from '@angular/material/chips';
 
 @Component({
   standalone: true,
-  imports: [RouterLink, MatButtonModule, MatCardModule, MatCheckboxModule, MatChipsModule, MatIconModule, MatToolbarModule],
+  imports: [RouterLink, MatButtonModule, MatCardModule, MatCheckboxModule, MatChipsModule, MatIconModule],
   template: `
     <main class="page shopping-page">
-      <mat-toolbar class="shopping-toolbar">
-        <a mat-button routerLink="/"><strong>Рецепти</strong></a>
-        <span class="toolbar-spacer"></span>
-        <a mat-button routerLink="/"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">arrow_back</mat-icon>Към каталога</a>
-      </mat-toolbar>
       <section class="shopping-content" aria-labelledby="shopping-heading">
         <mat-card appearance="filled" class="shopping-hero">
           <mat-card-content>
@@ -59,8 +53,8 @@ import { MatChipsModule } from '@angular/material/chips';
   `,
   styles: [
     `
-      .shopping-page { width: min(100% - 2rem, 72rem); margin: 0 auto; padding-bottom: 3rem; }
-      .shopping-toolbar { margin-bottom: 1.5rem; padding-inline: 0; background: transparent; }
+      .shopping-page { width: min(100% - 2rem, 72rem); margin: 0 auto; padding: 1.5rem 0 3rem; }
+      .shopping-toolbar { margin-bottom: 1.5rem; padding-inline: 0; }
       .shopping-toolbar a { display: inline-flex; align-items: center; gap: .35rem; }
       .toolbar-spacer { flex: 1; }
       .shopping-content, .recipe-groups { display: flex; flex-direction: column; gap: 1.5rem; }

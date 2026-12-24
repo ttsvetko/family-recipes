@@ -13,24 +13,18 @@ import { MatInputModule } from '@angular/material/input';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatToolbarModule } from '@angular/material/toolbar';
 
 @Component({
   standalone: true,
-  imports: [RouterLink, MatButtonModule, MatCardModule, MatCheckboxModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, MatToolbarModule],
+  imports: [RouterLink, MatButtonModule, MatCardModule, MatCheckboxModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule],
   template: `
     <main class="page recipe-detail">
-      <mat-toolbar class="detail-toolbar">
-        <mat-toolbar-row>
-          <a mat-button routerLink="/"><strong>Рецепти</strong></a>
-          <div class="toolbar-actions">
-            <a mat-button routerLink="/" [queryParams]="returnParams" aria-label="Към каталога"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">arrow_back</mat-icon><span class="toolbar-label">Към каталога</span></a>
-            @if (recipe(); as item) {
-              @if (auth.isAuthorized()) { <a mat-flat-button color="primary" [routerLink]="['/recipes', item.id, 'edit']" aria-label="Редактирай рецептата"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">edit</mat-icon><span class="toolbar-label">Редактирай</span></a> }
-            }
-          </div>
-        </mat-toolbar-row>
-      </mat-toolbar>
+      <div class="detail-actions">
+        <a mat-button routerLink="/" [queryParams]="returnParams"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">arrow_back</mat-icon>Към каталога</a>
+        @if (recipe(); as item) {
+          @if (auth.isAuthorized()) { <a mat-stroked-button [routerLink]="['/recipes', item.id, 'edit']"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">edit</mat-icon>Редактирай</a> }
+        }
+      </div>
       @if (loading()) { <mat-card class="state-card"><mat-card-content><p role="status">Зареждане на рецептата…</p><mat-progress-bar mode="indeterminate"></mat-progress-bar></mat-card-content></mat-card> }
       @else if (error()) { <mat-card class="state-card" role="alert"><mat-card-content>{{ error() }}</mat-card-content></mat-card> }
       @else if (recipe(); as item) {
@@ -103,9 +97,6 @@ import { MatToolbarModule } from '@angular/material/toolbar';
   `,
   styles: [
     `
-      .detail-toolbar { margin-bottom: 1rem; padding-inline: 0; background: transparent; }
-      .detail-toolbar a { display: inline-flex; align-items: center; gap: .35rem; }
-      .toolbar-actions { display: flex; align-items: center; gap: .5rem; margin-left: auto; }
       .recipe-hero img { max-height: 32rem; object-fit: cover; }
       .recipe-hero h1 { margin: 1.25rem 0 .5rem; }
       .recipe-hero p { margin-bottom: 0; }
@@ -123,7 +114,7 @@ import { MatToolbarModule } from '@angular/material/toolbar';
       .cooking-instruction { min-height: 7rem; font-size: clamp(1.4rem, 4vw, 2rem); line-height: 1.45; }
       .state-card { margin-top: 1rem; }
       @media (max-width: 760px) { .recipe-sections mat-card-title-group { flex-wrap: wrap; justify-content: flex-start; } .recipe-sections mat-card-title-group h2 { flex-basis: 100%; } }
-      @media (max-width: 480px) { .toolbar-label { display: none; } .detail-toolbar mat-toolbar-row { padding-inline: 0; } .recipe-sections mat-card-actions { flex-wrap: wrap; gap: .5rem; } }
+      @media (max-width: 480px) { .recipe-sections mat-card-actions { flex-wrap: wrap; gap: .5rem; } }
     `,
   ],
 })

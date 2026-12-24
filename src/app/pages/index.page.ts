@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, effect, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Recipe, RecipeCategory } from '../features/recipes/recipe.model';
@@ -15,7 +15,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
-import { MatToolbarModule } from '@angular/material/toolbar';
 import { environment } from '../../environments/environment';
 
 const categoryLabels: Record<RecipeCategory, string> = {
@@ -33,14 +32,9 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
 
 @Component({
   standalone: true,
-  imports: [FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatCardModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatToolbarModule],
+  imports: [FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatCardModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
   template: `
     <main class="page">
-      <mat-toolbar class="topbar">
-        <h1 class="brand"><a routerLink="/">Рецепти</a></h1>
-        <span class="toolbar-spacer"></span>
-        <a mat-button routerLink="/shopping">Списък</a><a mat-button routerLink="/login">Вход</a>
-      </mat-toolbar>
       @if (demoMode) { <p class="demo-notice" role="status">Демо режим · примерни рецепти; промените не се записват във Firebase.</p> }
       <section class="catalog" aria-label="Каталог с рецепти">
         <div class="catalog-actions">
@@ -133,10 +127,6 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
     `
       :host { display: block; min-height: 100dvh; background: var(--mat-sys-background); }
       .page { padding-top: 0; }
-      .topbar { position: sticky; top: 0; z-index: 2; padding-inline: max(1rem, calc((100% - 72rem) / 2)); }
-      .toolbar-spacer { flex: 1; }
-      .brand { margin: 0; font-size: 1.25rem; font-weight: 800; }
-      .brand a { text-decoration: none; }
       .catalog { width: min(100% - 2rem, 72rem); margin: 0 auto; padding: 1.25rem 0 calc(8rem + env(safe-area-inset-bottom)); }
       .catalog-actions { display: flex; margin: .25rem 0 1rem; }
       .search-row { display: flex; align-items: center; gap: .6rem; margin: .8rem 0 .65rem; }
@@ -215,8 +205,16 @@ export class IndexPage implements OnInit {
     const matches = this.searchService.searchLoadedRecipes(this.recipes(), {
       query: this.query(), category: this.category(), tag: this.tag(), maxMinutes: this.maxMinutes(), sort: this.sort(),
     });
-    return this.favoritesOnly() ? matches.filter((recipe) => this.favoriteIds().has(recipe.id)) : matches;
+    return this.favoritesOnly() && this.auth.isAuthorized() ? matches.filter((recipe) => this.favoriteIds().has(recipe.id)) : matches;
   });
+
+  constructor() {
+    effect(() => {
+      const user = this.auth.currentUser();
+      if (user && this.auth.isAuthorized()) void this.loadFavorites();
+      else { this.favoriteIds.set(new Set()); this.favoritesOnly.set(false); }
+    });
+  }
 
   ngOnInit(): void {
     const params = this.route.snapshot.queryParamMap;
@@ -263,7 +261,6 @@ export class IndexPage implements OnInit {
       this.isPartial.set(page.isPartial);
       this.configured.set(this.recipeService.isConfigured);
       this.loading.set(false);
-      void this.loadFavorites();
     } catch (error: unknown) {
       this.error.set(error instanceof Error ? error.message : 'Рецептите не могат да се заредят.');
     } finally {
@@ -280,7 +277,8 @@ export class IndexPage implements OnInit {
     const user = this.auth.currentUser();
     if (!user || !this.auth.isAuthorized()) return;
     try {
-      this.favoriteIds.set(new Set(await withTimeout(this.favorites.list(user.uid), 15000)));
+      const ids = await withTimeout(this.favorites.list(user.uid), 15000);
+      if (this.auth.currentUser()?.uid === user.uid && this.auth.isAuthorized()) this.favoriteIds.set(new Set(ids));
     } catch {
       this.error.set('Любимите рецепти не могат да се заредят. Опитайте отново.');
     }
