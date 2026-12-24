@@ -1,3 +1,4 @@
+import type { RecipeEditorPage } from './pages/recipe-editor.page';
 import { inject, Injector, runInInjectionContext } from '@angular/core';
 import { CanActivateFn, GuardResult, Routes } from '@angular/router';
 import { firstValueFrom, isObservable } from 'rxjs';
@@ -24,8 +25,14 @@ const lazyAllowedUserGuard: CanActivateFn = async (route, state) => {
   return evaluateLazyGuard(allowedUserGuard, injector, route, state);
 };
 
+const confirmLeave = (editor: RecipeEditorPage) => editor.canLeave();
+
 export const routes: Routes = [
   { path: '', loadComponent: () => import('./pages/index.page').then((m) => m.IndexPage) },
+  { path: 'categories', loadComponent: () => import('./pages/categories.page').then(m => m.CategoriesPage) },
+  { path: 'favorites', canActivate: [lazyAuthGuard], loadComponent: () => import('./pages/index.page').then(m => m.IndexPage) },
+  { path: 'mine', canActivate: [lazyAuthGuard], loadComponent: () => import('./pages/index.page').then(m => m.IndexPage) },
+  { path: 'settings', loadComponent: () => import('./pages/settings.page').then(m => m.SettingsPage) },
   { path: 'about', loadComponent: () => import('./pages/about.page').then((m) => m.AboutPage) },
   { path: 'shopping', loadComponent: () => import('./pages/shopping-list.page').then((m) => m.ShoppingListPage) },
   { path: 'login', loadComponent: () => import('./pages/login.page').then((m) => m.LoginPage) },
@@ -39,8 +46,8 @@ export const routes: Routes = [
     }],
     loadComponent: () => import('./pages/recipe-editor.page').then(m => m.RecipeEditorPage),
   },
-  { path: 'new', canActivate: [lazyAllowedUserGuard], loadComponent: () => import('./pages/recipe-editor.page').then((m) => m.RecipeEditorPage) },
-  { path: 'recipes/:id/edit', canActivate: [lazyAllowedUserGuard], loadComponent: () => import('./pages/recipe-editor.page').then((m) => m.RecipeEditorPage) },
+  { path: 'new', canDeactivate: [confirmLeave], canActivate: [lazyAllowedUserGuard], loadComponent: () => import('./pages/recipe-editor.page').then((m) => m.RecipeEditorPage) },
+  { path: 'recipes/:id/edit', canDeactivate: [confirmLeave], canActivate: [lazyAllowedUserGuard], loadComponent: () => import('./pages/recipe-editor.page').then((m) => m.RecipeEditorPage) },
   { path: 'recipes/:id', loadComponent: () => import('./pages/recipe-detail.page').then((m) => m.RecipeDetailPage) },
   { path: 'admin/backup', canActivate: [lazyAuthGuard, lazyAllowedUserGuard], loadComponent: () => import('./pages/placeholder.page').then((m) => m.PlaceholderPage) },
   { path: '**', redirectTo: '' },

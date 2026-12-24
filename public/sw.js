@@ -1,5 +1,5 @@
-const CACHE_NAME = 'family-recipes-v1';
-const APP_SHELL = ['/', '/offline.html', '/manifest.webmanifest', '/icon.svg'];
+const CACHE_NAME = 'family-recipes-v2';
+const APP_SHELL = ['/', '/categories.webp', '/offline.html', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));

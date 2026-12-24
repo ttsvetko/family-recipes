@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { NetworkStatusService } from './core/network/network-status.service';
+import { ImportPermissionService } from './core/auth/import-permission.service';
 import { AuthService } from './core/auth/auth.service';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -35,21 +36,48 @@ import { MatToolbarModule } from '@angular/material/toolbar';
     @if (signOutError()) { <p class="header-error" role="alert">{{ signOutError() }}</p> }
     <mat-sidenav-container class="app-container">
       <mat-sidenav #drawer id="main-drawer" [mode]="isMobile() ? 'over' : 'side'" [opened]="menuOpen()" (openedChange)="onMenuOpenedChange($event)" fixedInViewport [fixedTopGap]="isMobile() ? 56 : 64" role="navigation" aria-label="Основна навигация">
-        <div class="drawer-heading">
-          <strong>Меню</strong>
-          <button mat-icon-button type="button" (click)="toggleMenu()" aria-label="Скрий менюто"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">chevron_left</mat-icon></button>
-        </div>
         <mat-nav-list>
-          <a mat-list-item routerLink="/" routerLinkActive="header-link-active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page" (click)="closeMobileMenu()"><mat-icon matListItemIcon fontSet="material-symbols-outlined" aria-hidden="true">menu_book</mat-icon><span matListItemTitle>Рецепти</span></a>
-          <a mat-list-item routerLink="/shopping" routerLinkActive="header-link-active" ariaCurrentWhenActive="page" (click)="closeMobileMenu()"><mat-icon matListItemIcon fontSet="material-symbols-outlined" aria-hidden="true">shopping_cart</mat-icon><span matListItemTitle>Списък за покупки</span></a>
+          @for (link of links(); track link.path) {
+            <a mat-list-item [routerLink]="link.path" routerLinkActive="header-link-active" [routerLinkActiveOptions]="activeOptions" ariaCurrentWhenActive="page" (click)="closeMobileMenu()">
+              <mat-icon matListItemIcon fontSet="material-symbols-outlined">{{ link.icon }}</mat-icon>
+              <span matListItemTitle>{{ link.title }}</span>
+            </a>
+          }
         </mat-nav-list>
       </mat-sidenav>
-      <mat-sidenav-content><router-outlet /></mat-sidenav-content>
+      <mat-sidenav-content><router-outlet (activate)="scrollToTop()" /></mat-sidenav-content>
     </mat-sidenav-container>
+    @if (isMobile() && !menuOpen()) {
+      <nav class="bottom-nav" aria-label="Бърз достъп">
+        @for (link of primary; track link.path) {
+          <div class="destination">
+            <a mat-icon-button [routerLink]="link.path" routerLinkActive="active" [routerLinkActiveOptions]="activeOptions" ariaCurrentWhenActive="page" [attr.aria-label]="link.title">
+              <mat-icon fontSet="material-symbols-outlined">{{link.icon}}</mat-icon>
+              <span class="destination-label">{{ link.short }}</span>
+            </a>
+          </div>
+        }
+      </nav>
+    }
   `,
   styles: [`.offline-banner { min-height: 3rem; height: auto; padding: .65rem 1rem; justify-content: center; white-space: normal; text-align: center; background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); font-size: .9rem; font-weight: 650; line-height: 1.4; }`],
 })
 export class AppComponent {
+  readonly activeOptions = { paths:'exact', queryParams:'ignored', fragment:'ignored', matrixParams:'ignored' } as const;
+  readonly primary = [
+    {path:'/', icon:'home', title:'Начало', short:'Начало'},
+    {path:'/categories', icon:'grid_view', title:'Категории', short:'Категории'},
+    {path:'/new', icon:'add_circle', title:'Нова рецепта', short:'Добави'},
+    {path:'/favorites', icon:'favorite', title:'Любими рецепти', short:'Любими'},
+    {path:'/shopping', icon:'shopping_cart', title:'Списък с покупки', short:'Покупки'},
+  ];
+  private readonly importPermission = inject(ImportPermissionService);
+  readonly links = computed(() => [
+    ...this.primary,
+    ...(this.importPermission.allowed() ? [{path:'/import', icon:'auto_awesome', title:'Импорт от AI'}] : []),
+    {path:'/mine', icon:'person', title:'Моите рецепти'},
+    {path:'/settings', icon:'settings', title:'Настройки'},
+  ]);
   readonly network = inject(NetworkStatusService);
   readonly auth = inject(AuthService);
   readonly signingOut = signal(false);
@@ -65,6 +93,8 @@ export class AppComponent {
       this.mobileMenuOpen.set(false);
     });
   }
+
+  scrollToTop(): void { window.scrollTo(0, 0); }
 
   toggleMenu(): void {
     if (this.isMobile()) {

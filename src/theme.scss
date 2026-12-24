@@ -1,0 +1,25 @@
+@use '@angular/material' as mat;
+
+html {
+  color-scheme: light dark;
+  @include mat.theme((
+    color: mat.$orange-palette,
+    typography: (Roboto, Arial, sans-serif),
+    density: 0,
+  ));
+  @include mat.theme-overrides((
+    primary: light-dark(#b34300, #ffab52),
+    background: light-dark(#fbf9fd, #17181f),
+    surface: light-dark(#fbf9fd, #17181f),
+    surface-container-low: light-dark(#ffffff, #24252e),
+    surface-container: light-dark(#f5f3f8, #292a33),
+    surface-container-high: light-dark(#efedf4, #31323b),
+    surface-container-highest: light-dark(#e9e7ef, #393a43),
+    on-surface: light-dark(#191923, #f3f2fa),
+    on-background: light-dark(#191923, #f3f2fa),
+    on-surface-variant: light-dark(#494952, #ceced8),
+    outline-variant: light-dark(#d5d4de, #474852),
+  ));
+}
+html[data-theme='light'] { color-scheme: light; }
+html[data-theme='dark'] { color-scheme: dark; }
