@@ -15,6 +15,16 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/config/authorizedUsers).data.emails.hasAny([request.auth.token.email]);
     }
 
+    function canImportAi(config) {
+      let ids = config.get('userIds', config.get('ownerUid', []));
+      return (ids is list && ids.hasAny([request.auth.uid]))
+        || (!('userIds' in config) && ids is string && ids == request.auth.uid);
+    }
+
+    match /config/aiImport {
+      allow get: if isAllowedFamilyUser() && canImportAi(resource.data);
+    }
+
     function validRecipe(data, recipeId) {
       return data.keys().hasAll([
           'id', 'title', 'normalizedTitle', 'category', 'tags', 'baseServings',
@@ -23,7 +33,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'id', 'title', 'normalizedTitle', 'description', 'category', 'tags', 'prepMinutes',
           'cookMinutes', 'baseServings', 'ingredients', 'instructions', 'notes', 'imagePath',
-          'imageAlt', 'authorUid', 'authorName', 'createdAt', 'updatedAt', 'schemaVersion'
+          'imageAlt', 'aiImported', 'authorUid', 'authorName', 'createdAt', 'updatedAt', 'schemaVersion'
         ])
         && data.id == recipeId
         && data.title is string && data.title.size() > 0 && data.title.size() <= 160
@@ -49,11 +59,14 @@ service cloud.firestore {
       allow read: if true;
       allow create: if isAllowedFamilyUser()
         && validRecipe(request.resource.data, recipeId)
+        && (!('aiImported' in request.resource.data)
+          || (request.resource.data.aiImported == true && canImportAi(get(/databases/$(database)/documents/config/aiImport).data)))
         && request.resource.data.authorUid == request.auth.uid
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
       allow update: if isAllowedFamilyUser()
         && validRecipe(request.resource.data, recipeId)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['aiImported'])
         && request.resource.data.authorUid == resource.data.authorUid
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.updatedAt == request.time;

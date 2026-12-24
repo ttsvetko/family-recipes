@@ -80,6 +80,42 @@ describe('Firestore recipe rules', () => {
     await assertFails(getDoc(doc(outsiderDb, 'users/family-member/favorites/recipe-1')));
   });
 
+  it('restricts AI import to the configured family account', async () => {
+    const owner = familyContext().firestore();
+    const other = familyContext('other').firestore();
+    const config = 'config/aiImport';
+    const path = 'recipes/recipe-1';
+    await assertFails(setDoc(doc(owner, path), { ...recipe(), aiImported: true }));
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), config), { ownerUid: 'family-member' });
+    });
+    await assertSucceeds(getDoc(doc(owner, config)));
+    await assertFails(getDoc(doc(other, config)));
+    await assertFails(setDoc(doc(other, config), { ownerUid: 'other' }));
+    await assertFails(setDoc(doc(other, path), { ...recipe('other'), aiImported: true }));
+    await assertSucceeds(setDoc(doc(owner, path), { ...recipe(), aiImported: true }));
+    await assertFails(updateDoc(doc(other, path), { aiImported: false, updatedAt: serverTimestamp() }));
+  });
+
+  it('allows both listed family accounts and denies access after removal', async () => {
+    const config = 'config/aiImport';
+    const configure = (userIds: string[]) => testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), config), { userIds, ownerUid: ['two'] });
+    });
+    await configure(['one', 'two']);
+    for (const uid of ['one', 'two', 'three']) {
+      const db = familyContext(uid).firestore();
+      const check = uid === 'three' ? assertFails : assertSucceeds;
+      await check(getDoc(doc(db, config)));
+      await check(setDoc(doc(db, 'recipes', uid), { ...recipe(uid), id: uid, aiImported: true }));
+    }
+    await configure([]);
+    const db = familyContext('two').firestore();
+    await assertFails(getDoc(doc(db, config)));
+    await assertFails(setDoc(doc(db, 'recipes/recipe-1'), { ...recipe('two'), aiImported: true }));
+    await assertSucceeds(setDoc(doc(db, 'recipes/recipe-1'), recipe('two')));
+  });
+
   it('allows public reads and denies public writes', async () => {
     const publicDb = testEnv.unauthenticatedContext().firestore();
     const familyDb = familyContext().firestore();
