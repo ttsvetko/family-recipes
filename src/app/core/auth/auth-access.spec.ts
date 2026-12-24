@@ -1,0 +1,61 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({
+  onChange: undefined as ((user: { uid: string; emailVerified: boolean } | null) => Promise<void>) | undefined,
+  read: vi.fn(),
+}));
+
+vi.mock('../firebase/firebase.client', () => ({ getFirebaseAuth: () => ({}) }));
+vi.mock('../firebase/firestore.client', () => ({ getFirebaseFirestore: () => ({}) }));
+vi.mock('firebase/auth', () => ({
+  getRedirectResult: () => Promise.resolve(null),
+  onAuthStateChanged: (_auth: unknown, callback: typeof mocks.onChange) => { mocks.onChange = callback; },
+}));
+vi.mock('firebase/firestore', () => ({
+  collection: vi.fn(() => ({})), query: vi.fn(() => ({})), limit: vi.fn(() => ({})),
+  getDocsFromServer: mocks.read,
+}));
+
+import { AuthService } from './auth.service';
+
+describe('server-side family access check', () => {
+  beforeEach(() => { mocks.read.mockReset(); });
+
+  it('authorizes a verified user after the server permits their favorites query', async () => {
+    mocks.read.mockResolvedValue({});
+    const auth = new AuthService();
+    await mocks.onChange?.({ uid: 'member', emailVerified: true });
+    expect(auth.isAuthorized()).toBe(true);
+    expect(auth.isLoading()).toBe(false);
+  });
+
+  it('distinguishes a denied user from an unavailable server', async () => {
+    const auth = new AuthService();
+    mocks.read.mockRejectedValueOnce({ code: 'permission-denied' });
+    await mocks.onChange?.({ uid: 'outsider', emailVerified: true });
+    expect(auth.isAuthorized()).toBe(false);
+    expect(auth.authError()).toBeNull();
+    mocks.read.mockRejectedValueOnce({ code: 'unavailable' });
+    await mocks.onChange?.({ uid: 'member', emailVerified: true });
+    expect(auth.isAuthorized()).toBe(false);
+    expect(auth.authError()).toContain('не може да бъде проверен');
+  });
+
+  it('stops loading when the access check takes too long and allows a retry', async () => {
+    vi.useFakeTimers();
+    try {
+      mocks.read.mockReturnValueOnce(new Promise(() => {})).mockResolvedValueOnce({});
+      const auth = new AuthService();
+      const pending = mocks.onChange?.({ uid: 'member', emailVerified: true });
+      await vi.advanceTimersByTimeAsync(12000);
+      await pending;
+      expect(auth.isLoading()).toBe(false);
+      expect(auth.authError()).toContain('не може да бъде проверен');
+      await auth.retryAccessCheck();
+      expect(auth.isAuthorized()).toBe(true);
+      expect(auth.authError()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

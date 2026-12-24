@@ -10,6 +10,5 @@ export const environment = {
     appId: '1:915824296357:web:16cb4892cfa1ff4191684c',
     measurementId: 'G-HHNN6FBK2C',
   },
-  authorizedEmails: [] as string[],
   useFirebaseEmulators: false,
 };

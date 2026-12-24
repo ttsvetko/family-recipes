@@ -8,14 +8,16 @@ import {
   signOut,
   type User,
 } from 'firebase/auth';
-import { environment } from '../../../environments/environment';
+import { collection, getDocsFromServer, limit, query } from 'firebase/firestore';
 import { getFirebaseAuth } from '../firebase/firebase.client';
+import { getFirebaseFirestore } from '../firebase/firestore.client';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly auth = getFirebaseAuth();
   private resolveReady!: () => void;
   private readonly readyPromise = new Promise<void>((resolve) => (this.resolveReady = resolve));
+  private authGeneration = 0;
 
   readonly currentUser = signal<User | null>(null);
   readonly isAuthenticated = computed(() => this.currentUser() !== null);
@@ -34,16 +36,9 @@ export class AuthService {
     void getRedirectResult(this.auth).catch((error: unknown) => this.setError(error));
     onAuthStateChanged(
       this.auth,
-      (user) => {
-        this.currentUser.set(user);
-        const email = user?.email?.toLocaleLowerCase('en-US') ?? '';
-        this.isAuthorized.set(
-          !!user && user.emailVerified && environment.authorizedEmails.includes(email),
-        );
-        this.isLoading.set(false);
-        this.resolveReady();
-      },
+      (user) => this.checkAccess(user),
       (error: unknown) => {
+        this.authGeneration++;
         this.currentUser.set(null);
         this.isAuthorized.set(false);
         this.isLoading.set(false);
@@ -72,7 +67,8 @@ export class AuthService {
       if (this.isMobileBrowser()) {
         await signInWithRedirect(this.auth, provider);
       } else {
-        await signInWithPopup(this.auth, provider);
+        const result = await signInWithPopup(this.auth, provider);
+        await this.checkAccess(result.user);
       }
     } catch (error: unknown) {
       this.isLoading.set(false);
@@ -81,9 +77,44 @@ export class AuthService {
   }
 
   async signOut(): Promise<void> {
+    this.authGeneration++;
     if (this.auth) await signOut(this.auth);
     this.currentUser.set(null);
     this.isAuthorized.set(false);
+  }
+
+  async retryAccessCheck(): Promise<void> {
+    await this.checkAccess(this.currentUser());
+  }
+
+  private async checkAccess(user: User | null): Promise<void> {
+    const generation = ++this.authGeneration;
+    this.currentUser.set(user);
+    this.isAuthorized.set(false);
+    this.authError.set(null);
+    this.isLoading.set(true);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      if (user?.emailVerified) {
+        const firestore = getFirebaseFirestore();
+        if (!firestore) throw new Error('Връзката с базата не е настроена.');
+        const accessQuery = getDocsFromServer(query(collection(firestore, 'users', user.uid, 'favorites'), limit(1)));
+        await Promise.race([accessQuery, new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error('Времето за проверка изтече.')), 12000);
+        })]);
+        if (generation === this.authGeneration) this.isAuthorized.set(true);
+      }
+    } catch (error: unknown) {
+      if (generation === this.authGeneration && !(typeof error === 'object' && error !== null && 'code' in error && error.code === 'permission-denied')) {
+        this.authError.set('Достъпът не може да бъде проверен. Проверете връзката и опитайте отново.');
+      }
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
+      if (generation === this.authGeneration) {
+        this.isLoading.set(false);
+        this.resolveReady();
+      }
+    }
   }
 
   private isMobileBrowser(): boolean {

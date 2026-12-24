@@ -24,8 +24,11 @@ import { MatCardModule } from '@angular/material/card';
         }
         @if (auth.authError(); as message) {
           <p class="error" role="alert">{{ message }}</p>
+          @if (auth.isAuthenticated() && !auth.isLoading()) {
+            <button mat-stroked-button type="button" (click)="auth.retryAccessCheck()">Провери достъпа отново</button>
+          }
         }
-        @if (auth.isAuthenticated() && !auth.isAuthorized()) {
+        @if (auth.isAuthenticated() && !auth.isLoading() && !auth.isAuthorized() && !auth.authError()) {
           <p class="error" role="alert">Този Google профил няма достъп до семейния каталог.</p>
         }
         </mat-card-content>
