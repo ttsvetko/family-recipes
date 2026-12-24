@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, ElementRef, inject, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Ingredient, Recipe, formatQuantity, scaleAmount } from '../features/recipes/recipe.model';
 import { RecipeService } from '../features/recipes/recipe.service';
@@ -67,30 +67,38 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
               @if (copyMessage()) { <mat-card-content><p role="status">{{ copyMessage() }}</p></mat-card-content> }
             </mat-card>
 
+            @if (item.instructions.length > 0) {
             <mat-card aria-labelledby="instructions-heading" appearance="outlined">
               <mat-card-header><mat-card-title-group><h2 mat-card-title id="instructions-heading"><strong>Начин на приготвяне</strong></h2><button mat-stroked-button type="button" (click)="toggleCookingMode()"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">{{ cookingMode() ? 'close_fullscreen' : 'fullscreen' }}</mat-icon>{{ cookingMode() ? 'Изход' : 'Режим готвене' }}</button></mat-card-title-group></mat-card-header>
               <mat-card-content>
-                @if (cookingMode()) {
-                  @if (currentStep(); as step) {
-                    <p>Стъпка {{ stepIndex() + 1 }} от {{ item.instructions.length }}</p>
-                    <mat-progress-bar mode="determinate" [value]="(stepIndex() + 1) / item.instructions.length * 100"></mat-progress-bar>
-                    <p class="cooking-instruction">{{ step.instruction }}</p>
+                <dialog #cookingDialog class="cooking-dialog" (close)="closeCookingMode()">
+                  <header class="cooking-header">
+                    <h2>{{ item.title }}</h2>
+                    <button mat-stroked-button type="button" (click)="closeCookingMode()">Изход</button>
+                  </header>
+                  @let step = item.instructions[stepIndex()];
+                  @if (step) {
+                    <section class="cooking-step" aria-live="polite">
+                      <div class="cooking-step-count">Стъпка {{ stepIndex() + 1 }} от {{ item.instructions.length }}</div>
+                      <mat-progress-bar mode="determinate" [value]="(stepIndex() + 1) / item.instructions.length * 100"></mat-progress-bar>
+                      <div class="cooking-instruction">{{ step.instruction }}</div>
+                    </section>
                     <mat-checkbox [checked]="completedSteps().has(step.id)" (change)="toggleStep(step.id)">Готово</mat-checkbox>
                     <div class="step-navigation">
                       <button mat-button type="button" [disabled]="stepIndex() === 0" (click)="stepIndex.update((value) => value - 1)"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">arrow_back</mat-icon>Предишна</button>
                       <button mat-flat-button color="primary" type="button" [disabled]="stepIndex() >= item.instructions.length - 1" (click)="stepIndex.update((value) => value + 1)">Следваща<mat-icon fontSet="material-symbols-outlined" aria-hidden="true">arrow_forward</mat-icon></button>
                     </div>
-                  } @else { <p>Добавете стъпки към рецептата, за да използвате този режим.</p> }
-                  @if (!wakeLockAvailable()) { <p>Този браузър не поддържа поддържане на екрана включен.</p> }
-                } @else {
+                  }
+                  @if (!wakeLockAvailable) { <p>Този браузър не поддържа поддържане на екрана включен.</p> }
+                </dialog>
                   <ol class="steps-list">
                     @for (step of item.instructions; track step.id) {
                       <li><mat-checkbox [checked]="completedSteps().has(step.id)" (change)="toggleStep(step.id)">{{ step.instruction }}</mat-checkbox></li>
                     }
                   </ol>
-                }
               </mat-card-content>
             </mat-card>
+            }
             @if (item.notes) {
               <mat-card appearance="outlined"><mat-card-header><h2 mat-card-title><strong>Бележки</strong></h2></mat-card-header><mat-card-content><p>{{ item.notes }}</p></mat-card-content></mat-card>
             }
@@ -115,7 +123,14 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
       .ingredients-list span { color: var(--mat-sys-on-surface-variant); }
       .step-navigation { display: flex; justify-content: space-between; gap: .75rem; margin-top: 1.5rem; }
       .step-navigation button, .recipe-sections mat-card-header button { display: inline-flex; align-items: center; gap: .35rem; }
-      .cooking-instruction { min-height: 7rem; font-size: clamp(1.4rem, 4vw, 2rem); line-height: 1.45; }
+      .cooking-step { display: grid; gap: 1rem; padding: 1rem; margin-bottom: 1rem; border-radius: .75rem; background: var(--mat-sys-surface-container-low); color: var(--mat-sys-on-surface); }
+      .cooking-step-count { font-weight: 700; }
+      .cooking-instruction { display: block; min-height: 7rem; font-size: clamp(1.4rem, 4vw, 2rem); line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+      .cooking-dialog { position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); overflow-y: auto; overscroll-behavior: contain; background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); }
+      .cooking-dialog::backdrop { background: var(--mat-sys-surface); }
+      .cooking-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+      .cooking-header h2 { font-size: 1.25rem; font-weight: 700; }
+      .cooking-dialog .cooking-instruction { min-height: 35dvh; }
       .state-card { margin-top: 1rem; }
       @media (max-width: 760px) { .recipe-sections mat-card-title-group { flex-wrap: wrap; justify-content: flex-start; } .recipe-sections mat-card-title-group h2 { flex-basis: 100%; } }
       @media (max-width: 480px) { .recipe-sections mat-card-actions { flex-wrap: wrap; gap: .5rem; } }
@@ -129,6 +144,7 @@ export class RecipeDetailPage implements OnInit, OnDestroy {
   private readonly images = inject(ImageService);
   readonly auth = inject(AuthService);
   private wakeLock: WakeLockSentinel | null = null;
+  private readonly cookingDialog = viewChild<ElementRef<HTMLDialogElement>>('cookingDialog');
 
   readonly recipe = signal<Recipe | null>(null);
   readonly loading = signal(true);
@@ -140,7 +156,6 @@ export class RecipeDetailPage implements OnInit, OnDestroy {
   readonly cookingMode = signal(false);
   readonly stepIndex = signal(0);
   readonly copyMessage = signal('');
-  readonly currentStep = computed(() => this.recipe()?.instructions[this.stepIndex()] ?? null);
   readonly wakeLockAvailable = typeof navigator !== 'undefined' && 'wakeLock' in navigator;
   readonly returnParams = this.route.snapshot.queryParams;
   readonly categoryLabels = {
@@ -157,7 +172,7 @@ export class RecipeDetailPage implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    void this.releaseWakeLock();
+    this.closeCookingMode();
   }
 
   setServings(event: Event): void {
@@ -166,7 +181,10 @@ export class RecipeDetailPage implements OnInit, OnDestroy {
   }
 
   ingredientQuantity(ingredient: Ingredient, recipe: Recipe): string {
-    if (ingredient.amount === null) return ingredient.quantityText ?? '';
+    if (ingredient.amount === null) {
+      const text = ingredient.quantityText?.trim() ?? '';
+      return /^не е посочено[.!]?$/iu.test(text) ? '' : text;
+    }
     const amount = ingredient.scalable && recipe.baseServings !== undefined
       ? scaleAmount(ingredient.amount, recipe.baseServings, this.servings())
       : ingredient.amount;
@@ -205,10 +223,31 @@ export class RecipeDetailPage implements OnInit, OnDestroy {
   }
 
   async toggleCookingMode(): Promise<void> {
-    const next = !this.cookingMode();
-    this.cookingMode.set(next);
-    if (next) await this.requestWakeLock();
-    else await this.releaseWakeLock();
+    if (this.cookingMode()) {
+      this.closeCookingMode();
+      return;
+    }
+    const dialog = this.cookingDialog()?.nativeElement;
+    if (!this.recipe()?.instructions.length || !dialog) return;
+    this.stepIndex.set(0);
+    this.cookingMode.set(true);
+    dialog.showModal();
+    // Request fullscreen during the click gesture; the dialog also fills the viewport without it.
+    if (dialog.requestFullscreen) {
+      void dialog.requestFullscreen().catch(() => { /* Keep the viewport-sized dialog. */ });
+    }
+    await this.requestWakeLock();
+    if (!this.cookingMode()) await this.releaseWakeLock();
+  }
+
+  closeCookingMode(): void {
+    this.cookingMode.set(false);
+    const dialog = this.cookingDialog()?.nativeElement;
+    if (dialog?.open) dialog.close();
+    if (dialog && document.fullscreenElement === dialog) {
+      void document.exitFullscreen().catch(() => { /* The browser may already have exited. */ });
+    }
+    void this.releaseWakeLock();
   }
 
   private async loadRecipe(): Promise<void> {

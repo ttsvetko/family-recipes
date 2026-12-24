@@ -4,6 +4,11 @@
 :root { color-scheme: light; }
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; font-family: Roboto, "Helvetica Neue", sans-serif; color: var(--mat-sys-on-background); background: var(--mat-sys-background); }
+body:has(.cooking-dialog[open]) { overflow: hidden; }
+@media (pointer: coarse) {
+  html { touch-action: pan-x pan-y; }
+  input, textarea, select { font-size: max(16px, 1em); }
+}
 .material-symbols-outlined { font-family: 'Material Symbols Outlined'; font-weight: normal; font-style: normal; line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap; word-wrap: normal; direction: ltr; -webkit-font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; }
 a { color: inherit; text-underline-offset: .2em; }
 .eyebrow { color: var(--mat-sys-primary); font-weight: 700; letter-spacing: .12em; }
@@ -11,19 +16,19 @@ a { color: inherit; text-underline-offset: .2em; }
 .app-toolbar { position: sticky; top: 0; z-index: 3; gap: .5rem; padding-inline: max(1rem, calc((100% - 72rem) / 2)); }
 .app-toolbar .site-name { font-size: 1.25rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
 .app-toolbar .toolbar-spacer { flex: 1 1 auto; }
-.app-toolbar .desktop-navigation, .app-toolbar .header-account { display: flex; align-items: center; min-width: 0; gap: .5rem; }
+.app-toolbar .header-account { display: flex; align-items: center; min-width: 0; gap: .5rem; }
 .app-toolbar .account-name { min-width: 0; max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
-.app-toolbar .mobile-menu-button { display: none; }
+.app-toolbar .menu-button { display: inline-flex; }
+.drawer-heading { display: flex; align-items: center; justify-content: space-between; padding: .5rem 1rem; }
 .app-toolbar .header-link-active, mat-nav-list .header-link-active { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
 .app-container { min-height: calc(100dvh - 64px); }
 .app-container mat-sidenav { width: min(18rem, 85vw); }
 .header-error { padding: .75rem 1rem; color: var(--mat-sys-error); }
 .detail-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding-block: .75rem; }
-@media (max-width: 600px) {
-  html:has(.mobile-menu-button[aria-expanded="true"]) { overflow: hidden; }
-  .app-toolbar { padding-inline: .5rem; gap: .25rem; }
-  .app-toolbar .mobile-menu-button { display: inline-flex; }
-  .app-toolbar .desktop-navigation { display: none; }
+@media (max-width: 760px) {
+  html:has(.menu-button[aria-expanded="true"]) { overflow: hidden; }
+  .app-toolbar { height: 56px; padding-inline: .5rem; gap: .25rem; }
+  .app-toolbar .menu-button { display: inline-flex; }
   .app-toolbar .account-name { max-width: 6rem; }
   .app-toolbar .header-account { gap: .25rem; }
   .app-toolbar .account-action-label { display: none; }

@@ -1,4 +1,6 @@
-import { Component, inject, signal } from '@angular/core';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { NetworkStatusService } from './core/network/network-status.service';
 import { AuthService } from './core/auth/auth.service';
@@ -14,12 +16,8 @@ import { MatToolbarModule } from '@angular/material/toolbar';
   imports: [RouterOutlet, RouterLink, RouterLinkActive, MatButtonModule, MatIconModule, MatListModule, MatSidenavModule, MatToolbarModule],
   template: `
     <mat-toolbar class="app-toolbar">
-      <button mat-icon-button class="mobile-menu-button" type="button" (click)="drawer.toggle()" aria-label="Отвори менюто" aria-controls="main-drawer" [attr.aria-expanded]="drawer.opened"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">menu</mat-icon></button>
+      <button mat-icon-button class="menu-button" type="button" (click)="toggleMenu()" [attr.aria-label]="menuOpen() ? 'Скрий менюто' : 'Отвори менюто'" aria-controls="main-drawer" [attr.aria-expanded]="menuOpen()"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">menu</mat-icon></button>
       <a class="site-name" routerLink="/"><img src="/icon.svg" width="30" height="30" alt="" />Рецепти</a>
-      <nav class="desktop-navigation" aria-label="Основна навигация">
-        <a mat-button routerLink="/" routerLinkActive="header-link-active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">menu_book</mat-icon>Рецепти</a>
-        <a mat-button routerLink="/shopping" routerLinkActive="header-link-active" ariaCurrentWhenActive="page"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">shopping_cart</mat-icon>Списък</a>
-      </nav>
       <span class="toolbar-spacer"></span>
       <div class="header-account">
         @if (auth.currentUser(); as user) {
@@ -36,10 +34,14 @@ import { MatToolbarModule } from '@angular/material/toolbar';
     }
     @if (signOutError()) { <p class="header-error" role="alert">{{ signOutError() }}</p> }
     <mat-sidenav-container class="app-container">
-      <mat-sidenav #drawer id="main-drawer" mode="over" fixedInViewport [fixedTopGap]="56" role="navigation" aria-label="Основна навигация">
+      <mat-sidenav #drawer id="main-drawer" [mode]="isMobile() ? 'over' : 'side'" [opened]="menuOpen()" (openedChange)="onMenuOpenedChange($event)" fixedInViewport [fixedTopGap]="isMobile() ? 56 : 64" role="navigation" aria-label="Основна навигация">
+        <div class="drawer-heading">
+          <strong>Меню</strong>
+          <button mat-icon-button type="button" (click)="toggleMenu()" aria-label="Скрий менюто"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">chevron_left</mat-icon></button>
+        </div>
         <mat-nav-list>
-          <a mat-list-item routerLink="/" routerLinkActive="header-link-active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page" (click)="drawer.close()"><mat-icon matListItemIcon fontSet="material-symbols-outlined" aria-hidden="true">menu_book</mat-icon><span matListItemTitle>Рецепти</span></a>
-          <a mat-list-item routerLink="/shopping" routerLinkActive="header-link-active" ariaCurrentWhenActive="page" (click)="drawer.close()"><mat-icon matListItemIcon fontSet="material-symbols-outlined" aria-hidden="true">shopping_cart</mat-icon><span matListItemTitle>Списък за покупки</span></a>
+          <a mat-list-item routerLink="/" routerLinkActive="header-link-active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page" (click)="closeMobileMenu()"><mat-icon matListItemIcon fontSet="material-symbols-outlined" aria-hidden="true">menu_book</mat-icon><span matListItemTitle>Рецепти</span></a>
+          <a mat-list-item routerLink="/shopping" routerLinkActive="header-link-active" ariaCurrentWhenActive="page" (click)="closeMobileMenu()"><mat-icon matListItemIcon fontSet="material-symbols-outlined" aria-hidden="true">shopping_cart</mat-icon><span matListItemTitle>Списък за покупки</span></a>
         </mat-nav-list>
       </mat-sidenav>
       <mat-sidenav-content><router-outlet /></mat-sidenav-content>
@@ -52,6 +54,40 @@ export class AppComponent {
   readonly auth = inject(AuthService);
   readonly signingOut = signal(false);
   readonly signOutError = signal('');
+  readonly isMobile = signal(window.matchMedia('(max-width: 760px)').matches);
+  readonly desktopMenuOpen = signal(this.loadMenuPreference());
+  readonly mobileMenuOpen = signal(false);
+  readonly menuOpen = computed(() => this.isMobile() ? this.mobileMenuOpen() : this.desktopMenuOpen());
+
+  constructor() {
+    inject(BreakpointObserver).observe('(max-width: 760px)').pipe(takeUntilDestroyed()).subscribe(result => {
+      this.isMobile.set(result.matches);
+      this.mobileMenuOpen.set(false);
+    });
+  }
+
+  toggleMenu(): void {
+    if (this.isMobile()) {
+      this.mobileMenuOpen.update(open => !open);
+    } else {
+      this.desktopMenuOpen.update(open => !open);
+      try { localStorage.setItem('family-recipes.menu-open', String(this.desktopMenuOpen())); }
+      catch { /* Keep the preference for this session when storage is unavailable. */ }
+    }
+  }
+
+  closeMobileMenu(): void {
+    this.mobileMenuOpen.set(false);
+  }
+
+  onMenuOpenedChange(open: boolean): void {
+    if (this.isMobile()) this.mobileMenuOpen.set(open);
+  }
+
+  private loadMenuPreference(): boolean {
+    try { return localStorage.getItem('family-recipes.menu-open') !== 'false'; }
+    catch { return true; }
+  }
 
   async signOut(): Promise<void> {
     this.signingOut.set(true);
