@@ -945,7 +945,68 @@ Enforce import boundaries, external files, dedicated tests, no scattered raw col
 |Accessible operations across themes|Keyboard, assistive tech and contrast audit|
 
 ## 21. Final acceptance criteria
-\n### Product and design\n\n- [ ] Home has editorial hierarchy\n- [ ] Categories use the photographic mosaic\n- [ ] Detail prioritizes readable food content\n- [ ] Cooking is immersive\n- [ ] Editor sections are clear\n- [ ] Shopping stays flat and quick\n- [ ] Settings exposes supported preferences\n- [ ] All screens share brand and Bulgarian typography\n\n### Architecture\n\n- [ ] Each component has separate TS, HTML, SCSS and spec files\n- [ ] No inline component templates or styles\n- [ ] One form serves Add, Edit and import review\n- [ ] Presentation has no Firebase access\n- [ ] Feature ownership and dependencies are acyclic\n- [ ] Lazy loading preserved\n\n### Functionality\n\n- [ ] Existing recipes remain readable\n- [ ] Search, sorting and filters retain URL state\n- [ ] All eight category IDs preserved\n- [ ] Favourites and Mine respect identity\n- [ ] Serving calculations and selected shopping work\n- [ ] Existing drafts restore\n- [ ] Existing image references remain valid\n- [ ] Authorized users retain import menu and batch recovery\n- [ ] Timer start, pause, resume, reset and completion work\n- [ ] Cooking works without wake lock\n\n### Themes\n\n- [ ] System default follows OS\n- [ ] Manual Light and Dark persist\n- [ ] Changes require no reload\n- [ ] Initial paint respects preference\n- [ ] Both themes pass contrast checks\n\n### Quality and accessibility\n\n- [ ] Existing and new automated tests pass\n- [ ] Firebase emulator rules pass\n- [ ] Critical E2E journeys pass\n- [ ] No serious or critical automated accessibility violations\n- [ ] Essential tasks work by keyboard and screen reader\n- [ ] No horizontal page scroll at 320px\n- [ ] Reduced motion respected\n- [ ] Production budgets verified\n- [ ] Deep links and static deployment work\n- [ ] Upgrade and rollback rehearsed\n\n### PWA\n\n- [ ] Original generated icon shared by launcher and splash\n- [ ] Install and standalone launch tested on target devices\n- [ ] Offline relaunch and unavailable content states verified\n- [ ] No forced reload or local data loss on update\n
+
+### Product and design
+
+- [ ] Home has editorial hierarchy
+- [ ] Categories use the photographic mosaic
+- [ ] Detail prioritizes readable food content
+- [ ] Cooking is immersive
+- [ ] Editor sections are clear
+- [ ] Shopping stays flat and quick
+- [ ] Settings exposes supported preferences
+- [ ] All screens share brand and Bulgarian typography
+
+### Architecture
+
+- [ ] Each component has separate TS, HTML, SCSS and spec files
+- [ ] No inline component templates or styles
+- [ ] One form serves Add, Edit and import review
+- [ ] Presentation has no Firebase access
+- [ ] Feature ownership and dependencies are acyclic
+- [ ] Lazy loading preserved
+
+### Functionality
+
+- [ ] Existing recipes remain readable
+- [ ] Search, sorting and filters retain URL state
+- [ ] All eight category IDs preserved
+- [ ] Favourites and Mine respect identity
+- [ ] Serving calculations and selected shopping work
+- [ ] Existing drafts restore
+- [ ] Existing image references remain valid
+- [ ] Authorized users retain import menu and batch recovery
+- [ ] Timer start, pause, resume, reset and completion work
+- [ ] Cooking works without wake lock
+
+### Themes
+
+- [ ] System default follows OS
+- [ ] Manual Light and Dark persist
+- [ ] Changes require no reload
+- [ ] Initial paint respects preference
+- [ ] Both themes pass contrast checks
+
+### Quality and accessibility
+
+- [ ] Existing and new automated tests pass
+- [ ] Firebase emulator rules pass
+- [ ] Critical E2E journeys pass
+- [ ] No serious or critical automated accessibility violations
+- [ ] Essential tasks work by keyboard and screen reader
+- [ ] No horizontal page scroll at 320px
+- [ ] Reduced motion respected
+- [ ] Production budgets verified
+- [ ] Deep links and static deployment work
+- [ ] Upgrade and rollback rehearsed
+
+### PWA
+
+- [ ] Original generated icon shared by launcher and splash
+- [ ] Install and standalone launch tested on target devices
+- [ ] Offline relaunch and unavailable content states verified
+- [ ] No forced reload or local data loss on update
+
 ## 22. Decisions and approval boundary
 
 ### Confirmed product requirements
