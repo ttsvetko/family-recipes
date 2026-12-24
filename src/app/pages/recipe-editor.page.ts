@@ -3,9 +3,10 @@ import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { debounceTime } from 'rxjs';
-import { z } from 'zod';
+import { ImportSession, localDraftSchema, ImportDraft } from '../features/recipes/import-session';
 import { AiImportComponent } from '../features/recipes/ai-import.component';
-import { ImportRecipe } from '../features/recipes/ai-import';
+import { ImportWarningsComponent } from '../features/recipes/import-warnings.component';
+import { reviewWarnings } from '../features/recipes/ai-import';
 import { AuthService } from '../core/auth/auth.service';
 import { RecipeCategory } from '../features/recipes/recipe.model';
 import { RecipeDraft, RecipeService } from '../features/recipes/recipe.service';
@@ -32,18 +33,9 @@ interface PasteIngredient {
   quantityText: string;
 }
 
-const localDraftSchema = z.object({
-  importedBy: z.string().nullable().optional(),
-  title: z.string(), description: z.string(), category: z.enum(['soups', 'main', 'salads', 'desserts', 'pastries', 'side-dishes', 'sauces', 'other']),
-  tags: z.string(), prepMinutes: z.number().nullable(), cookMinutes: z.number().nullable(), baseServings: z.number().nullable(),
-  notes: z.string(),
-  ingredients: z.array(z.object({ id: z.string(), name: z.string(), amount: z.number().nullable(), unit: z.string(), preparation: z.string(), quantityText: z.string(), scalable: z.boolean() })),
-  instructions: z.array(z.object({ id: z.string(), instruction: z.string() })),
-});
-
 @Component({
   standalone: true,
-  imports: [AiImportComponent, ReactiveFormsModule, RouterLink, MatButtonModule, MatCardModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
+  imports: [ImportWarningsComponent, AiImportComponent, ReactiveFormsModule, RouterLink, MatButtonModule, MatCardModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
   template: `
     <main class="page editor-page">
       <a mat-stroked-button routerLink="/">
@@ -56,15 +48,17 @@ const localDraftSchema = z.object({
         <p role="alert">Нямате достъп до импорта с този профил.</p>
       } @else {
         @if (importMode) {
-          @if (!reviewing() && importedBy()) {
-            <button mat-button type="button" (click)="reviewing.set(true)">Продължи прегледа на рецептата</button>
+          @if (session; as progress) {
+            @if (progress.storageError()) { <p role="alert">{{ progress.storageError() }}</p> }
+            <app-ai-import [session]="progress" [hidden]="reviewing()" (selected)="applyImport($event)" />
           }
-          <app-ai-import [hidden]="reviewing()" (selected)="applyImport($event)" />
         }
         @if (!importMode || reviewing()) {
-        @if (importedBy()) {
-          <button mat-button type="button" [disabled]="saving()" (click)="reviewing.set(false)">Назад към импорта</button>
-          <p role="status">Прегледай рецептата преди запис. Провери количествата, порциите и стъпките.</p>
+        @if (activeIndex !== null) {
+          <button mat-button type="button" [disabled]="saving()" (click)="backToImport()">Назад към импорта</button>
+          @if (sourceWarnings().length) {
+            <app-import-warnings title="Предупреждения от импорта" [messages]="sourceWarnings()" />
+          }
         }
         <form [formGroup]="form" (ngSubmit)="save()" novalidate>
           <mat-card appearance="outlined">
@@ -154,7 +148,9 @@ const localDraftSchema = z.object({
           </mat-card>
           @if (message()) { <p class="message" role="alert">{{ message() }}</p> }
           <div class="form-actions">
-            <a mat-button class="cancel-link" routerLink="/">Отказ</a>
+            @if (activeIndex !== null) {
+              <button mat-button type="button" [disabled]="saving()" (click)="backToImport()">Към списъка</button>
+            } @else { <a mat-button class="cancel-link" routerLink="/">Отказ</a> }
             <button mat-flat-button color="primary" type="submit" [disabled]="saving()">{{ saving() ? 'Запазване…' : 'Запази рецептата' }}</button>
           </div>
         </form>
@@ -208,13 +204,34 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
   private readonly importUserId = this.importMode ? this.auth.currentUser()?.uid : undefined;
   readonly importedBy = signal<string | null>(null);
   readonly reviewing = signal(false);
+  readonly sourceWarnings = signal<string[]>([]);
   readonly canImport = computed(() => !!this.importUserId && this.auth.isAuthorized()
     && this.importUserId === this.auth.currentUser()?.uid);
 
-  applyImport(item: ImportRecipe): void {
-    if (!this.canImport() || this.saving()) return;
-    if ((this.form.dirty || this.pasteText() || this.processedImage()) &&
-        !window.confirm('Да заменя текущата чернова и снимката с избраната рецепта?')) return;
+  readonly session = this.importUserId ? new ImportSession(this.importUserId) : null;
+  activeIndex: number | null = null;
+
+  backToImport(): void {
+    if (this.saving()) return;
+    if (this.processedImage() && !window.confirm('Снимката няма да се запази в черновата. Да продължа ли?')) return;
+    this.saveDraft();
+    this.closeReview();
+  }
+
+  private closeReview(): void {
+    this.activeIndex = null;
+    this.recipeId.set(null);
+    this.importedBy.set(null);
+    this.form.markAsPristine();
+    this.reviewing.set(false);
+    window.scrollTo(0, 0);
+  }
+
+  applyImport(index: number): void {
+    const item = this.session?.batch()?.recipes[index];
+    const row = this.session?.rows()[index];
+    if (!this.canImport() || this.saving() || !item || !row || row.saved) return;
+    this.activeIndex = index;
     const preview = this.imagePreview();
     if (preview?.startsWith('blob:')) URL.revokeObjectURL(preview);
     this.imagePreview.set(null);
@@ -223,9 +240,14 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
     this.pasteText.set('');
     this.pastePreview.set([]);
     this.message.set('');
+    this.sourceWarnings.set(reviewWarnings(item));
     this.importedBy.set(this.importUserId ?? null);
     this.reviewing.set(true);
     window.scrollTo(0, 0);
+    if (row.draft) {
+      this.fillDraft(row.draft);
+      return;
+    }
     this.form.patchValue({
       title: item.title, description: item.description ?? '', category: item.category,
       tags: item.tags.join(', '), prepMinutes: item.prepMinutes ?? null,
@@ -237,6 +259,7 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
     item.instructions.forEach(step => this.instructions.push(this.createStepGroup(step)));
     this.form.markAsDirty();
     this.form.markAllAsTouched();
+    this.saveDraft();
   }
 
   readonly categories = categoryOptions;
@@ -275,19 +298,21 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
       void this.loadRecipe(id).then(() => this.restoreDraft(id));
     } else {
       if (this.importMode) this.draftKeyId = 'import.' + this.importUserId;
-      this.restoreDraft(this.draftKeyId);
+      if (!this.session?.batch()) this.restoreDraft(this.draftKeyId);
     }
     this.form.valueChanges.pipe(debounceTime(350), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.saveDraft());
   }
 
   ngOnDestroy(): void {
+    if (this.activeIndex !== null) this.saveDraft();
     const preview = this.imagePreview();
     if (preview?.startsWith('blob:')) URL.revokeObjectURL(preview);
   }
 
   @HostListener('window:beforeunload', ['$event'])
   warnBeforeLeaving(event: BeforeUnloadEvent): void {
-    if (this.form.dirty && !this.saving()) {
+    if (this.activeIndex !== null) this.saveDraft();
+    if (this.form.dirty && !this.saving() && (this.activeIndex === null || this.processedImage() || this.session?.storageError())) {
       event.preventDefault();
       event.returnValue = '';
     }
@@ -353,6 +378,8 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
       this.message.set('Нямате право на импорт от AI с този профил.');
       return;
     }
+    if (this.saving()) return;
+    if (this.activeIndex !== null) this.saveDraft();
     this.saving.set(true);
     this.message.set('');
     try {
@@ -414,6 +441,11 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
         }
         throw error;
       }
+      if (this.activeIndex !== null && this.session && targetId) {
+        this.session.update(this.activeIndex, { saved: { id: targetId, title: draft.title } });
+        this.closeReview();
+        return;
+      }
       this.removeDraft();
       await this.router.navigate(['/recipes', targetId]);
     } catch (error: unknown) {
@@ -470,22 +502,33 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
       if (draft.importedBy && draft.importedBy !== this.auth.currentUser()?.uid) return;
       this.importedBy.set(draft.importedBy ?? null);
       this.reviewing.set(this.importMode);
-      this.form.patchValue({
-        title: draft.title, description: draft.description, category: draft.category, tags: draft.tags,
-        prepMinutes: draft.prepMinutes, cookMinutes: draft.cookMinutes, baseServings: draft.baseServings, notes: draft.notes,
-      });
-      this.ingredients.clear();
-      draft.ingredients.forEach((ingredient) => this.ingredients.push(this.createIngredientGroup(ingredient)));
-      this.instructions.clear();
-      draft.instructions.forEach((step) => this.instructions.push(this.createStepGroup(step)));
-      this.form.markAsDirty();
+      this.fillDraft(draft);
     } catch {
       // Local storage can be unavailable in private browsing; editing can continue without drafts.
     }
   }
 
+  private fillDraft(draft: ImportDraft): void {
+    this.form.patchValue({
+      title: draft.title, description: draft.description, category: draft.category, tags: draft.tags,
+      prepMinutes: draft.prepMinutes, cookMinutes: draft.cookMinutes, baseServings: draft.baseServings, notes: draft.notes,
+    });
+    this.ingredients.clear();
+    draft.ingredients.forEach((ingredient) => this.ingredients.push(this.createIngredientGroup(ingredient)));
+    this.instructions.clear();
+    draft.instructions.forEach((step) => this.instructions.push(this.createStepGroup(step)));
+    this.form.markAsDirty();
+  }
+
   private saveDraft(): void {
-    if (!this.form.dirty || this.saving() || typeof localStorage === 'undefined') return;
+    if (!this.form.dirty || this.saving()) return;
+    if (this.activeIndex !== null && this.session) {
+      const draft = localDraftSchema.safeParse({ ...this.form.getRawValue(), importedBy: this.importedBy() });
+      if (draft.success) this.session.update(this.activeIndex, { draft: draft.data });
+      else this.session.storageError.set('Черновата не може да бъде запазена.');
+      return;
+    }
+    if (this.importMode && !this.reviewing()) return;
     try {
       localStorage.setItem(this.draftKey(this.draftKeyId), JSON.stringify({ ...this.form.getRawValue(), importedBy: this.importedBy() }));
     } catch {
