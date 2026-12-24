@@ -7,3 +7,11 @@ body { margin: 0; min-width: 320px; font-family: Roboto, "Helvetica Neue", sans-
 .material-symbols-outlined { font-family: 'Material Symbols Outlined'; font-weight: normal; font-style: normal; line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap; word-wrap: normal; direction: ltr; -webkit-font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; }
 a { color: inherit; text-underline-offset: .2em; }
 .eyebrow { color: var(--mat-sys-primary); font-weight: 700; letter-spacing: .12em; }
+
+/* Layout for the recipe detail page. */
+.recipe-detail { width: min(100% - 2rem, 72rem); margin-inline: auto; padding-bottom: 3rem; }
+.recipe-detail .recipe-article { display: grid; gap: 1.5rem; }
+.recipe-detail .recipe-sections { display: flex; flex-direction: column; gap: 1.5rem; }
+@media (max-width: 760px) {
+  .recipe-detail { width: calc(100% - 1.25rem); }
+}

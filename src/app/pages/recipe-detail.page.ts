@@ -24,9 +24,9 @@ import { MatToolbarModule } from '@angular/material/toolbar';
         <mat-toolbar-row>
           <a mat-button routerLink="/"><strong>Рецепти</strong></a>
           <div class="toolbar-actions">
-            <a mat-button routerLink="/" [queryParams]="returnParams"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">arrow_back</mat-icon>Към каталога</a>
+            <a mat-button routerLink="/" [queryParams]="returnParams" aria-label="Към каталога"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">arrow_back</mat-icon><span class="toolbar-label">Към каталога</span></a>
             @if (recipe(); as item) {
-              @if (auth.isAuthorized()) { <a mat-flat-button color="primary" [routerLink]="['/recipes', item.id, 'edit']"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">edit</mat-icon>Редактирай</a> }
+              @if (auth.isAuthorized()) { <a mat-flat-button color="primary" [routerLink]="['/recipes', item.id, 'edit']" aria-label="Редактирай рецептата"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">edit</mat-icon><span class="toolbar-label">Редактирай</span></a> }
             }
           </div>
         </mat-toolbar-row>
@@ -103,15 +103,12 @@ import { MatToolbarModule } from '@angular/material/toolbar';
   `,
   styles: [
     `
-      .recipe-detail { width: min(100% - 2rem, 72rem); margin: 0 auto; padding-bottom: 3rem; }
       .detail-toolbar { margin-bottom: 1rem; padding-inline: 0; background: transparent; }
       .detail-toolbar a { display: inline-flex; align-items: center; gap: .35rem; }
       .toolbar-actions { display: flex; align-items: center; gap: .5rem; margin-left: auto; }
-      .recipe-article { display: grid; gap: 1.5rem; }
       .recipe-hero img { max-height: 32rem; object-fit: cover; }
       .recipe-hero h1 { margin: 1.25rem 0 .5rem; }
       .recipe-hero p { margin-bottom: 0; }
-      .recipe-sections { display: flex; flex-direction: column; gap: 1.5rem; }
       .recipe-sections mat-card-header { align-items: center; gap: 1rem; }
       .recipe-sections mat-card-title-group { align-items: center; gap: 1rem; }
       .recipe-sections mat-card-header h2 { margin: 0; }
@@ -125,8 +122,8 @@ import { MatToolbarModule } from '@angular/material/toolbar';
       .step-navigation button, .recipe-sections mat-card-header button { display: inline-flex; align-items: center; gap: .35rem; }
       .cooking-instruction { min-height: 7rem; font-size: clamp(1.4rem, 4vw, 2rem); line-height: 1.45; }
       .state-card { margin-top: 1rem; }
-      @media (max-width: 760px) { .recipe-detail { width: min(100% - 1rem, 72rem); } }
       @media (max-width: 760px) { .recipe-sections mat-card-title-group { flex-wrap: wrap; justify-content: flex-start; } .recipe-sections mat-card-title-group h2 { flex-basis: 100%; } }
+      @media (max-width: 480px) { .toolbar-label { display: none; } .detail-toolbar mat-toolbar-row { padding-inline: 0; } .recipe-sections mat-card-actions { flex-wrap: wrap; gap: .5rem; } }
     `,
   ],
 })
