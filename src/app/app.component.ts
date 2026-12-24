@@ -36,7 +36,7 @@ import { MatToolbarModule } from '@angular/material/toolbar';
     }
     @if (signOutError()) { <p class="header-error" role="alert">{{ signOutError() }}</p> }
     <mat-sidenav-container class="app-container">
-      <mat-sidenav #drawer id="main-drawer" mode="over" role="navigation" aria-label="Основна навигация">
+      <mat-sidenav #drawer id="main-drawer" mode="over" fixedInViewport [fixedTopGap]="56" role="navigation" aria-label="Основна навигация">
         <mat-nav-list>
           <a mat-list-item routerLink="/" routerLinkActive="header-link-active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page" (click)="drawer.close()"><mat-icon matListItemIcon fontSet="material-symbols-outlined" aria-hidden="true">menu_book</mat-icon><span matListItemTitle>Рецепти</span></a>
           <a mat-list-item routerLink="/shopping" routerLinkActive="header-link-active" ariaCurrentWhenActive="page" (click)="drawer.close()"><mat-icon matListItemIcon fontSet="material-symbols-outlined" aria-hidden="true">shopping_cart</mat-icon><span matListItemTitle>Списък за покупки</span></a>

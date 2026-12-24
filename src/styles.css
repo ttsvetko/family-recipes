@@ -20,6 +20,7 @@ a { color: inherit; text-underline-offset: .2em; }
 .header-error { padding: .75rem 1rem; color: var(--mat-sys-error); }
 .detail-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding-block: .75rem; }
 @media (max-width: 600px) {
+  html:has(.mobile-menu-button[aria-expanded="true"]) { overflow: hidden; }
   .app-toolbar { padding-inline: .5rem; gap: .25rem; }
   .app-toolbar .mobile-menu-button { display: inline-flex; }
   .app-toolbar .desktop-navigation { display: none; }
