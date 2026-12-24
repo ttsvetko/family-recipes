@@ -39,7 +39,7 @@ import { categoryOptions, recipeCategories, RecipeCategory } from './categories'
     }
     a:focus-visible { outline:2px solid var(--mat-sys-primary); outline-offset:-2px; }
     .thumbnail { position:relative; overflow:hidden; min-height:clamp(2.75rem, 14cqi, 5.5rem); }
-    .category-photo { aspect-ratio:1.88; background:url('/categories.webp') 0 0 / 200% 400%; position:absolute; height:100%; left:50%; transform:translateX(-50%); }
+    .category-photo { aspect-ratio:1.88; background:url('categories.webp') 0 0 / 200% 400%; position:absolute; height:100%; left:50%; transform:translateX(-50%); }
     strong { align-self:center; padding:.375rem .125rem; text-align:center; font:var(--mat-sys-label-medium); }
     @container (max-width: 20rem) {
       strong { font:var(--mat-sys-label-small); }

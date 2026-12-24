@@ -73,7 +73,7 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
           } @else if (results().length === 0) {
             <mat-card class="empty-catalog" appearance="outlined">
               <mat-card-content>
-                <img class="empty-illustration" src="/empty-recipes.png" width="192" height="192" alt="" />
+                <img class="empty-illustration" src="empty-recipes.png" width="192" height="192" alt="" />
                 @if (recipes().length === 0 && !isPartial()) {
                   <h2>Все още няма рецепти</h2>
                   <p>Тук ще се появят любимите семейни рецепти.</p>

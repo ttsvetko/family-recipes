@@ -1,5 +1,7 @@
-const CACHE_NAME = 'family-recipes-v2';
-const APP_SHELL = ['/', '/categories.webp', '/offline.html', '/manifest.webmanifest', '/icon.svg'];
+const ROOT = new URL(self.registration.scope).pathname;
+const CACHE_PREFIX = 'family-recipes:' + ROOT + ':';
+const CACHE_NAME = CACHE_PREFIX + 'v3';
+const APP_SHELL = ['', 'categories.webp', 'offline.html', 'manifest.webmanifest', 'icon.svg'].map(path => ROOT + path);
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
@@ -8,7 +10,7 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))),
+    caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME).map((key) => caches.delete(key)))),
   );
   self.clients.claim();
 });
@@ -25,12 +27,12 @@ self.addEventListener('fetch', (event) => {
           if (response.ok) void caches.open(CACHE_NAME).then((cache) => cache.put(request, response.clone()));
           return response;
         })
-        .catch(async () => (await caches.match(request)) ?? (await caches.match('/')) ?? (await caches.match('/offline.html'))),
+        .catch(async () => (await caches.match(request)) ?? (await caches.match(ROOT)) ?? (await caches.match(ROOT + 'offline.html'))),
     );
     return;
   }
 
-  if (url.pathname.startsWith('/assets/') || APP_SHELL.includes(url.pathname)) {
+  if (url.pathname.startsWith(ROOT + 'assets/') || APP_SHELL.includes(url.pathname)) {
     event.respondWith(
       caches.match(request).then((cached) => {
         const fresh = fetch(request)

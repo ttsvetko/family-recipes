@@ -14,6 +14,10 @@ npm run dev
 
 Команди: `npm run build`, `npm run preview`, `npm run lint`, `npm run typecheck`, `npm test`.
 
+## GitHub Pages
+
+В Settings → Pages → Build and deployment → Source изберете GitHub Actions. При push към `main` или ръчно стартиране на Deploy GitHub Pages workflow-ът публикува съдържанието на `dist` под `/family-recipes/`. За локална проверка изпълнете `npm run build -- --base /family-recipes/`. Копието на `index.html` в `404.html` позволява на Angular да отвори директни връзки към рецепти.
+
 ## Firebase Emulator-и
 
 Преди да стартирате `npm run test:rules`, инсталирайте JDK 25 или по-нова версия. Командата стартира локалните Firestore и Storage Emulator-и и изпълнява правилата им.
