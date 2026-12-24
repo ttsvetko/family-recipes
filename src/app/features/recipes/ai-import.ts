@@ -33,3 +33,16 @@ export function canImportAi(config: Record<string, unknown> | undefined, uid: st
   const ids = legacy ? config['ownerUid'] : config['userIds'];
   return Array.isArray(ids) ? ids.includes(uid) : legacy && ids === uid;
 }
+
+export function reviewWarnings(item: ImportRecipe): string[] {
+  const messages = new Set<string>();
+  if (!item.ingredients.length) messages.add('Липсват съставки.');
+  if (!item.instructions.length) messages.add('Липсват стъпки за приготвяне.');
+  for (const warning of item.warnings) {
+    const text = warning.trim();
+    if (!text) continue;
+    if (item.baseServings === null && /^(?:не е посочен|липсва) брой порции(?: \(baseServings\))?[.!]?$/iu.test(text)) continue;
+    messages.add(text);
+  }
+  return [...messages];
+}

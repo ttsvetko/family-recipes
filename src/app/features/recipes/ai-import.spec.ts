@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aiImportSchema, canImportAi } from './ai-import';
+import { aiImportSchema, canImportAi, reviewWarnings } from './ai-import';
 
 const recipe = {
   title: 'Салата', category: 'salads', baseServings: null, tags: [], warnings: ['Липсват порции'],
@@ -41,5 +41,15 @@ describe('AI import access', () => {
     for (const owners of [undefined, {}, { userIds: ['first2'] }, { userIds: 'first' }, { userIds: [], ownerUid: ['first'] }]) {
       expect(canImportAi(owners, 'first')).toBe(false);
     }
+  });
+});
+
+describe('import warnings', () => {
+  it('distinguishes optional portions from missing instructions and ingredient issues', () => {
+    const item = { ...recipe, instructions: [], warnings: [
+      'Не е посочен брой порции (baseServings).', 'Липсва количество за кокоса.',
+    ] };
+    const data = aiImportSchema.parse({ formatVersion: 1, recipes: [item], warnings: [] });
+    expect(reviewWarnings(data.recipes[0]!)).toEqual(['Липсват стъпки за приготвяне.', 'Липсва количество за кокоса.']);
   });
 });
