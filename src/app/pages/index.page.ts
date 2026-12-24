@@ -79,12 +79,25 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
           </mat-chip-set>
         }
         @if (loading()) { <p class="catalog-message" role="status">Зареждане на рецепти…</p> }
-        @if (error(); as message) { <p class="catalog-message error" role="alert">{{ message }}</p> }
+        @if (error(); as message) { <div class="catalog-message error" role="alert"><p>{{ message }}</p><button mat-button type="button" (click)="loadRecipes()">Опитай отново</button></div> }
         @if (!loading() && !error()) {
           @if (!configured()) {
             <p class="catalog-message">Каталогът ще се покаже след настройка на Firebase.</p>
           } @else if (results().length === 0) {
-            <p class="catalog-message">Няма рецепти за тези филтри.</p>
+            <mat-card class="empty-catalog" appearance="outlined">
+              <mat-card-content>
+                <img class="empty-illustration" src="/empty-recipes.png" width="192" height="192" alt="" />
+                @if (recipes().length === 0 && !isPartial()) {
+                  <h2>Все още няма рецепти</h2>
+                  <p>Тук ще се появят любимите семейни рецепти.</p>
+                  @if (auth.isAuthorized()) { <a mat-flat-button routerLink="/new">Добави първата рецепта</a> }
+                } @else {
+                  <h2>Няма намерени рецепти</h2>
+                  <p>Опитайте с друго търсене или изчистете филтрите.</p>
+                  <button mat-stroked-button type="button" (click)="clearFilters(); showFavorites(false)">Изчисти филтрите</button>
+                }
+              </mat-card-content>
+            </mat-card>
           } @else {
             <p class="result-count">{{ results().length }} рецепти</p>
             @if (isPartial()) { <p class="catalog-message">Показани са първите 500 рецепти. Стеснете търсенето с филтрите.</p> }
@@ -113,7 +126,7 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
           }
         }
       </section>
-      <button mat-fab extended class="new-recipe-fab" type="button" routerLink="/new" [disabled]="!network.isOnline()"><span class="fab-plus" aria-hidden="true">+</span>Нова рецепта</button>
+      <button mat-fab extended class="new-recipe-fab" type="button" routerLink="/new" [disabled]="!network.isOnline()"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">add</mat-icon><strong>Нова рецепта</strong></button>
     </main>
   `,
   styles: [
@@ -147,6 +160,11 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
       .catalog-message { padding: 1.25rem; border-radius: var(--mat-sys-corner-large); background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
       .demo-notice { margin: 0; padding: .65rem 1rem; text-align: center; background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); font-size: .9rem; }
       .catalog-message.error { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
+      .empty-catalog { margin-block: 1.5rem; text-align: center; }
+      .empty-catalog mat-card-content { padding: 2rem 1rem; }
+      .empty-catalog h2 { font-size: 1.35rem; font-weight: 700; margin: .75rem 0 .5rem; }
+      .empty-catalog p { margin: 0 0 1rem; color: var(--mat-sys-on-surface-variant); }
+      .empty-illustration { display: block; width: min(100%, 12rem); height: auto; margin: 0 auto; border-radius: 1rem; }
       @media (max-width: 600px) { .catalog { width: calc(100% - 1.25rem); padding-top: .7rem; } .topbar { padding-inline: .5rem; } .search-row { gap: .35rem; } .filters { grid-template-columns: 1fr; gap: .2rem; padding: .65rem; } .recipe-grid { grid-template-columns: 1fr; gap: .75rem; } .recipe-image { min-height: 6rem; font-size: 2.4rem; } .heart { top: .4rem; right: .4rem; } .new-recipe-fab { right: max(.75rem, env(safe-area-inset-right)); bottom: max(.75rem, env(safe-area-inset-bottom)); } }
       @media (max-width: 360px) { .recipe-grid { grid-template-columns: 1fr; } }
     `,
@@ -236,21 +254,35 @@ export class IndexPage implements OnInit {
     void this.router.navigate([], { relativeTo: this.route, queryParams: this.currentParams(), replaceUrl: true });
   }
 
-  private async loadRecipes(): Promise<void> {
+  async loadRecipes(): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
     try {
-      await this.auth.waitUntilReady();
-      const page = await this.recipeService.listCatalog();
+      const page = await withTimeout(this.recipeService.listCatalog(), 15000);
       this.recipes.set(page.recipes);
-      const user = this.auth.currentUser();
-      if (user && this.auth.isAuthorized()) this.favoriteIds.set(new Set(await this.favorites.list(user.uid)));
       this.isPartial.set(page.isPartial);
       this.configured.set(this.recipeService.isConfigured);
+      this.loading.set(false);
+      void this.loadFavorites();
     } catch (error: unknown) {
       this.error.set(error instanceof Error ? error.message : 'Рецептите не могат да се заредят.');
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  private async loadFavorites(): Promise<void> {
+    try {
+      await withTimeout(this.auth.waitUntilReady(), 15000);
+    } catch {
+      return;
+    }
+    const user = this.auth.currentUser();
+    if (!user || !this.auth.isAuthorized()) return;
+    try {
+      this.favoriteIds.set(new Set(await withTimeout(this.favorites.list(user.uid), 15000)));
+    } catch {
+      this.error.set('Любимите рецепти не могат да се заредят. Опитайте отново.');
     }
   }
 
@@ -267,5 +299,16 @@ export class IndexPage implements OnInit {
       else { await this.favorites.add(uid, id); this.favoriteIds.set(new Set(this.favoriteIds()).add(id)); }
     } catch { this.error.set('Любимите не могат да се обновят. Опитайте отново.'); }
     finally { const next = new Set(this.favoriteBusy()); next.delete(id); this.favoriteBusy.set(next); }
+  }
+}
+
+async function withTimeout<T>(promise: Promise<T>, durationMs: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([promise, new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Връзката отне твърде много време. Проверете връзката с интернет и опитайте отново.')), durationMs);
+    })]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
   }
 }
