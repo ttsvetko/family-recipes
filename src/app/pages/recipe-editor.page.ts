@@ -12,6 +12,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 
@@ -39,81 +40,102 @@ const localDraftSchema = z.object({
 
 @Component({
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatCardModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatCardModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
   template: `
     <main class="page editor-page">
-      <a routerLink="/">← Към каталога</a>
-      <header><p class="eyebrow">СЕМЕЕН ТЕФТЕР</p><h1>{{ isEditing() ? 'Редакция на рецепта' : 'Нова рецепта' }}</h1></header>
+      <a mat-stroked-button routerLink="/">
+        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">arrow_back</mat-icon>
+        Към каталога
+      </a>
+      <header class="kitchen-banner"><h1>{{ isEditing() ? 'Редакция на рецепта' : 'Нова рецепта' }}</h1></header>
       @if (loading()) { <p role="status">Зареждане…</p> }
       @else {
         <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-          <mat-form-field appearance="outline"><mat-label>Име на рецептата</mat-label><input matInput formControlName="title" maxlength="160" required /></mat-form-field>
-          <mat-form-field appearance="outline"><mat-label>Кратко описание</mat-label><textarea matInput formControlName="description" rows="3" maxlength="2000"></textarea></mat-form-field>
-          <div class="two-columns">
-            <mat-form-field appearance="outline"><mat-label>Категория</mat-label><mat-select formControlName="category">@for (option of categories; track option.value) { <mat-option [value]="option.value">{{ option.label }}</mat-option> }</mat-select></mat-form-field>
-            <mat-form-field appearance="outline"><mat-label>Тагове, разделени със запетая</mat-label><input matInput formControlName="tags" placeholder="постно, бързо" /></mat-form-field>
-          </div>
-          <div class="two-columns">
-            <mat-form-field appearance="outline"><mat-label>Подготовка (минути)</mat-label><input matInput type="number" min="1" max="1440" formControlName="prepMinutes" /></mat-form-field>
-            <mat-form-field appearance="outline"><mat-label>Готвене (минути)</mat-label><input matInput type="number" min="1" max="1440" formControlName="cookMinutes" /></mat-form-field>
-          </div>
-          <mat-form-field appearance="outline"><mat-label>Базови порции</mat-label><input matInput type="number" min="1" max="100" formControlName="baseServings" required /></mat-form-field>
-
-          <section>
-            <div class="section-heading"><h2>Съставки</h2><button mat-stroked-button type="button" (click)="addIngredient()">+ Съставка</button></div>
-            <label>Постави списък със съставки
-              <mat-form-field appearance="outline"><mat-label>Съставки (по една на ред)</mat-label><textarea matInput rows="4" [value]="pasteText()" (input)="setPasteText($event)" placeholder="200 г боб&#10;1 л вода&#10;сол на вкус"></textarea></mat-form-field>
-            </label>
-            <button mat-stroked-button class="parse-button" type="button" [disabled]="!pasteText().trim()" (click)="previewIngredients()">Раздели и прегледай</button>
-            @if (pastePreview().length > 0) {
-              <div class="paste-preview">
-                <p>Проверете резултата преди добавяне:</p>
-                <ul>@for (item of pastePreview(); track $index) { <li>{{ item.amount ?? item.quantityText }} {{ item.unit }} {{ item.name }}</li> }</ul>
-                <button mat-flat-button color="primary" type="button" (click)="confirmPaste()">Добави {{ pastePreview().length }} съставки</button>
+          <mat-card appearance="outlined">
+            <mat-card-content>
+              <h2><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">menu_book</mat-icon>Основна информация</h2>
+              <mat-form-field appearance="outline"><mat-label>Име на рецептата</mat-label><input matInput formControlName="title" maxlength="160" required /></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Кратко описание</mat-label><textarea matInput formControlName="description" rows="3" maxlength="2000"></textarea></mat-form-field>
+              <div class="two-columns">
+                <mat-form-field appearance="outline"><mat-label>Категория</mat-label><mat-select formControlName="category">@for (option of categories; track option.value) { <mat-option [value]="option.value">{{ option.label }}</mat-option> }</mat-select></mat-form-field>
+                <mat-form-field appearance="outline"><mat-label>Тагове, разделени със запетая</mat-label><input matInput formControlName="tags" placeholder="постно, бързо" /></mat-form-field>
               </div>
-            }
-            <div formArrayName="ingredients" class="form-list">
-              @for (ingredient of ingredients.controls; track ingredient; let index = $index) {
-                <div class="ingredient-fields" [formGroupName]="index">
-                  <mat-form-field appearance="outline"><mat-label>Име</mat-label><input matInput formControlName="name" /></mat-form-field>
-                  <mat-form-field appearance="outline"><mat-label>Количество</mat-label><input matInput type="number" min="0" step="any" formControlName="amount" /></mat-form-field>
-                  <mat-form-field appearance="outline"><mat-label>Мярка</mat-label><input matInput formControlName="unit" placeholder="г, мл, бр." /></mat-form-field>
-                  <mat-form-field appearance="outline"><mat-label>Текстово количество</mat-label><input matInput formControlName="quantityText" placeholder="на вкус" /></mat-form-field>
-                  <mat-form-field appearance="outline"><mat-label>Подготовка</mat-label><input matInput formControlName="preparation" placeholder="нарязан" /></mat-form-field>
-                  <mat-checkbox class="check-label" formControlName="scalable">Мащабира се</mat-checkbox>
-                  <button mat-button color="warn" type="button" (click)="removeIngredient(index)" aria-label="Премахни съставката">Премахни</button>
-                </div>
+              <div class="two-columns">
+                <mat-form-field appearance="outline"><mat-label>Подготовка (минути)</mat-label><input matInput type="number" min="1" max="1440" formControlName="prepMinutes" /></mat-form-field>
+                <mat-form-field appearance="outline"><mat-label>Готвене (минути)</mat-label><input matInput type="number" min="1" max="1440" formControlName="cookMinutes" /></mat-form-field>
+              </div>
+              <mat-form-field appearance="outline"><mat-label>Базови порции</mat-label><input matInput type="number" min="1" max="100" formControlName="baseServings" required /></mat-form-field>
+            </mat-card-content>
+          </mat-card>
+          <mat-card appearance="outlined">
+            <mat-card-content>
+              <h2><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">grocery</mat-icon>Съставки</h2>
+              <details>
+                <summary>Постави списък със съставки</summary>
+                  <mat-form-field appearance="outline"><mat-label>Съставки (по една на ред)</mat-label><textarea matInput rows="4" [value]="pasteText()" (input)="setPasteText($event)" placeholder="200 г боб&#10;1 л вода&#10;сол на вкус"></textarea></mat-form-field>
+                <button mat-stroked-button class="parse-button" type="button" [disabled]="!pasteText().trim()" (click)="previewIngredients()">Раздели и прегледай</button>
+                @if (pastePreview().length > 0) {
+                  <div class="paste-preview">
+                    <p>Проверете резултата преди добавяне:</p>
+                    <ul>@for (item of pastePreview(); track $index) { <li>{{ item.amount ?? item.quantityText }} {{ item.unit }} {{ item.name }}</li> }</ul>
+                    <button mat-flat-button color="primary" type="button" (click)="confirmPaste()">Добави {{ pastePreview().length }} съставки</button>
+                  </div>
+                }
+              </details>
+              <div formArrayName="ingredients" class="form-list">
+                @for (ingredient of ingredients.controls; track ingredient; let index = $index) {
+                  <div class="ingredient-fields" [formGroupName]="index">
+                    <mat-form-field appearance="outline"><mat-label>Име</mat-label><input matInput formControlName="name" /></mat-form-field>
+                    <mat-form-field appearance="outline"><mat-label>Количество</mat-label><input matInput type="number" min="0" step="any" formControlName="amount" /></mat-form-field>
+                    <mat-form-field appearance="outline"><mat-label>Мярка</mat-label><input matInput formControlName="unit" placeholder="г, мл, бр." /></mat-form-field>
+                    <mat-form-field appearance="outline"><mat-label>Текстово количество</mat-label><input matInput formControlName="quantityText" placeholder="на вкус" /></mat-form-field>
+                    <mat-form-field appearance="outline"><mat-label>Подготовка</mat-label><input matInput formControlName="preparation" placeholder="нарязан" /></mat-form-field>
+                    <mat-checkbox class="check-label" formControlName="scalable">Мащабира се</mat-checkbox>
+                    <button mat-button color="warn" type="button" (click)="removeIngredient(index)" aria-label="Премахни съставката">Премахни</button>
+                  </div>
+                }
+              </div>
+              <button mat-stroked-button type="button" (click)="addIngredient()">
+                <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">add</mat-icon>
+                Добави съставка
+              </button>
+            </mat-card-content>
+          </mat-card>
+          <mat-card appearance="outlined">
+            <mat-card-content>
+              <h2><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">skillet</mat-icon>Стъпки</h2>
+              <div formArrayName="instructions" class="form-list">
+                @for (step of instructions.controls; track step; let index = $index) {
+                  <div class="step-fields" [formGroupName]="index">
+                    <mat-form-field appearance="outline"><mat-label>Стъпка {{ index + 1 }}</mat-label><textarea matInput formControlName="instruction" rows="3"></textarea></mat-form-field>
+                    <button mat-icon-button type="button" (click)="removeStep(index)" [attr.aria-label]="'Премахни стъпка ' + (index + 1)">
+                      <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">delete_outline</mat-icon>
+                    </button>
+                  </div>
+                }
+              </div>
+              <button mat-stroked-button type="button" (click)="addStep()">
+                <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">add</mat-icon>
+                Добави стъпка
+              </button>
+            </mat-card-content>
+          </mat-card>
+          <mat-card appearance="outlined">
+            <mat-card-content>
+              <h2><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">photo_camera</mat-icon>Бележки и снимка</h2>
+              <mat-form-field appearance="outline"><mat-label>Бележки</mat-label><textarea matInput formControlName="notes" rows="4" maxlength="4000"></textarea></mat-form-field>
+              <label>JPEG, PNG или WebP до 20 MB
+                <input type="file" accept="image/webp,image/jpeg,image/png" (change)="selectImage($event)" />
+              </label>
+              @if (imagePreview(); as preview) {
+                <img class="image-preview" [src]="preview" [alt]="form.controls.title.value || 'Преглед на снимката'" />
               }
-            </div>
-          </section>
-
-          <section>
-            <div class="section-heading"><h2>Стъпки</h2><button mat-stroked-button type="button" (click)="addStep()">+ Стъпка</button></div>
-            <div formArrayName="instructions" class="form-list">
-              @for (step of instructions.controls; track step; let index = $index) {
-                <div class="step-fields" [formGroupName]="index">
-                  <span class="step-number">{{ index + 1 }}.</span>
-                  <mat-form-field appearance="outline"><mat-label>Инструкция {{ index + 1 }}</mat-label><textarea matInput formControlName="instruction" rows="3" aria-label="Инструкция"></textarea></mat-form-field>
-                  <button mat-button color="warn" type="button" (click)="removeStep(index)">Премахни</button>
-                </div>
+              @if (processedImage(); as image) {
+                <p class="image-size">{{ image.width }}×{{ image.height }} px · {{ formatBytes(image.originalSize) }} → {{ formatBytes(image.optimizedSize) }} WebP</p>
               }
-            </div>
-          </section>
-
-          <mat-form-field appearance="outline"><mat-label>Бележки</mat-label><textarea matInput formControlName="notes" rows="4" maxlength="4000"></textarea></mat-form-field>
-          <section class="image-section">
-            <h2>Снимка</h2>
-            <label>JPEG, PNG или WebP до 20 MB
-              <input type="file" accept="image/webp,image/jpeg,image/png" (change)="selectImage($event)" />
-            </label>
-            @if (imagePreview(); as preview) {
-              <img class="image-preview" [src]="preview" [alt]="form.controls.title.value || 'Преглед на снимката'" />
-            }
-            @if (processedImage(); as image) {
-              <p class="image-size">{{ image.width }}×{{ image.height }} px · {{ formatBytes(image.originalSize) }} → {{ formatBytes(image.optimizedSize) }} WebP</p>
-            }
-            @if (imageMessage()) { <p class="message" role="alert">{{ imageMessage() }}</p> }
-          </section>
+              @if (imageMessage()) { <p class="message" role="alert">{{ imageMessage() }}</p> }
+            </mat-card-content>
+          </mat-card>
           @if (message()) { <p class="message" role="alert">{{ message() }}</p> }
           <div class="form-actions">
             <a mat-button class="cancel-link" routerLink="/">Отказ</a>
@@ -125,31 +147,32 @@ const localDraftSchema = z.object({
   `,
   styles: [
     `
-      .editor-page { max-width: 54rem; }
-      header { padding: 2rem 0 1rem; }
-      h1 { margin: .25rem 0; }
-      form { display: grid; gap: .75rem; }
-      mat-form-field { width: 100%; }
-      label { display: grid; gap: .4rem; font-weight: 650; }
+      .editor-page { width: min(100% - 2rem, 54rem); margin: 0 auto; padding: 1.5rem 0 3rem; }
+      header.kitchen-banner { margin: 1.25rem 0; padding: 1.5rem 1rem; background-color: #edf5e9; color: #233e32; border-radius: 1.25rem; }
+      h1 { margin: 0; overflow-wrap: anywhere; }
+      form, .form-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+      .form-list:not(:empty) { margin-bottom: 1rem; }
+      mat-form-field, input[type=file] { width: 100%; min-width: 0; }
+      label { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
       textarea { resize: vertical; }
-      .two-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-      section { border-top: 1px solid var(--mat-sys-outline-variant); padding-top: 1rem; }
-      h2 { font-size: 1.4rem; }
-      .section-heading, .form-actions { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
-      .form-list { display: grid; gap: .75rem; }
-      .parse-button { margin: .65rem 0; }
+      .two-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; }
+      h2 { display: flex; align-items: center; gap: .65rem; margin: .25rem 0 1.25rem; font-size: 1.25rem; font-weight: 700; }
+      h2 mat-icon, summary { color: var(--mat-sys-primary); }
+      summary { cursor: pointer; padding-block: .75rem; font-weight: 600; }
+      details { margin-bottom: 1rem; padding-inline: .75rem; background: var(--mat-sys-surface-container-low); border-radius: 1rem; }
+      details[open] summary { margin-bottom: .5rem; }
+      .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
       .paste-preview { margin: .5rem 0 1rem; padding: 1rem; border-radius: var(--mat-sys-corner-large); background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
       .paste-preview ul { margin: .5rem 0 1rem; padding-left: 1.25rem; }
       .ingredient-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem .65rem; padding: .9rem; border: 1px solid var(--mat-sys-outline-variant); border-radius: var(--mat-sys-corner-large); }
       .check-label { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
-      .step-fields { display: grid; grid-template-columns: auto 1fr auto; align-items: start; gap: .65rem; }
-      .step-number { padding-top: .7rem; font-weight: 700; }
+      .step-fields { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .65rem; }
       .cancel-link { min-height: 48px; }
-      .form-actions { justify-content: flex-end; padding: 1rem 0 3rem; }
+      .form-actions { justify-content: flex-end; padding-top: 1rem; }
       .message { color: var(--mat-sys-error); }
       .image-preview { display: block; width: min(100%, 28rem); max-height: 22rem; object-fit: cover; border-radius: .75rem; margin-top: .75rem; }
       .image-size { color: var(--mat-sys-on-surface-variant); }
-      @media (max-width: 600px) { .two-columns, .ingredient-fields { grid-template-columns: 1fr; } }
+      @media (max-width: 600px) { .editor-page { width: calc(100% - 1rem); } .two-columns, .ingredient-fields { grid-template-columns: minmax(0, 1fr); } .ingredient-fields { padding: .75rem; } }
     `,
   ],
 })
