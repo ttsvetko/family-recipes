@@ -63,7 +63,7 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
         } @error { <p role="alert">Филтърът не се зареди. Презаредете страницата.</p> }
         @if (scope === 'all' && !query() && !category() && !tag() && !maxMinutes() && !filtersExpanded()) {
           <div class="section-title"><h2>Категории</h2><a mat-button routerLink="/categories">Виж всички</a></div>
-          <app-category-grid [options]="featured" />
+          <app-category-grid />
         }
         @if (loading()) { <p class="catalog-message" role="status">Зареждане на рецепти…</p> }
         @if (error(); as message) { <div class="catalog-message error" role="alert"><p>{{ message }}</p><button mat-button type="button" (click)="loadRecipes()">Опитай отново</button></div> }
@@ -91,24 +91,34 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
             <div class="recipe-grid">
               @for (recipe of results(); track recipe.id) {
                 <mat-card class="recipe-card">
-                <a class="recipe-link" [routerLink]="['/recipes', recipe.id]" [queryParams]="currentParams()">
-                  @defer (on viewport) {
-                    <app-recipe-cover [category]="recipe.category" [path]="recipe.imagePath" [alt]="recipe.imageAlt || ''"/>
-                  } @placeholder { <div class="placeholder"></div> }
-                  <mat-card-content class="recipe-card-content">
-                    <h3>{{ recipe.title }}</h3>
-                    @if (recipe.description) { <p>{{ recipe.description }}</p> }
-                    <div class="meta">
-                      <span>{{categoryLabels[recipe.category]}}</span>
-                      @if (recipe.prepMinutes || recipe.cookMinutes) { <span>{{ (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0) }} мин.</span> }
-                      @if (recipe.baseServings) { <span>{{recipe.baseServings}} порции</span> }
-                      @if (recipe.difficulty) { <span>{{recipe.difficulty}}</span> }
+                  <a class="recipe-link" [routerLink]="['/recipes', recipe.id]" [queryParams]="currentParams()">
+                    <div class="thumbnail" #thumbnail>
+                      @defer (on viewport(thumbnail)) {
+                        <app-recipe-cover [category]="recipe.category" [path]="recipe.imagePath" [alt]="recipe.imageAlt || ''"/>
+                      }
                     </div>
-                  </mat-card-content>
-                </a>
-                @if (auth.isAuthenticated() && auth.isAuthorized()) {
-                  <button mat-icon-button class="heart" type="button" [disabled]="favoriteBusy().has(recipe.id)" (click)="toggleFavorite(recipe.id, $event)" [attr.aria-pressed]="isFavorite(recipe.id)" [attr.aria-label]="isFavorite(recipe.id) ? 'Премахни от любими' : 'Добави в любими'"><mat-icon fontSet="material-symbols-outlined">favorite</mat-icon></button>
-                }
+                    <mat-card-content class="recipe-card-content">
+                      <h3>{{ recipe.title }}</h3>
+                      @if (recipe.description) { <p>{{ recipe.description }}</p> }
+                      <mat-chip-set aria-label="Категория и трудност">
+                        <mat-chip>{{ categoryLabels[recipe.category] }}</mat-chip>
+                        @if (recipe.difficulty) { <mat-chip>{{ recipe.difficulty }}</mat-chip> }
+                      </mat-chip-set>
+                      @if (recipe.prepMinutes || recipe.cookMinutes || recipe.baseServings) {
+                        <div class="meta">
+                          @if (recipe.prepMinutes || recipe.cookMinutes) { <span>{{ (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0) }} мин.</span> }
+                          @if (recipe.baseServings) { <span>{{ recipe.baseServings }} порции</span> }
+                        </div>
+                      }
+                    </mat-card-content>
+                  </a>
+                  @if (auth.isAuthenticated() && auth.isAuthorized()) {
+                    <button mat-icon-button class="heart" type="button" [disabled]="favoriteBusy().has(recipe.id)"
+                      (click)="toggleFavorite(recipe.id, $event)" [attr.aria-pressed]="isFavorite(recipe.id)"
+                      [attr.aria-label]="isFavorite(recipe.id) ? 'Премахни от любими' : 'Добави в любими'">
+                      <mat-icon fontSet="material-symbols-outlined">favorite</mat-icon>
+                    </button>
+                  }
                 </mat-card>
               }
             </div>
@@ -124,16 +134,37 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
       .catalog { width: min(100% - 2rem, 72rem); margin: 0 auto; padding: 1.25rem 0 2rem; }
       .search-row, .section-title, .meta { display:flex; align-items:center; justify-content:space-between; gap:.5rem; flex-wrap:wrap; }
       .search-field { flex:1; min-width:10rem; }
-      .filters, .recipe-grid { display:grid; gap:1rem; margin-block:1rem; grid-template-columns: repeat(auto-fill,minmax(min(100%,16rem),1fr)); }
-      .recipe-link { color:inherit; text-decoration:none; }
-      .recipe-card { overflow:hidden; }
-      .recipe-card { position:relative; }
-      .recipe-link { flex:1; }
-      .placeholder { aspect-ratio:1.88; }
-      h3 { font:var(--mat-sys-title-medium); margin:.75rem 0; }
-      .recipe-card p { margin:0 0 .75rem; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-      .meta { justify-content:start; color:var(--mat-sys-on-surface-variant); font:var(--mat-sys-body-small); }
-      .heart { position:absolute; top:.5rem; right:.5rem; background:var(--mat-sys-surface); }
+      .filters { display:grid; gap:1rem; margin-block:1rem; grid-template-columns: repeat(auto-fill,minmax(min(100%,16rem),1fr)); }
+      .recipe-grid {
+        display:grid;
+        grid-template-columns:repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+        gap:.75rem;
+        margin-block:1rem;
+      }
+      .recipe-card { position:relative; overflow:hidden; }
+      .recipe-link {
+        flex:1;
+        display:grid;
+        grid-template-columns:clamp(5.25rem, 29%, 9rem) minmax(0, 1fr);
+        color:inherit;
+        text-decoration:none;
+      }
+      .recipe-link:focus-visible { outline:2px solid var(--mat-sys-primary); outline-offset:-2px; }
+      .thumbnail { position:relative; overflow:hidden; min-height:6.5rem; background:var(--mat-sys-surface-container); }
+      .thumbnail app-recipe-cover { position:absolute; inset:0; aspect-ratio:auto; }
+      .recipe-card-content { display:grid; grid-template-columns:minmax(0,1fr); align-content:center; gap:.3rem; padding:.75rem; min-width:0; }
+      h3 { font:var(--mat-sys-title-medium); font-weight:700; margin:0; }
+      .recipe-card:has(.heart) h3 { padding-inline-end:2rem; }
+      .recipe-card p {
+        margin:0;
+        white-space:nowrap;
+        overflow:hidden;
+        text-overflow:ellipsis;
+        font:var(--mat-sys-body-medium);
+        color:var(--mat-sys-on-surface-variant);
+      }
+      .meta { justify-content:start; gap:.25rem .75rem; color:var(--mat-sys-on-surface-variant); font:var(--mat-sys-body-small); }
+      .heart { position:absolute; top:.25rem; right:.25rem; }
       .catalog-message { padding: 1.25rem; border-radius: var(--mat-sys-corner-large); background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
       .demo-notice { margin: 0; padding: .65rem 1rem; text-align: center; background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); font-size: .9rem; }
       .catalog-message.error { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
@@ -160,7 +191,6 @@ export class IndexPage implements OnInit {
 
   readonly categoryLabels = categoryLabels;
   readonly categories = categoryOptions;
-  readonly featured = this.categories.slice(0,4);
   readonly recipes = signal<Recipe[]>([]);
   readonly loading = signal(true);
   readonly configured = signal(this.recipeService.isConfigured);

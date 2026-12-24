@@ -13,3 +13,8 @@ export const categoryLabels: Record<RecipeCategory, string> = {
 };
 
 export const categoryOptions = recipeCategories.map(value => ({ value, label: categoryLabels[value] }));
+
+export const categoryIcons: Record<RecipeCategory, string> = {
+  soups: 'soup_kitchen', main: 'dinner_dining', salads: 'eco', desserts: 'cake',
+  pastries: 'bakery_dining', 'side-dishes': 'tapas', sauces: 'water_drop', other: 'restaurant_menu',
+};

@@ -1,4 +1,4 @@
-import { categoryLabels } from '../features/recipes/categories';
+import { categoryIcons, categoryLabels } from '../features/recipes/categories';
 import { Component, ElementRef, inject, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Ingredient, Recipe, formatQuantity, scaleAmount } from '../features/recipes/recipe.model';
@@ -198,10 +198,7 @@ export class RecipeDetailPage implements OnInit, OnDestroy {
   readonly returnParams = this.route.snapshot.queryParams;
   readonly returnPath = this.returnParams['scope'] === 'mine' ? '/mine' : this.returnParams['scope'] === 'favorites' ? '/favorites' : '/';
   readonly categoryLabels = categoryLabels;
-  readonly categoryIcons = {
-    soups: 'soup_kitchen', main: 'dinner_dining', salads: 'eco', desserts: 'cake',
-    pastries: 'bakery_dining', 'side-dishes': 'tapas', sauces: 'water_drop', other: 'restaurant_menu',
-  };
+  readonly categoryIcons = categoryIcons;
 
   ngOnInit(): void {
     void this.loadRecipe();
