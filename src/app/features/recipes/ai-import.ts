@@ -1,0 +1,35 @@
+import { z } from 'zod';
+import { recipeSchema, recipeStepSchema } from './recipe.model';
+
+const ingredient = z.strictObject({
+  name: z.string().trim().min(1).max(120),
+  amount: z.number().nonnegative().nullable(),
+  unit: z.string().max(40),
+  preparation: z.string().max(200).optional(),
+  quantityText: z.string().max(80).optional(),
+  scalable: z.boolean(),
+}).refine(item => item.amount !== null || (!item.scalable && !!item.quantityText?.trim()));
+
+const warnings = z.array(z.string());
+const step = recipeStepSchema.omit({ id: true }).strict();
+const recipe = recipeSchema.pick({
+  category: true, description: true, tags: true, notes: true, prepMinutes: true, cookMinutes: true,
+}).extend({
+  title: z.string().trim().max(160),
+  baseServings: z.number().min(1).max(100).nullable(),
+  ingredients: z.array(ingredient).max(100),
+  instructions: z.array(step).max(100).refine(steps => steps.every((s, i) => s.order === i + 1)),
+  warnings,
+}).strict();
+
+export const aiImportSchema = z.strictObject({
+  formatVersion: z.literal(1), recipes: z.array(recipe), warnings,
+});
+export type ImportRecipe = z.infer<typeof recipe>;
+
+export function canImportAi(config: Record<string, unknown> | undefined, uid: string): boolean {
+  if (!config) return false;
+  const legacy = !('userIds' in config);
+  const ids = legacy ? config['ownerUid'] : config['userIds'];
+  return Array.isArray(ids) ? ids.includes(uid) : legacy && ids === uid;
+}

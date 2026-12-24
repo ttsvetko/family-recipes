@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { aiImportSchema, canImportAi } from './ai-import';
+
+const recipe = {
+  title: 'Салата', category: 'salads', baseServings: null, tags: [], warnings: ['Липсват порции'],
+  ingredients: [{ name: 'сол', amount: null, quantityText: 'на вкус', scalable: false, unit: '' }],
+  instructions: [{ order: 1, instruction: 'Смеси.' }],
+};
+
+describe('AI recipe import', () => {
+  const batch = { formatVersion: 1, warnings: [], recipes: [recipe] };
+  it('retains multiple recipes, warnings and unknown portions', () => {
+    const data = { ...batch, recipes: [recipe, { ...recipe, title: 'Друга салата' }] };
+    expect(aiImportSchema.parse(data)).toEqual(data);
+  });
+  it('rejects unknown versions, author fields and malformed quantities or steps', () => {
+    expect(aiImportSchema.safeParse({ ...batch, formatVersion: 2 }).success).toBe(false);
+    for (const fields of [
+      { authorUid: 'other' }, { aiImported: true },
+      { ingredients: [{ ...recipe.ingredients[0], scalable: true }] },
+      { instructions: [{ order: 2, instruction: 'Смеси.' }] },
+    ]) {
+      expect(aiImportSchema.safeParse({ ...batch, recipes: [{ ...recipe, ...fields }] }).success).toBe(false);
+    }
+  });
+});
+
+describe('AI import access', () => {
+  it('accepts each configured UID and legacy single owners', () => {
+    const owners = { userIds: ['first', 'second'] };
+    expect(canImportAi(owners, 'first')).toBe(true);
+    expect(canImportAi(owners, 'second')).toBe(true);
+    expect(canImportAi({ ownerUid: 'first' }, 'first')).toBe(true);
+  });
+
+  it('requires an exact match', () => {
+    for (const owners of [undefined, {}, { userIds: ['first2'] }, { userIds: 'first' }, { userIds: [], ownerUid: ['first'] }]) {
+      expect(canImportAi(owners, 'first')).toBe(false);
+    }
+  });
+});
