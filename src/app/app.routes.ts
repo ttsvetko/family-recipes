@@ -29,6 +29,16 @@ export const routes: Routes = [
   { path: 'about', loadComponent: () => import('./pages/about.page').then((m) => m.AboutPage) },
   { path: 'shopping', loadComponent: () => import('./pages/shopping-list.page').then((m) => m.ShoppingListPage) },
   { path: 'login', loadComponent: () => import('./pages/login.page').then((m) => m.LoginPage) },
+  {
+    path: 'import',
+    data: { aiImport: true },
+    canActivate: [async (route, state) => {
+      const injector = inject(Injector);
+      const { importGuard } = await import('./core/auth/auth.guards');
+      return evaluateLazyGuard(importGuard, injector, route, state);
+    }],
+    loadComponent: () => import('./pages/recipe-editor.page').then(m => m.RecipeEditorPage),
+  },
   { path: 'new', canActivate: [lazyAllowedUserGuard], loadComponent: () => import('./pages/recipe-editor.page').then((m) => m.RecipeEditorPage) },
   { path: 'recipes/:id/edit', canActivate: [lazyAllowedUserGuard], loadComponent: () => import('./pages/recipe-editor.page').then((m) => m.RecipeEditorPage) },
   { path: 'recipes/:id', loadComponent: () => import('./pages/recipe-detail.page').then((m) => m.RecipeDetailPage) },

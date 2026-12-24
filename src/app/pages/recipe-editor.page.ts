@@ -1,9 +1,11 @@
-import { Component, DestroyRef, HostListener, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, HostListener, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { debounceTime } from 'rxjs';
 import { z } from 'zod';
+import { AiImportComponent } from '../features/recipes/ai-import.component';
+import { ImportRecipe } from '../features/recipes/ai-import';
 import { AuthService } from '../core/auth/auth.service';
 import { RecipeCategory } from '../features/recipes/recipe.model';
 import { RecipeDraft, RecipeService } from '../features/recipes/recipe.service';
@@ -31,6 +33,7 @@ interface PasteIngredient {
 }
 
 const localDraftSchema = z.object({
+  importedBy: z.string().nullable().optional(),
   title: z.string(), description: z.string(), category: z.enum(['soups', 'main', 'salads', 'desserts', 'pastries', 'side-dishes', 'sauces', 'other']),
   tags: z.string(), prepMinutes: z.number().nullable(), cookMinutes: z.number().nullable(), baseServings: z.number().nullable(),
   notes: z.string(),
@@ -40,16 +43,29 @@ const localDraftSchema = z.object({
 
 @Component({
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatCardModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
+  imports: [AiImportComponent, ReactiveFormsModule, RouterLink, MatButtonModule, MatCardModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
   template: `
     <main class="page editor-page">
       <a mat-stroked-button routerLink="/">
         <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">arrow_back</mat-icon>
         Към каталога
       </a>
-      <header class="kitchen-banner"><h1>{{ isEditing() ? 'Редакция на рецепта' : 'Нова рецепта' }}</h1></header>
+      <header class="kitchen-banner"><h1>{{ importMode ? (reviewing() ? 'Преглед на рецептата' : 'Импорт от AI') : isEditing() ? 'Редакция на рецепта' : 'Нова рецепта' }}</h1></header>
       @if (loading()) { <p role="status">Зареждане…</p> }
-      @else {
+      @else if (importMode && !canImport()) {
+        <p role="alert">Нямате достъп до импорта с този профил.</p>
+      } @else {
+        @if (importMode) {
+          @if (!reviewing() && importedBy()) {
+            <button mat-button type="button" (click)="reviewing.set(true)">Продължи прегледа на рецептата</button>
+          }
+          <app-ai-import [hidden]="reviewing()" (selected)="applyImport($event)" />
+        }
+        @if (!importMode || reviewing()) {
+        @if (importedBy()) {
+          <button mat-button type="button" [disabled]="saving()" (click)="reviewing.set(false)">Назад към импорта</button>
+          <p role="status">Прегледай рецептата преди запис. Провери количествата, порциите и стъпките.</p>
+        }
         <form [formGroup]="form" (ngSubmit)="save()" novalidate>
           <mat-card appearance="outlined">
             <mat-card-content>
@@ -142,6 +158,7 @@ const localDraftSchema = z.object({
             <button mat-flat-button color="primary" type="submit" [disabled]="saving()">{{ saving() ? 'Запазване…' : 'Запази рецептата' }}</button>
           </div>
         </form>
+        }
       }
     </main>
   `,
@@ -187,6 +204,41 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
   private draftKeyId = 'new';
   private existingImagePath: string | undefined;
 
+  readonly importMode = this.route.snapshot.data['aiImport'] === true;
+  private readonly importUserId = this.importMode ? this.auth.currentUser()?.uid : undefined;
+  readonly importedBy = signal<string | null>(null);
+  readonly reviewing = signal(false);
+  readonly canImport = computed(() => !!this.importUserId && this.auth.isAuthorized()
+    && this.importUserId === this.auth.currentUser()?.uid);
+
+  applyImport(item: ImportRecipe): void {
+    if (!this.canImport() || this.saving()) return;
+    if ((this.form.dirty || this.pasteText() || this.processedImage()) &&
+        !window.confirm('Да заменя текущата чернова и снимката с избраната рецепта?')) return;
+    const preview = this.imagePreview();
+    if (preview?.startsWith('blob:')) URL.revokeObjectURL(preview);
+    this.imagePreview.set(null);
+    this.processedImage.set(null);
+    this.imageMessage.set('');
+    this.pasteText.set('');
+    this.pastePreview.set([]);
+    this.message.set('');
+    this.importedBy.set(this.importUserId ?? null);
+    this.reviewing.set(true);
+    window.scrollTo(0, 0);
+    this.form.patchValue({
+      title: item.title, description: item.description ?? '', category: item.category,
+      tags: item.tags.join(', '), prepMinutes: item.prepMinutes ?? null,
+      cookMinutes: item.cookMinutes ?? null, baseServings: item.baseServings, notes: item.notes ?? '',
+    });
+    this.ingredients.clear();
+    item.ingredients.forEach(ingredient => this.ingredients.push(this.createIngredientGroup(ingredient)));
+    this.instructions.clear();
+    item.instructions.forEach(step => this.instructions.push(this.createStepGroup(step)));
+    this.form.markAsDirty();
+    this.form.markAllAsTouched();
+  }
+
   readonly categories = categoryOptions;
   readonly recipeId = signal<string | null>(null);
   readonly isEditing = signal(false);
@@ -222,7 +274,8 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
       this.isEditing.set(true);
       void this.loadRecipe(id).then(() => this.restoreDraft(id));
     } else {
-      this.restoreDraft('new');
+      if (this.importMode) this.draftKeyId = 'import.' + this.importUserId;
+      this.restoreDraft(this.draftKeyId);
     }
     this.form.valueChanges.pipe(debounceTime(350), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.saveDraft());
   }
@@ -296,11 +349,16 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
       return;
     }
 
+    if (this.importedBy() && (!this.canImport() || this.importedBy() !== authorUid)) {
+      this.message.set('Нямате право на импорт от AI с този профил.');
+      return;
+    }
     this.saving.set(true);
     this.message.set('');
     try {
       const raw = this.form.getRawValue();
       let draft: RecipeDraft = {
+        ...(this.importedBy() ? { aiImported: true } : {}),
         title: (raw.title ?? '').trim(),
         description: (raw.description ?? '').trim() || undefined,
         category: raw.category ?? 'other',
@@ -408,9 +466,13 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
         return;
       }
       const draft = parsed.data;
+      if (!!draft.importedBy !== this.importMode) return;
+      if (draft.importedBy && draft.importedBy !== this.auth.currentUser()?.uid) return;
+      this.importedBy.set(draft.importedBy ?? null);
+      this.reviewing.set(this.importMode);
       this.form.patchValue({
         title: draft.title, description: draft.description, category: draft.category, tags: draft.tags,
-        prepMinutes: draft.prepMinutes, cookMinutes: draft.cookMinutes, baseServings: draft.baseServings ?? 4, notes: draft.notes,
+        prepMinutes: draft.prepMinutes, cookMinutes: draft.cookMinutes, baseServings: draft.baseServings, notes: draft.notes,
       });
       this.ingredients.clear();
       draft.ingredients.forEach((ingredient) => this.ingredients.push(this.createIngredientGroup(ingredient)));
@@ -425,7 +487,7 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
   private saveDraft(): void {
     if (!this.form.dirty || this.saving() || typeof localStorage === 'undefined') return;
     try {
-      localStorage.setItem(this.draftKey(this.draftKeyId), JSON.stringify(this.form.getRawValue()));
+      localStorage.setItem(this.draftKey(this.draftKeyId), JSON.stringify({ ...this.form.getRawValue(), importedBy: this.importedBy() }));
     } catch {
       this.message.set('Локалната чернова не можа да се запази.');
     }

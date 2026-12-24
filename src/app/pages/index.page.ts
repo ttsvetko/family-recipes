@@ -14,6 +14,8 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
+import { hasImportAccess } from '../features/recipes/import-access';
 import { MatSelectModule } from '@angular/material/select';
 import { environment } from '../../environments/environment';
 
@@ -32,7 +34,7 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
 
 @Component({
   standalone: true,
-  imports: [FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatCardModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
+  imports: [MatMenuModule, FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatCardModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
   template: `
     <main class="page">
       @if (demoMode) { <p class="demo-notice" role="status">Демо режим · примерни рецепти; промените не се записват във Firebase.</p> }
@@ -89,7 +91,9 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
                 @if (recipes().length === 0 && !isPartial()) {
                   <h2>Все още няма рецепти</h2>
                   <p>Тук ще се появят любимите семейни рецепти.</p>
-                  @if (auth.isAuthorized()) { <a mat-flat-button routerLink="/new">Добави първата рецепта</a> }
+                  @if (auth.isAuthorized()) { @if (canImport()) {
+                    <button mat-flat-button [matMenuTriggerFor]="createMenu">Добави първата рецепта</button>
+                  } @else { <a mat-flat-button routerLink="/new">Добави първата рецепта</a> } }
                 } @else {
                   <h2>Няма намерени рецепти</h2>
                   <p>Опитайте с друго търсене или изчистете филтрите.</p>
@@ -125,8 +129,22 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
           }
         }
       </section>
+      <mat-menu #createMenu="matMenu" yPosition="above" xPosition="before">
+        <a mat-menu-item routerLink="/new"><mat-icon fontSet="material-symbols-outlined">edit_note</mat-icon>Добави ръчно</a>
+        @if (canImport()) {
+          <a mat-menu-item routerLink="/import"><mat-icon fontSet="material-symbols-outlined">auto_awesome</mat-icon>Импорт от AI</a>
+        }
+      </mat-menu>
       @if (auth.isAuthenticated() && auth.isAuthorized()) {
-        <button mat-fab extended class="new-recipe-fab" type="button" routerLink="/new" [disabled]="!network.isOnline()"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">add</mat-icon><strong>Нова рецепта</strong></button>
+        @if (canImport()) {
+          <button mat-fab extended class="new-recipe-fab" type="button" [matMenuTriggerFor]="createMenu" [disabled]="!network.isOnline()">
+            <mat-icon fontSet="material-symbols-outlined">add</mat-icon><strong>Нова рецепта</strong>
+          </button>
+        } @else {
+          <a mat-fab extended class="new-recipe-fab" routerLink="/new" [disabled]="!network.isOnline()">
+            <mat-icon fontSet="material-symbols-outlined">add</mat-icon><strong>Нова рецепта</strong>
+          </a>
+        }
       }
     </main>
   `,
@@ -223,7 +241,20 @@ export class IndexPage implements OnInit {
     return this.scope() === 'favorites' && uid ? matches.filter((recipe) => this.favoriteIds().has(recipe.id)) : matches;
   });
 
+  private readonly importUid = signal<string | null>(null);
+  readonly canImport = computed(() => this.auth.isAuthorized() && this.importUid() === this.auth.currentUser()?.uid);
+
   constructor() {
+    effect(onCleanup => {
+      const uid = this.auth.currentUser()?.uid;
+      this.importUid.set(null);
+      if (!uid || !this.auth.isAuthorized() || !this.network.isOnline()) return;
+      let active = true;
+      onCleanup(() => { active = false; });
+      void hasImportAccess(uid).then(allowed => {
+        if (active && allowed) this.importUid.set(uid);
+      });
+    });
     effect(() => {
       const user = this.auth.currentUser();
       if (user && this.auth.isAuthorized()) void this.loadFavorites();
