@@ -39,6 +39,10 @@ export class ShoppingListService {
     this.commit(this.items().map((item) => item.id === id ? { ...item, checked: !item.checked } : item));
   }
 
+  remove(id: string): void {
+    this.commit(this.items().filter(item => item.id !== id));
+  }
+
   removeChecked(): void {
     this.commit(this.items().filter((item) => !item.checked));
   }

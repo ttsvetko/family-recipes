@@ -4,6 +4,15 @@ import { ShoppingListService } from './shopping-list.service';
 describe('ShoppingListService', () => {
   beforeEach(() => localStorage.clear());
 
+  it('removes just one row and preserves checked rows on reload', () => {
+    const list = new ShoppingListService();
+    list.addManual('Лук', '1 кг');
+    list.addManual('Лук', '2 бр.');
+    list.toggle(list.items()[1]!.id);
+    list.remove(list.items()[0]!.id);
+    expect(new ShoppingListService().items()).toMatchObject([{ amount: '1 кг', checked: true }]);
+  });
+
   it('stores recipe ingredients locally and removes checked items', () => {
     const list = new ShoppingListService();
     list.add('recipe-1', 'Боб чорба', [
