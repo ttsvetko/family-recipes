@@ -64,6 +64,17 @@ class EditorConfirmation {
       @else if (importMode && !canImport()) {
         <p role="alert">Нямате достъп до импорта с този профил.</p>
       } @else {
+        @if (availableDraft(); as draft) {
+          <mat-card class="draft-notice" appearance="outlined">
+            <mat-card-content>
+              Имате чернова за „{{ draft.title.trim() || 'Нова рецепта' }}“ на това устройство.
+            </mat-card-content>
+            <mat-card-actions>
+              <button mat-button type="button" (click)="restoreDraft(draft)">Възстанови</button>
+              <button mat-button type="button" (click)="discardDraft()">Изтрий черновата</button>
+            </mat-card-actions>
+          </mat-card>
+        }
         @if (importMode) {
           @if (session; as progress) {
             @if (progress.storageError()) { <p role="alert">{{ progress.storageError() }}</p> }
@@ -210,6 +221,8 @@ class EditorConfirmation {
   styles: [
     `
       .editor-page { width: min(100% - 2rem, 54rem); margin: 0 auto; padding: 1.5rem 0 3rem; }
+      .draft-notice { margin-bottom:1rem; }
+      .draft-notice mat-card-actions { flex-wrap:wrap; }
       .editor-navigation { display:flex; flex-wrap:wrap; gap:.5rem; justify-content:space-between; }
       header.kitchen-banner { margin: 1.25rem 0; }
       .row-actions { display:flex; flex-wrap:wrap; grid-column:1/-1; justify-content:flex-end; }
@@ -264,12 +277,18 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
   private readonly images = inject(ImageService);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
-  private draftKeyId = 'new';
+  private readonly draftOwner = this.auth.currentUser()?.uid;
+  private readonly draftRecipeId = this.route.snapshot.paramMap.get('id');
+  private readonly pendingDraft = signal<ImportDraft | null>(null);
+  readonly availableDraft = computed(() => this.ownsDraft() ? this.pendingDraft() : null);
   private existingImagePath: string | undefined;
 
   readonly importPermission = inject(ImportPermissionService);
   readonly importMode = this.route.snapshot.data['aiImport'] === true;
-  private readonly importUserId = this.importMode ? this.auth.currentUser()?.uid : undefined;
+  private readonly importUserId = this.importMode ? this.draftOwner : undefined;
+  private readonly draftKey = this.importMode
+    ? 'family-recipes.recipe-draft.import.' + this.importUserId
+    : 'family-recipes.recipe-draft.v2.' + JSON.stringify([this.draftOwner, this.draftRecipeId]);
   readonly importedBy = signal<string | null>(null);
   readonly reviewing = signal(false);
   readonly sourceWarnings = signal<string[]>([]);
@@ -381,9 +400,8 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
   get instructions(): FormArray { return this.form.controls.instructions; }
 
   ngOnInit(): void {
-    const id = this.route.snapshot.paramMap.get('id');
+    const id = this.draftRecipeId;
     if (id) {
-      this.draftKeyId = id;
       this.recipeId.set(id);
       this.isEditing.set(true);
       void this.loadRecipe(id).then(() => {
@@ -395,12 +413,14 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
           if (!changed && this.fieldsChanged()) this.removeDraft();
           this.fieldsChanged.set(changed);
         });
-        this.restoreDraft(id);
+        this.findDraft();
       });
     } else {
-      if (this.importMode) this.draftKeyId = 'import.' + this.importUserId;
-      if (!this.session?.batch()) this.restoreDraft(this.draftKeyId);
+      if (!this.session?.batch()) this.findDraft();
     }
+    this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.form.dirty) this.pendingDraft.set(null);
+    });
     this.form.valueChanges.pipe(debounceTime(350), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.saveDraft());
   }
 
@@ -417,7 +437,7 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
       event.returnValue = '';
       return;
     }
-    if (this.activeIndex !== null) this.saveDraft();
+    this.saveDraft();
     if (this.hasUnsavedChanges() && !this.saving() && (this.activeIndex === null || this.processedImage() || this.session?.storageError())) {
       event.preventDefault();
       event.returnValue = '';
@@ -647,24 +667,42 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
     }
   }
 
-  private restoreDraft(key: string): void {
+  private ownsDraft(): boolean {
+    return !!this.draftOwner && this.auth.isAuthorized() && this.auth.currentUser()?.uid === this.draftOwner;
+  }
+
+  private findDraft(): void {
+    if (!this.ownsDraft()) return;
     try {
-      const saved = localStorage.getItem(this.draftKey(key));
-      if (!saved || !window.confirm('Намерена е локална чернова. Да я възстановя?')) return;
-      const parsed = localDraftSchema.safeParse(JSON.parse(saved) as unknown);
-      if (!parsed.success) {
-        localStorage.removeItem(this.draftKey(key));
-        return;
-      }
+      const saved = localStorage.getItem(this.draftKey);
+      if (!saved) return;
+      const data = JSON.parse(saved);
+      if (!this.importMode && (data?.ownerUid !== this.draftOwner || data?.recipeId !== this.draftRecipeId)) return;
+      const parsed = localDraftSchema.safeParse(data);
+      if (!parsed.success) return;
       const draft = parsed.data;
-      if (!!draft.importedBy !== this.importMode) return;
-      if (draft.importedBy && draft.importedBy !== this.auth.currentUser()?.uid) return;
-      this.importedBy.set(draft.importedBy ?? null);
-      this.reviewing.set(this.importMode);
-      this.fillDraft(draft);
+      if ((draft.importedBy ?? null) !== (this.importUserId ?? null)) return;
+      // Photos are not persisted. A photo-only edit leaves no fields to restore.
+      const current = this.form.getRawValue();
+      if (JSON.stringify({ ...current, importedBy: this.importedBy() }) === JSON.stringify({ ...current, ...draft })) return;
+      this.pendingDraft.set(draft);
     } catch {
-      // Local storage can be unavailable in private browsing; editing can continue without drafts.
+      // Invalid JSON or unavailable local storage should never block editing.
     }
+  }
+
+  restoreDraft(draft: ImportDraft): void {
+    if (this.availableDraft() !== draft) return;
+    this.pendingDraft.set(null);
+    this.importedBy.set(draft.importedBy ?? null);
+    this.reviewing.set(this.importMode);
+    this.fillDraft(draft);
+  }
+
+  discardDraft(): void {
+    if (!this.availableDraft()) return;
+    this.removeDraft();
+    this.pendingDraft.set(null);
   }
 
   private fillDraft(draft: ImportDraft): void {
@@ -681,7 +719,7 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
   }
 
   private saveDraft(): void {
-    if (!this.hasUnsavedChanges() || this.saving()) return;
+    if (!this.ownsDraft() || !this.hasUnsavedChanges() || this.saving()) return;
     if (this.activeIndex !== null && this.session) {
       const draft = localDraftSchema.safeParse({ ...this.form.getRawValue(), importedBy: this.importedBy() });
       if (draft.success) this.session.update(this.activeIndex, { draft: draft.data });
@@ -690,19 +728,20 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
     }
     if (this.importMode && !this.reviewing()) return;
     try {
-      localStorage.setItem(this.draftKey(this.draftKeyId), JSON.stringify({ ...this.form.getRawValue(), importedBy: this.importedBy() }));
+      localStorage.setItem(this.draftKey, JSON.stringify({
+        ...this.form.getRawValue(),
+        ownerUid: this.draftOwner,
+        recipeId: this.draftRecipeId,
+        importedBy: this.importedBy(),
+      }));
     } catch {
       this.message.set('Локалната чернова не можа да се запази.');
     }
   }
 
   private removeDraft(): void {
-    try { localStorage.removeItem(this.draftKey(this.draftKeyId)); }
+    try { localStorage.removeItem(this.draftKey); }
     catch { /* The remote operation has already completed. */ }
-  }
-
-  private draftKey(id: string): string {
-    return `family-recipes.recipe-draft.${id}`;
   }
 
   private createIngredientGroup(initial?: Partial<{ id: string; name: string; amount: number | null; unit: string; preparation: string; quantityText: string; scalable: boolean }>) {
