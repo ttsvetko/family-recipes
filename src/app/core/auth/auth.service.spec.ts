@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AuthService } from './auth.service';
+
+vi.mock('../firebase/firebase.client', () => ({ getFirebaseAuth: () => null }));
 
 describe('AuthService without Firebase configuration', () => {
   it('finishes initialization without creating an authenticated session', async () => {
