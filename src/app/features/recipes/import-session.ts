@@ -4,6 +4,7 @@ import type { RecipeDraft } from './recipe.service';
 import { aiImportSchema, ImportRecipe } from './ai-import';
 
 export const localDraftSchema = z.object({
+  difficulty: z.enum(['Лесна', 'Средна', 'Трудна']).nullable().optional(),
   importedBy: z.string().nullable().optional(),
   title: z.string(), description: z.string(), category: z.enum(['soups', 'main', 'salads', 'desserts', 'pastries', 'side-dishes', 'sauces', 'other']),
   tags: z.string(), prepMinutes: z.number().nullable(), cookMinutes: z.number().nullable(), baseServings: z.number().nullable(),
@@ -124,7 +125,7 @@ export function prepareImport(item: ImportRecipe, draft: ImportDraft | undefined
   return {
     aiImported: true, title: data.title, category: data.category, tags: data.tags,
     description: data.description || undefined, notes: data.notes || undefined,
-    prepMinutes: data.prepMinutes, cookMinutes: data.cookMinutes, baseServings: data.baseServings ?? undefined,
+    difficulty: draft?.difficulty ?? undefined, prepMinutes: data.prepMinutes, cookMinutes: data.cookMinutes, baseServings: data.baseServings ?? undefined,
     ingredients: data.ingredients.map(i => ({ ...i, id: createId() })),
     instructions: data.instructions.map(step => ({ ...step, id: createId() })),
   };

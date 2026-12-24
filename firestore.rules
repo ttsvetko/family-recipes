@@ -32,13 +32,14 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'id', 'title', 'normalizedTitle', 'description', 'category', 'tags', 'prepMinutes',
-          'cookMinutes', 'baseServings', 'ingredients', 'instructions', 'notes', 'imagePath',
+          'difficulty', 'cookMinutes', 'baseServings', 'ingredients', 'instructions', 'notes', 'imagePath',
           'imageAlt', 'aiImported', 'authorUid', 'authorName', 'createdAt', 'updatedAt', 'schemaVersion'
         ])
         && data.id == recipeId
         && data.title is string && data.title.size() > 0 && data.title.size() <= 160
         && data.normalizedTitle is string && data.normalizedTitle.size() > 0 && data.normalizedTitle.size() <= 160
         && data.category in ['soups', 'main', 'salads', 'desserts', 'pastries', 'side-dishes', 'sauces', 'other']
+        && (!('difficulty' in data) || data.difficulty in ['Лесна', 'Средна', 'Трудна'])
         && data.tags is list && data.tags.size() <= 30
         && (!('baseServings' in data) || (data.baseServings is number && data.baseServings > 0))
         && data.ingredients is list && data.ingredients.size() <= 100

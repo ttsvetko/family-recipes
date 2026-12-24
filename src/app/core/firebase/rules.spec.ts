@@ -68,6 +68,12 @@ function recipe(authorUid = 'family-member') {
 }
 
 describe('Firestore recipe rules', () => {
+  it('accepts a difficulty from the editor and rejects an unknown level', async () => {
+    const target = doc(familyContext().firestore(), 'recipes/recipe-1');
+    await assertSucceeds(setDoc(target, { ...recipe(), difficulty: 'Лесна' }));
+    await assertFails(updateDoc(target, { difficulty: 'invalid', updatedAt: serverTimestamp() }));
+  });
+
   it('keeps favorites private to the verified family user who owns them', async () => {
     const ownerDb = familyContext('family-member').firestore();
     const otherDb = familyContext('other-member').firestore();
