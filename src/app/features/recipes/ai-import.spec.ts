@@ -13,6 +13,10 @@ describe('AI recipe import', () => {
     const data = { ...batch, recipes: [recipe, { ...recipe, title: 'Друга салата' }] };
     expect(aiImportSchema.parse(data)).toEqual(data);
   });
+  it('keeps unspecified portions blank', () => {
+    const data = aiImportSchema.parse({ ...batch, recipes: [{ ...recipe, baseServings: undefined }] });
+    expect(data.recipes[0]?.baseServings).toBeNull();
+  });
   it('rejects unknown versions, author fields and malformed quantities or steps', () => {
     expect(aiImportSchema.safeParse({ ...batch, formatVersion: 2 }).success).toBe(false);
     for (const fields of [

@@ -26,7 +26,7 @@ export const recipeSchema = z.object({
   id: z.string().min(1), title: z.string().trim().min(1).max(160), normalizedTitle: z.string().min(1),
   description: z.string().max(2000).optional(), category: recipeCategorySchema, tags: z.array(z.string().trim().min(1).max(40)).max(30),
   prepMinutes: z.number().int().positive().max(1440).optional(), cookMinutes: z.number().int().positive().max(1440).optional(),
-  baseServings: z.number().finite().positive(), ingredients: z.array(ingredientSchema).max(100), instructions: z.array(recipeStepSchema).max(100),
+  baseServings: z.number().finite().positive().optional(), ingredients: z.array(ingredientSchema).max(100), instructions: z.array(recipeStepSchema).max(100),
   notes: z.string().max(4000).optional(), imagePath: z.string().max(500).optional(), imageAlt: z.string().max(250).optional(),
   aiImported: z.literal(true).optional(),
   authorUid: z.string().min(1), authorName: z.string().max(120).optional(), createdAt: z.unknown(), updatedAt: z.unknown(), schemaVersion: z.number().int().positive(),

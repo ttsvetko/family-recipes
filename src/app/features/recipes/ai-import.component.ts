@@ -31,7 +31,7 @@ import { aiImportSchema, ImportRecipe } from './ai-import';
           <section>
             <strong>{{ $index + 1 }}. {{ item.title || 'Без заглавие' }}</strong>
             <p>{{ item.ingredients.length }} съставки · {{ item.instructions.length }} стъпки</p>
-            @if (!item.title || !item.baseServings) { <p>Попълни липсващото заглавие или порции преди запис.</p> }
+            @if (!item.title) { <p>Попълни липсващото заглавие преди запис.</p> }
             @for (warning of item.warnings; track $index) { <p>{{ warning }}</p> }
             <button type="button" mat-flat-button (click)="selected.emit(item)">Прегледай рецептата</button>
           </section>

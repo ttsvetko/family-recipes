@@ -16,7 +16,7 @@ const recipe = recipeSchema.pick({
   category: true, description: true, tags: true, notes: true, prepMinutes: true, cookMinutes: true,
 }).extend({
   title: z.string().trim().max(160),
-  baseServings: z.number().min(1).max(100).nullable(),
+  baseServings: z.number().min(1).max(100).nullable().default(null),
   ingredients: z.array(ingredient).max(100),
   instructions: z.array(step).max(100).refine(steps => steps.every((s, i) => s.order === i + 1)),
   warnings,

@@ -116,6 +116,14 @@ describe('Firestore recipe rules', () => {
     await assertSucceeds(setDoc(doc(db, 'recipes/recipe-1'), recipe('two')));
   });
 
+  it('accepts recipes without servings and rejects zero servings', async () => {
+    const ref = doc(familyContext().firestore(), 'recipes/recipe-1');
+    const data: Partial<ReturnType<typeof recipe>> = recipe();
+    delete data.baseServings;
+    await assertFails(setDoc(ref, { ...data, baseServings: 0 }));
+    await assertSucceeds(setDoc(ref, data));
+  });
+
   it('allows public reads and denies public writes', async () => {
     const publicDb = testEnv.unauthenticatedContext().firestore();
     const familyDb = familyContext().firestore();

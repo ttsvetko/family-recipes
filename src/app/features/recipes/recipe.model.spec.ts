@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { formatQuantity, normalizeSearchText, scaleAmount } from './recipe.model';
+import { recipeSchema, formatQuantity, normalizeSearchText, scaleAmount } from './recipe.model';
 
 describe('recipe helpers', () => {
   it('normalizes Bulgarian text without transliteration', () => {
     expect(normalizeSearchText('  ПЪРЖЕНИ   ЯЙЦА—БЪРЗО  ')).toBe('пържени яйца-бързо');
+  });
+  it('allows omitted servings but rejects non-positive values', () => {
+    const schema = recipeSchema.pick({ baseServings: true });
+    expect(schema.safeParse({}).success).toBe(true);
+    expect(schema.safeParse({ baseServings: 0 }).success).toBe(false);
   });
   it('scales quantities and rejects invalid servings', () => {
     expect(scaleAmount(2, 4, 6)).toBe(3);

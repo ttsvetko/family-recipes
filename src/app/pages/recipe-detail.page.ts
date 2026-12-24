@@ -40,7 +40,9 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
                   <a matChipAction [routerLink]="['/']" [queryParams]="{ category: item.category }" [attr.aria-label]="'Покажи рецепти от категория ' + categoryLabels[item.category]">{{ categoryLabels[item.category] }}</a>
                 </mat-chip>
                 @if (item.prepMinutes || item.cookMinutes) { <mat-chip><mat-icon matChipLeadingIcon fontSet="material-symbols-outlined" aria-hidden="true">schedule</mat-icon>{{ (item.prepMinutes ?? 0) + (item.cookMinutes ?? 0) }} мин.</mat-chip> }
-                <mat-chip><mat-icon matChipLeadingIcon fontSet="material-symbols-outlined" aria-hidden="true">restaurant</mat-icon>{{ item.baseServings }} порции</mat-chip>
+                @if (item.baseServings) {
+                  <mat-chip><mat-icon matChipLeadingIcon fontSet="material-symbols-outlined" aria-hidden="true">restaurant</mat-icon>{{ item.baseServings }} порции</mat-chip>
+                }
               </mat-chip-set>
             </mat-card-content>
           </mat-card>
@@ -49,7 +51,9 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
             <mat-card aria-labelledby="ingredients-heading" appearance="outlined">
               <mat-card-header><h2 mat-card-title id="ingredients-heading"><strong>Съставки</strong></h2></mat-card-header>
               <mat-card-content>
-                <mat-form-field class="servings mt-6" appearance="outline"><mat-label>Порции</mat-label><input matInput type="number" min="1" max="100" [value]="servings()" (change)="setServings($event)" /></mat-form-field>
+                @if (item.baseServings) {
+                  <mat-form-field class="servings mt-6" appearance="outline"><mat-label>Порции</mat-label><input matInput type="number" min="1" max="100" [value]="servings()" (change)="setServings($event)" /></mat-form-field>
+                }
                 <ul class="ingredients-list">
                   @for (ingredient of item.ingredients; track ingredient.id) {
                     <li><mat-checkbox [checked]="checkedIngredients().has(ingredient.id)" (change)="toggleIngredient(ingredient.id)"><strong>{{ ingredientQuantity(ingredient, item) }}</strong> {{ ingredient.name }} @if (ingredient.preparation) { <span>({{ ingredient.preparation }})</span> }</mat-checkbox></li>
@@ -163,7 +167,7 @@ export class RecipeDetailPage implements OnInit, OnDestroy {
 
   ingredientQuantity(ingredient: Ingredient, recipe: Recipe): string {
     if (ingredient.amount === null) return ingredient.quantityText ?? '';
-    const amount = ingredient.scalable
+    const amount = ingredient.scalable && recipe.baseServings !== undefined
       ? scaleAmount(ingredient.amount, recipe.baseServings, this.servings())
       : ingredient.amount;
     return formatQuantity(amount, ingredient.unit);
@@ -219,7 +223,7 @@ export class RecipeDetailPage implements OnInit, OnDestroy {
       if (!recipe) this.error.set('Рецептата не е намерена или Firebase не е конфигуриран.');
       else {
         this.recipe.set(recipe);
-        this.servings.set(recipe.baseServings);
+        if (recipe.baseServings !== undefined) this.servings.set(recipe.baseServings);
         if (recipe.imagePath) {
           try { this.imageUrl.set(await this.images.downloadUrl(recipe.imagePath)); } catch { /* Recipe content remains readable without its image. */ }
         }

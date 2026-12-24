@@ -80,7 +80,7 @@ const localDraftSchema = z.object({
                 <mat-form-field appearance="outline"><mat-label>Подготовка (минути)</mat-label><input matInput type="number" min="1" max="1440" formControlName="prepMinutes" /></mat-form-field>
                 <mat-form-field appearance="outline"><mat-label>Готвене (минути)</mat-label><input matInput type="number" min="1" max="1440" formControlName="cookMinutes" /></mat-form-field>
               </div>
-              <mat-form-field appearance="outline"><mat-label>Базови порции</mat-label><input matInput type="number" min="1" max="100" formControlName="baseServings" required /></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Базови порции</mat-label><input matInput type="number" min="1" max="100" formControlName="baseServings" /></mat-form-field>
             </mat-card-content>
           </mat-card>
           <mat-card appearance="outlined">
@@ -257,7 +257,7 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
     tags: [''],
     prepMinutes: this.fb.control<number | null>(null),
     cookMinutes: this.fb.control<number | null>(null),
-    baseServings: [4, [Validators.required, Validators.min(1), Validators.max(100)]],
+    baseServings: this.fb.control<number | null>(null, [Validators.min(1), Validators.max(100)]),
     ingredients: this.fb.array([this.createIngredientGroup()]),
     instructions: this.fb.array([this.createStepGroup()]),
     notes: ['', Validators.maxLength(4000)],
@@ -365,7 +365,7 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
         tags: (raw.tags ?? '').split(',').map((tag) => tag.trim()).filter(Boolean),
         prepMinutes: raw.prepMinutes ?? undefined,
         cookMinutes: raw.cookMinutes ?? undefined,
-        baseServings: raw.baseServings ?? 4,
+        baseServings: raw.baseServings ?? undefined,
         ingredients: raw.ingredients
           .filter((ingredient) => (ingredient.name ?? '').trim())
           .map((ingredient) => ({
@@ -438,7 +438,7 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
         tags: recipe.tags.join(', '),
         prepMinutes: recipe.prepMinutes ?? null,
         cookMinutes: recipe.cookMinutes ?? null,
-        baseServings: recipe.baseServings,
+        baseServings: recipe.baseServings ?? null,
         notes: recipe.notes ?? '',
       });
       this.existingImagePath = recipe.imagePath;
