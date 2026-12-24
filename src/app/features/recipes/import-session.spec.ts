@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { aiImportSchema } from './ai-import';
-import { ImportDraft, ImportSession } from './import-session';
+import { ImportDraft, ImportSession, importFailure } from './import-session';
 
 const recipe = {
   title: 'Кекс', category: 'desserts', ingredients: [], instructions: [],
@@ -83,5 +83,26 @@ describe('ImportSession', () => {
     expect(session.rows()[0]?.error).toBeTruthy();
     expect(session.drafts()).toBe(1);
     expect(session.saved()).toBe(1);
+  });
+});
+
+describe('import write failures', () => {
+  it('retains the specific cause when every write is denied', async () => {
+    const session = new ImportSession('one');
+    session.start(batch);
+    await session.importRemaining(async () => {
+      throw Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' });
+    }, () => true, () => 'id');
+    const restored = new ImportSession('one');
+    expect(restored.saved()).toBe(0);
+    expect(restored.rows().map(row => row.error)).toEqual([
+      expect.stringContaining('permission-denied'), expect.stringContaining('permission-denied'),
+    ]);
+  });
+
+  it('shows the validation field or the underlying client error', () => {
+    const result = aiImportSchema.safeParse({ ...batch, formatVersion: 5 });
+    expect(importFailure(result.error)).toContain('formatVersion');
+    expect(importFailure(new Error('Firebase не е конфигуриран.'))).toContain('Firebase не е конфигуриран.');
   });
 });

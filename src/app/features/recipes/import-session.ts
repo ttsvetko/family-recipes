@@ -80,8 +80,8 @@ export class ImportSession {
         try {
           const id = await create(draft);
           this.update(index, { saved: { id, title: draft.title } });
-        } catch {
-          this.update(index, { ...row, error: 'Записът не успя. Прегледай рецептата или опитай отново.' });
+        } catch (error) {
+          this.update(index, { ...row, error: importFailure(error) });
         }
       }
     } finally {
@@ -106,7 +106,7 @@ export class ImportSession {
   }
 }
 
-function prepareImport(item: ImportRecipe, draft: ImportDraft | undefined, createId: () => string): RecipeDraft | null {
+export function prepareImport(item: ImportRecipe, draft: ImportDraft | undefined, createId: () => string): RecipeDraft | null {
   const source = draft ? {
     title: draft.title, category: draft.category, description: draft.description, notes: draft.notes, baseServings: draft.baseServings,
     tags: draft.tags.split(',').map(tag => tag.trim()).filter(Boolean),
@@ -128,4 +128,28 @@ function prepareImport(item: ImportRecipe, draft: ImportDraft | undefined, creat
     ingredients: data.ingredients.map(i => ({ ...i, id: createId() })),
     instructions: data.instructions.map(step => ({ ...step, id: createId() })),
   };
+}
+
+export function importFailure(error: unknown): string {
+  if (error instanceof z.ZodError) {
+    const issue = error.issues[0];
+    return 'Невалидни данни в ' + (issue?.path.join('.') || 'рецептата') + '. ' + (issue?.message ?? '');
+  }
+  const code = typeof error === 'object' && error && 'code' in error ? error.code : null;
+  switch (code) {
+    case 'permission-denied':
+      return 'Firestore отказа записа (permission-denied). Провери правата за AI импорт и публикуваните правила за създаване на рецепти.';
+    case 'unauthenticated':
+      return 'Входът е изтекъл (unauthenticated). Влез отново и продължи импорта.';
+    case 'unavailable':
+    case 'deadline-exceeded':
+      return `Няма потвърждение от Firestore (${code}). Провери връзката и каталога преди повторен опит.`;
+    case 'resource-exhausted':
+      return 'Firebase достигна ограничение на ресурсите (resource-exhausted). Провери квотата на проекта.';
+    default: {
+      const reason = error instanceof Error ? error.message : '';
+      const label = typeof code === 'string' ? ' (' + code + ')' : '';
+      return 'Записът не успя' + label + '. ' + (reason || 'Не е получено описание на грешката.');
+    }
+  }
 }

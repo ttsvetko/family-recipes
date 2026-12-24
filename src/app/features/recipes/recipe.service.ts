@@ -1,3 +1,4 @@
+import { createRecipeDocument, stripUndefined } from './recipe-document';
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
@@ -84,15 +85,7 @@ export class RecipeService {
     const firestore = getFirebaseFirestore();
     if (!firestore) throw new Error('Firebase не е конфигуриран за тази среда.');
     const recipeRef = id ? doc(firestore, 'recipes', id) : doc(collection(firestore, 'recipes'));
-    const recipe = recipeSchema.parse(stripUndefined({
-      ...draft,
-      id: recipeRef.id,
-      normalizedTitle: normalizeSearchText(draft.title),
-      authorUid,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-      schemaVersion: 1,
-    }));
+    const recipe = createRecipeDocument(draft, authorUid, recipeRef.id);
     await setDoc(recipeRef, recipe);
     return recipeRef.id;
   }
@@ -120,16 +113,4 @@ export class RecipeService {
     if (!firestore) throw new Error('Firebase не е конфигуриран за тази среда.');
     await deleteDoc(doc(firestore, 'recipes', id));
   }
-}
-
-function stripUndefined(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(stripUndefined);
-  if (typeof value !== 'object' || value === null) return value;
-  const prototype = Object.getPrototypeOf(value) as object | null;
-  if (prototype !== Object.prototype && prototype !== null) return value;
-  return Object.fromEntries(
-    Object.entries(value)
-      .filter(([, entry]) => entry !== undefined)
-      .map(([key, entry]) => [key, stripUndefined(entry)]),
-  );
 }

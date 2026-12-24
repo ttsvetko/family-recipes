@@ -1,3 +1,6 @@
+import { createRecipeDocument } from '../../features/recipes/recipe-document';
+import { aiImportSchema } from '../../features/recipes/ai-import';
+import { prepareImport } from '../../features/recipes/import-session';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   assertFails,
@@ -16,7 +19,7 @@ import {
 import { deleteObject, ref, uploadBytes } from 'firebase/storage';
 import { readFileSync } from 'node:fs';
 
-const projectId = 'family-recipes-rules-test';
+const projectId = 'demo-family-recipes';
 const allowedEmail = 'owner@example.com';
 let testEnv: RulesTestEnvironment;
 
@@ -114,6 +117,23 @@ describe('Firestore recipe rules', () => {
     await assertFails(getDoc(doc(db, config)));
     await assertFails(setDoc(doc(db, 'recipes/recipe-1'), { ...recipe('two'), aiImported: true }));
     await assertSucceeds(setDoc(doc(db, 'recipes/recipe-1'), recipe('two')));
+  });
+
+  it('accepts a bulk AI import with omitted servings and optional fields', async () => {
+    const uid = 'family-member';
+    const db = familyContext(uid).firestore();
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), 'config/aiImport'), { userIds: [uid] });
+    });
+    const item = aiImportSchema.shape.recipes.element.parse({
+      title: 'Скалички', category: 'desserts', tags: [], warnings: ['Няма порции'],
+      ingredients: [{ name: 'Какао', amount: 1, unit: 'с.л.', scalable: true }], instructions: [],
+    });
+    const draft = prepareImport(item, undefined, () => 'ingredient-1');
+    if (!draft) throw new Error('Invalid import fixture');
+    const data = createRecipeDocument({ ...draft, authorName: 'Алекс' }, uid, 'recipe-1');
+    expect(data).not.toHaveProperty('baseServings');
+    await assertSucceeds(setDoc(doc(db, 'recipes/recipe-1'), data));
   });
 
   it('accepts recipes without servings and rejects zero servings', async () => {
