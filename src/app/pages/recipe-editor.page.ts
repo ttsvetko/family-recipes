@@ -50,7 +50,7 @@ interface PasteIngredient {
         @if (importMode) {
           @if (session; as progress) {
             @if (progress.storageError()) { <p role="alert">{{ progress.storageError() }}</p> }
-            <app-ai-import [session]="progress" [hidden]="reviewing()" (selected)="applyImport($event)" />
+            <app-ai-import [session]="progress" [hidden]="reviewing()" (selected)="applyImport($event)" (importAll)="importAll()" />
           }
         }
         @if (!importMode || reviewing()) {
@@ -211,6 +211,20 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
   readonly session = this.importUserId ? new ImportSession(this.importUserId) : null;
   activeIndex: number | null = null;
 
+  async importAll(): Promise<void> {
+    const session = this.session;
+    const user = this.auth.currentUser();
+    if (!session || !user || !this.canImport() || this.reviewing() || session.busy()) return;
+    const remaining = session.rows().length - session.saved();
+    const warning = 'Включени са и черновите и рецептите с предупреждения, дори ако липсват стъпки. Вече записаните ще бъдат пропуснати.';
+    if (!remaining || !window.confirm(`Да запазя оставащите рецепти в каталога (брой: ${remaining})?\n\n${warning}`)) return;
+    await session.importRemaining(
+      draft => this.recipes.create({ ...draft, authorName: user.displayName ?? undefined }, user.uid),
+      () => !this.destroyRef.destroyed && this.canImport(),
+      createId,
+    );
+  }
+
   backToImport(): void {
     if (this.saving()) return;
     if (this.processedImage() && !window.confirm('Снимката няма да се запази в черновата. Да продължа ли?')) return;
@@ -311,6 +325,11 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
 
   @HostListener('window:beforeunload', ['$event'])
   warnBeforeLeaving(event: BeforeUnloadEvent): void {
+    if (this.session?.busy()) {
+      event.preventDefault();
+      event.returnValue = '';
+      return;
+    }
     if (this.activeIndex !== null) this.saveDraft();
     if (this.form.dirty && !this.saving() && (this.activeIndex === null || this.processedImage() || this.session?.storageError())) {
       event.preventDefault();

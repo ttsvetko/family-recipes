@@ -1,6 +1,7 @@
 import { computed, signal } from '@angular/core';
 import { z } from 'zod';
-import { aiImportSchema } from './ai-import';
+import type { RecipeDraft } from './recipe.service';
+import { aiImportSchema, ImportRecipe } from './ai-import';
 
 export const localDraftSchema = z.object({
   importedBy: z.string().nullable().optional(),
@@ -15,6 +16,7 @@ const progressSchema = z.object({
   batch: aiImportSchema,
   rows: z.array(z.object({
     draft: localDraftSchema.optional(),
+    error: z.string().optional(),
     saved: z.object({ id: z.string(), title: z.string() }).optional(),
   })),
 }).refine(data => data.batch.recipes.length === data.rows.length);
@@ -31,6 +33,7 @@ export class ImportSession {
   readonly drafts = computed(() => this.rows().filter(row => row.draft).length);
   readonly storageError = signal('');
   readonly resumed = signal(false);
+  readonly busy = signal(false);
 
   constructor(private readonly uid: string) {
     this.key = 'family-recipes.ai-import.v1.' + uid;
@@ -56,6 +59,36 @@ export class ImportSession {
     this.commit({ ...current, rows });
   }
 
+  async importRemaining(
+    create: (draft: RecipeDraft) => Promise<string>,
+    canContinue: () => boolean,
+    createId: () => string,
+  ): Promise<void> {
+    const batch = this.batch();
+    if (!batch || this.busy()) return;
+    this.busy.set(true);
+    try {
+      for (const [index, item] of batch.recipes.entries()) {
+        const row = this.rows()[index];
+        if (!row || row.saved) continue;
+        if (!canContinue()) break;
+        const draft = prepareImport(item, row.draft, createId);
+        if (!draft) {
+          this.update(index, { ...row, error: 'Провери заглавието, количествата и останалите полета преди запис.' });
+          continue;
+        }
+        try {
+          const id = await create(draft);
+          this.update(index, { saved: { id, title: draft.title } });
+        } catch {
+          this.update(index, { ...row, error: 'Записът не успя. Прегледай рецептата или опитай отново.' });
+        }
+      }
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
   clear(): void {
     this.commit(null);
     this.resumed.set(false);
@@ -71,4 +104,28 @@ export class ImportSession {
       this.storageError.set('Промените не са запазени на устройството. При презареждане може да загубиш прогреса си.');
     }
   }
+}
+
+function prepareImport(item: ImportRecipe, draft: ImportDraft | undefined, createId: () => string): RecipeDraft | null {
+  const source = draft ? {
+    title: draft.title, category: draft.category, description: draft.description, notes: draft.notes, baseServings: draft.baseServings,
+    tags: draft.tags.split(',').map(tag => tag.trim()).filter(Boolean),
+    prepMinutes: draft.prepMinutes ?? undefined,
+    cookMinutes: draft.cookMinutes ?? undefined,
+    ingredients: draft.ingredients.map(i => ({
+      name: i.name, amount: i.amount, unit: i.unit, preparation: i.preparation, scalable: i.scalable, quantityText: i.quantityText,
+    })),
+    instructions: draft.instructions.map((step, index) => ({ order: index + 1, instruction: step.instruction })),
+    warnings: [],
+  } : item;
+  const parsed = aiImportSchema.shape.recipes.element.safeParse(source);
+  if (!parsed.success || !parsed.data.title) return null;
+  const data = parsed.data;
+  return {
+    aiImported: true, title: data.title, category: data.category, tags: data.tags,
+    description: data.description || undefined, notes: data.notes || undefined,
+    prepMinutes: data.prepMinutes, cookMinutes: data.cookMinutes, baseServings: data.baseServings ?? undefined,
+    ingredients: data.ingredients.map(i => ({ ...i, id: createId() })),
+    instructions: data.instructions.map(step => ({ ...step, id: createId() })),
+  };
 }

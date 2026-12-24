@@ -45,4 +45,43 @@ describe('ImportSession', () => {
     expect(new ImportSession('one').batch()).toBeUndefined();
     expect(new ImportSession('two').batch()).toEqual(batch);
   });
+
+  it('uses the edited draft and retries only failed recipes after reload', async () => {
+    const session = new ImportSession('one');
+    session.start(batch);
+    session.update(0, { draft });
+    const titles: string[] = [];
+    await session.importRemaining(async data => {
+      titles.push(data.title);
+      if (data.title === recipe.title) throw new Error('offline');
+      return 'saved-1';
+    }, () => true, () => 'id');
+    expect(titles).toEqual([draft.title, recipe.title]);
+    const restored = new ImportSession('one');
+    expect(restored.rows()[1]?.error).toBeTruthy();
+    await restored.importRemaining(async data => {
+      titles.push(data.title);
+      return 'saved-2';
+    }, () => true, () => 'id');
+    expect(titles).toEqual([draft.title, recipe.title, recipe.title]);
+    expect(restored.saved()).toBe(2);
+    expect(restored.rows()[1]?.error).toBeUndefined();
+  });
+
+  it('keeps invalid drafts and imports other entries with fresh IDs', async () => {
+    const session = new ImportSession('one');
+    session.start({ ...batch, recipes: [batch.recipes[0]!, {
+      ...batch.recipes[1]!, instructions: [{ order: 1, instruction: 'Смеси.' }],
+    }] });
+    session.update(0, { draft: { ...draft, title: '' } });
+    await session.importRemaining(async data => {
+      expect(data.aiImported).toBe(true);
+      expect(data.instructions[0]?.id).toBe('step');
+      expect(data).not.toHaveProperty('warnings');
+      return 'saved';
+    }, () => true, () => 'step');
+    expect(session.rows()[0]?.error).toBeTruthy();
+    expect(session.drafts()).toBe(1);
+    expect(session.saved()).toBe(1);
+  });
 });

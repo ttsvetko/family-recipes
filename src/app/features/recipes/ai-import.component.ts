@@ -48,8 +48,17 @@ import { aiImportSchema, reviewWarnings } from './ai-import';
             @if (!progress.resumed()) {
               <button type="button" mat-flat-button (click)="progress.resumed.set(true)">{{ progress.saved() === total ? 'Виж резултатите' : 'Продължи импорта' }}</button>
             }
-            <button type="button" mat-stroked-button (click)="startOver()">Нов импорт</button>
+            @if (progress.resumed() && total > 1 && progress.saved() < total) {
+              <button type="button" mat-flat-button [disabled]="progress.busy()" (click)="importAll.emit()">
+                <mat-icon fontSet="material-symbols-outlined">playlist_add_check</mat-icon>
+                {{ progress.busy() ? 'Импортиране…' : progress.saved() ? 'Импортирай останалите' : 'Импортирай всички' }}
+              </button>
+            }
+            <button type="button" mat-stroked-button [disabled]="progress.busy()" (click)="startOver()">Нов импорт</button>
           </div>
+          @if (failed() && !progress.busy()) {
+            <p role="status">Незаписани рецепти с грешка ({{ failed() }}). Провери отбелязаните карти по-долу.</p>
+          }
         </mat-card-content>
       </mat-card>
       @if (progress.resumed()) {
@@ -66,8 +75,9 @@ import { aiImportSchema, reviewWarnings } from './ai-import';
               <h3>{{ $index + 1 }}. {{ row?.saved?.title || item.title || 'Без заглавие' }}</h3>
               @if (row?.saved; as saved) {
                 <p class="status saved"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">check_circle</mat-icon>Запазена</p>
-                <a mat-button [routerLink]="['/recipes', saved.id]">Отвори рецептата</a>
+                <a mat-button [disabled]="progress.busy()" [routerLink]="['/recipes', saved.id]">Отвори рецептата</a>
               } @else {
+              @if (row?.error) { <p class="problem" role="alert">{{ row?.error }}</p> }
               @if (row?.draft) {
                 <p class="status draft"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">edit_note</mat-icon>Чернова</p>
               } @else if (entry.warnings.length || !item.title) {
@@ -88,7 +98,7 @@ import { aiImportSchema, reviewWarnings } from './ai-import';
               @if (item.baseServings === null) {
                 <p class="info"><mat-icon fontSet="material-symbols-outlined">info</mat-icon>Порциите не са посочени и могат да останат празни.</p>
               }
-              <button type="button" mat-flat-button (click)="selected.emit($index)">{{ row?.draft ? 'Продължи редакцията' : 'Прегледай рецептата' }}</button>
+              <button type="button" mat-flat-button [disabled]="progress.busy()" (click)="selected.emit($index)">{{ row?.draft ? 'Продължи редакцията' : 'Прегледай рецептата' }}</button>
               }
             </mat-card-content>
           </mat-card>
@@ -125,6 +135,8 @@ import { aiImportSchema, reviewWarnings } from './ai-import';
 export class AiImportComponent {
   readonly session = input.required<ImportSession>();
   readonly selected = output<number>();
+  readonly importAll = output<void>();
+  readonly failed = computed(() => this.session().rows().filter(row => row.error).length);
   readonly text = signal('');
   readonly error = signal('');
   readonly batch = computed(() => this.session().batch());
