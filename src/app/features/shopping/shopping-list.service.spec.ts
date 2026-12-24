@@ -18,6 +18,23 @@ describe('ShoppingListService', () => {
     expect(list.items().map((item) => item.name)).toEqual(['Морков']);
   });
 
+  it('keeps manual items separate from recipe ingredients after reload', () => {
+    const list = new ShoppingListService();
+    list.add('recipe-1', 'Супа', [{ name: 'Лук', amount: '1 бр.' }]);
+    list.addManual(' Лук ', ' 1 кг ');
+    list.addManual('Хляб');
+    list.addManual('   ');
+    const restored = new ShoppingListService();
+    expect(restored.items()).toMatchObject([
+      { recipeId: null, name: 'Хляб', amount: '', checked: false },
+      { recipeId: null, name: 'Лук', amount: '1 кг' },
+      { recipeId: 'recipe-1', name: 'Лук' },
+    ]);
+    restored.toggle(restored.items()[1]!.id);
+    restored.removeChecked();
+    expect(restored.items().map(item => item.amount)).toEqual(['', '1 бр.']);
+  });
+
   it('does not add the same recipe ingredient twice', () => {
     const list = new ShoppingListService();
     const ingredients = [{ name: 'Лук', amount: '1 бр.' }];

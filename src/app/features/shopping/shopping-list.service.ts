@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 const shoppingItemSchema = z.object({
   id: z.string().min(1),
-  recipeId: z.string().min(1),
+  recipeId: z.string().min(1).nullable(),
   recipeTitle: z.string().min(1),
   name: z.string().min(1),
   amount: z.string(),
@@ -18,13 +18,21 @@ export class ShoppingListService {
   readonly items = signal<ShoppingItem[]>(this.load());
 
   add(recipeId: string, recipeTitle: string, ingredients: Array<Pick<ShoppingItem, 'name' | 'amount'>>): void {
-    const existing = new Set(this.items().map((item) => `${item.recipeId}:${item.name.toLocaleLowerCase('bg')}`));
+    const existing = new Set(this.items().filter(item => item.recipeId === recipeId).map(item => item.name.toLocaleLowerCase('bg')));
     const added = ingredients
-      .filter((ingredient) => !existing.has(`${recipeId}:${ingredient.name.toLocaleLowerCase('bg')}`))
+      .filter((ingredient) => !existing.has(ingredient.name.toLocaleLowerCase('bg')))
       .map((ingredient) => ({
         id: this.createId(), recipeId, recipeTitle, name: ingredient.name, amount: ingredient.amount, checked: false,
       }));
     this.commit([...this.items(), ...added]);
+  }
+
+  addManual(name: string, amount = ''): void {
+    if (!name.trim()) return;
+    this.commit([{
+      id: this.createId(), recipeId: null, recipeTitle: 'Други покупки',
+      name: name.trim(), amount: amount.trim(), checked: false,
+    }, ...this.items()]);
   }
 
   toggle(id: string): void {
