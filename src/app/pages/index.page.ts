@@ -37,17 +37,21 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
     <main class="page">
       @if (demoMode) { <p class="demo-notice" role="status">Демо режим · примерни рецепти; промените не се записват във Firebase.</p> }
       <section class="catalog" aria-label="Каталог с рецепти">
-        <div class="catalog-actions">
+        <header class="kitchen-banner">
+          <h1>Какво ще готвим днес?</h1>
+          @if (auth.isAuthenticated() && auth.isAuthorized()) {
+          <div class="catalog-actions">
           <mat-button-toggle-group aria-label="Показване на рецепти" [value]="favoritesOnly() ? 'favorites' : 'all'" (change)="showFavorites($event.value === 'favorites')">
           <mat-button-toggle value="all">Всички</mat-button-toggle>
-          @if (auth.isAuthenticated() && auth.isAuthorized()) {
-            <mat-button-toggle value="favorites">♡ Любими</mat-button-toggle>
-          }
+          <mat-button-toggle value="favorites"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">favorite_border</mat-icon> Любими</mat-button-toggle>
           </mat-button-toggle-group>
-        </div>
+          </div>
+          }
+        </header>
         <div class="search-row">
           <mat-form-field class="search-field" appearance="outline" subscriptSizing="dynamic">
             <mat-label>Рецепта или съставка</mat-label>
+            <mat-icon matIconPrefix fontSet="material-symbols-outlined" aria-hidden="true">search</mat-icon>
             <input matInput type="search" aria-label="Търсене на рецепта или съставка" [ngModel]="query()" (ngModelChange)="setQuery($event)" />
           </mat-form-field>
           <button mat-stroked-button type="button" (click)="toggleFilters()" [attr.aria-expanded]="filtersExpanded()" aria-controls="catalog-filters"><span class="filter-content">Филтри <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path [attr.d]="filtersExpanded() ? 'm3 10 5-5 5 5' : 'm3 6 5 5 5-5'" /></svg></span></button>
@@ -99,7 +103,7 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
               @for (recipe of results(); track recipe.id) {
                 <mat-card class="recipe-card">
                 <a class="recipe-link" [routerLink]="['/recipes', recipe.id]" [queryParams]="currentParams()">
-                  <div class="recipe-image" aria-hidden="true">{{ categoryEmoji[recipe.category] }}</div>
+                  <div class="recipe-image" [attr.data-category]="recipe.category" aria-hidden="true">{{ categoryEmoji[recipe.category] }}</div>
                   <mat-card-content class="recipe-card-content">
                     <h3>{{ recipe.title }}</h3>
                     @if (recipe.description) { <p>{{ recipe.description }}</p> } @else { <p aria-hidden="true">&nbsp;</p> }
@@ -128,7 +132,7 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
       :host { display: block; min-height: 100dvh; background: var(--mat-sys-background); }
       .page { padding-top: 0; }
       .catalog { width: min(100% - 2rem, 72rem); margin: 0 auto; padding: 1.25rem 0 calc(8rem + env(safe-area-inset-bottom)); }
-      .catalog-actions { display: flex; margin: .25rem 0 1rem; }
+      .catalog-actions { margin-top: .75rem; }
       .search-row { display: flex; align-items: center; gap: .6rem; margin: .8rem 0 .65rem; }
       .search-field { flex: 1 1 auto; min-width: 0; }
       .filter-content { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; }
@@ -146,7 +150,10 @@ const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'
       .recipe-meta .duration-chip { margin-left: auto; }
       .heart { position: absolute; top: .65rem; right: .65rem; color: var(--mat-sys-error); }
       .new-recipe-fab { position: fixed; z-index: 5; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); }
-      .recipe-image { display: grid; min-height: 8rem; place-items: center; background: var(--mat-sys-surface-container-high); font-size: 3rem; }
+      .recipe-image { display: grid; min-height: 8rem; place-items: center; background: radial-gradient(circle, #ffffffad 2.8rem, transparent 2.85rem), var(--tint, #e4edf9); font-size: 3rem; }
+      .recipe-image:is([data-category="soups"], [data-category="pastries"]) { --tint: #ffebcb; }
+      .recipe-image:is([data-category="salads"], [data-category="side-dishes"]) { --tint: #daeede; }
+      .recipe-image:is([data-category="desserts"], [data-category="sauces"]) { --tint: #ffe2dc; }
       .catalog-message { padding: 1.25rem; border-radius: var(--mat-sys-corner-large); background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
       .demo-notice { margin: 0; padding: .65rem 1rem; text-align: center; background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); font-size: .9rem; }
       .catalog-message.error { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 120">
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="145" cy="101" rx="100" ry="7" fill="#42694e" opacity=".1"/>
+    <!-- Basil -->
+    <path fill="#508961" d="M92 88Q31 95 17 42Q77 32 92 88M89 77Q55 47 82 6Q118 36 89 77"/>
+    <path stroke="#bfe4a9" stroke-width="2.5" fill="none" d="M94 90L32 51m24 15-2-12m9 17-17 1m43 2-6-52"/>
+    <!-- Tomato -->
+    <path fill="#ed6047" d="M123 30C69 15 57 100 119 100C184 108 192 18 123 30"/>
+    <path fill="#c44434" d="M92 91Q149 109 168 52C179 97 124 113 92 91"/>
+    <path stroke="#ffb497" stroke-width="6" fill="none" d="M92 58q2-9 10-12"/>
+    <path fill="#285e41" d="M122 32l-23-9 13 12-17 6 22-1 6 13 5-15 20 3-16-9 10-8-16 5 4-17-6-1z"/>
+    <!-- Lemon slice -->
+    <g transform="translate(200 66) rotate(23)">
+      <path d="M-50 0a50 50 0 0 0 100 0Z" fill="#f3b336"/>
+      <path d="M-44 0a44 44 0 0 0 88 0Z" fill="#ffd668" stroke="#fff7d9" stroke-width="4"/>
+      <path d="M-35 25 0 0l-13 41M35 25 0 0l13 41" fill="none" stroke="#fff7d9" stroke-width="4"/>
+    </g>
+    <path fill="#639d63" d="M198 50Q194 12 249 14Q241 52 198 50"/>
+    <path stroke="#326347" stroke-width="3" d="M189 57l44-33"/>
+    <g fill="#e69a35"><circle cx="47" cy="96" r="4"/><circle cx="183" cy="23" r="4"/><circle cx="258" cy="67" r="3"/></g>
+  </g>
+</svg>

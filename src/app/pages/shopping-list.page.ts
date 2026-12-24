@@ -13,10 +13,9 @@ import { MatChipsModule } from '@angular/material/chips';
   template: `
     <main class="page shopping-page">
       <section class="shopping-content" aria-labelledby="shopping-heading">
-        <mat-card appearance="filled" class="shopping-hero">
+        <mat-card appearance="filled" class="shopping-hero kitchen-banner">
           <mat-card-content>
-            <p class="eyebrow">ЗА ПАЗАРУВАНЕ</p>
-            <h1 mat-card-title id="shopping-heading"><strong>Списък</strong></h1>
+            <h1 mat-card-title id="shopping-heading"><strong>Списък за покупки</strong></h1>
             <p>Съставките, избрани от рецептите.</p>
           </mat-card-content>
           <mat-card-actions>
@@ -58,7 +57,7 @@ import { MatChipsModule } from '@angular/material/chips';
       .shopping-toolbar a { display: inline-flex; align-items: center; gap: .35rem; }
       .toolbar-spacer { flex: 1; }
       .shopping-content, .recipe-groups { display: flex; flex-direction: column; gap: 1.5rem; }
-      .shopping-hero h1 { margin: 1rem 0 .5rem; }
+      .shopping-hero h1 { margin: 0 0 .5rem; }
       .shopping-hero p:last-child { margin-bottom: 0; }
       .shopping-content > mat-card:not(.shopping-hero) mat-card-content { display: flex; align-items: center; gap: .75rem; }
       .empty-card mat-card-content { flex-wrap: wrap; }

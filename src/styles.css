@@ -37,3 +37,35 @@ a { color: inherit; text-underline-offset: .2em; }
 @media (max-width: 760px) {
   .recipe-detail { width: calc(100% - 1.25rem); }
 }
+
+.app-toolbar .site-name { display: inline-flex; align-items: center; gap: .5rem; }
+.app-toolbar { border-bottom: 1px solid var(--mat-sys-outline-variant); }
+.catalog .kitchen-banner, mat-card.shopping-hero, mat-card.recipe-hero {
+  background-color: #edf5e9;
+  color: #233e32;
+  border-radius: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.kitchen-banner {
+  --art-width: clamp(7rem, 27vw, 16rem);
+  background-image: url('/harvest.svg');
+  background-repeat: no-repeat;
+  background-size: var(--art-width) auto;
+  background-position: right 1rem center;
+}
+.catalog .kitchen-banner { padding: 1.5rem; min-height: clamp(6rem, 13vw, 8rem); display: grid; align-content: center; margin-bottom: 1.25rem; }
+.kitchen-banner h1, .shopping-hero p { padding-right: calc(var(--art-width) + 1rem); }
+.kitchen-banner h1, .recipe-hero h1 {
+  font: 700 clamp(1.45rem, 3.2vw, 2.25rem)/1.16 Georgia, serif;
+  text-wrap: balance;
+}
+@media (max-width: 760px) {
+  .catalog .kitchen-banner { padding: 1rem; }
+  .kitchen-banner { background-position: right .5rem top .9rem; }
+  .shopping-hero p { padding-right: 0; margin-top: .75rem; }
+  .kitchen-banner h1 { min-height: calc(var(--art-width) * .43); padding-right: var(--art-width); }
+}
+@media (max-width: 380px) {
+  .app-toolbar .site-name img { display: none; }
+  .kitchen-banner { --art-width: 5.5rem; }
+}

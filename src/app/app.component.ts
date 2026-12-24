@@ -15,7 +15,7 @@ import { MatToolbarModule } from '@angular/material/toolbar';
   template: `
     <mat-toolbar class="app-toolbar">
       <button mat-icon-button class="mobile-menu-button" type="button" (click)="drawer.toggle()" aria-label="Отвори менюто" aria-controls="main-drawer" [attr.aria-expanded]="drawer.opened"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">menu</mat-icon></button>
-      <a class="site-name" routerLink="/">Рецепти</a>
+      <a class="site-name" routerLink="/"><img src="/icon.svg" width="30" height="30" alt="" />Рецепти</a>
       <nav class="desktop-navigation" aria-label="Основна навигация">
         <a mat-button routerLink="/" routerLinkActive="header-link-active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">menu_book</mat-icon>Рецепти</a>
         <a mat-button routerLink="/shopping" routerLinkActive="header-link-active" ariaCurrentWhenActive="page"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">shopping_cart</mat-icon>Списък</a>
