@@ -21,6 +21,15 @@ import { AuthService } from './auth.service';
 describe('server-side family access check', () => {
   beforeEach(() => { mocks.read.mockReset(); });
 
+  it('skips the database access check for guests and unverified users', async () => {
+    const auth = new AuthService();
+    await mocks.onChange?.(null);
+    await mocks.onChange?.({ uid: 'pending', emailVerified: false });
+    expect(mocks.read).not.toHaveBeenCalled();
+    expect(auth.isAuthorized()).toBe(false);
+    expect(auth.isLoading()).toBe(false);
+  });
+
   it('authorizes a verified user after the server permits their favorites query', async () => {
     mocks.read.mockResolvedValue({});
     const auth = new AuthService();

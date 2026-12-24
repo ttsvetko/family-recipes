@@ -8,9 +8,7 @@ import {
   signOut,
   type User,
 } from 'firebase/auth';
-import { collection, getDocsFromServer, limit, query } from 'firebase/firestore';
 import { getFirebaseAuth } from '../firebase/firebase.client';
-import { getFirebaseFirestore } from '../firebase/firestore.client';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -96,9 +94,9 @@ export class AuthService {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       if (user?.emailVerified) {
-        const firestore = getFirebaseFirestore();
-        if (!firestore) throw new Error('Връзката с базата не е настроена.');
-        const accessQuery = getDocsFromServer(query(collection(firestore, 'users', user.uid, 'favorites'), limit(1)));
+        const accessQuery = import('./family-access').then(({ verifyFamilyAccess }) =>
+          verifyFamilyAccess(user.uid),
+        );
         await Promise.race([accessQuery, new Promise<never>((_, reject) => {
           timer = setTimeout(() => reject(new Error('Времето за проверка изтече.')), 12000);
         })]);

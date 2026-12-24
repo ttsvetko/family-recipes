@@ -20,7 +20,6 @@
     "typecheck": "tsc --noEmit -p tsconfig.app.json"
   },
   "dependencies": {
-    "@analogjs/platform": "^3.0.1",
     "@angular/cdk": "^22.3.4",
     "@angular/common": "^22.3.2",
     "@angular/compiler": "^22.3.2",
@@ -31,16 +30,13 @@
     "@angular/router": "^22.3.2",
     "firebase": "^12.6.0",
     "rxjs": "^7.8.2",
-    "zod": "^4.1.13",
-    "zone.js": "^0.15.1"
+    "zod": "^4.1.13"
   },
   "devDependencies": {
     "@analogjs/vite-plugin-angular": "^3.2.0",
-    "@analogjs/vitest-angular": "^3.2.0",
     "@angular/build": "^22.3.2",
     "@angular/compiler-cli": "^22.3.2",
     "@firebase/rules-unit-testing": "^5.0.2",
-    "@tailwindcss/vite": "^4.1.17",
     "@types/node": "^26.0.0",
     "@typescript-eslint/parser": "^8.48.1",
     "eslint": "^9.39.1",

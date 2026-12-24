@@ -1,7 +1,4 @@
 import { Injectable } from '@angular/core';
-import { deleteObject, getDownloadURL, ref, uploadBytes } from 'firebase/storage';
-import { getFirebaseStorage } from '../../core/firebase/storage.client';
-
 const allowedTypes = new Set(['image/webp', 'image/jpeg', 'image/png']);
 const maxInputSize = 20 * 1024 * 1024;
 const maxImageSize = 5 * 1024 * 1024;
@@ -47,6 +44,7 @@ export class ImageService {
   }
 
   async upload(recipeId: string, image: Blob, replacingExisting = false): Promise<string> {
+    const { getFirebaseStorage, ref, uploadBytes } = await import('../../core/firebase/storage.client');
     const storage = getFirebaseStorage();
     if (!storage) throw new Error('Firebase Storage не е конфигуриран за тази среда.');
     const suffix = replacingExisting ? `-${crypto.randomUUID()}` : '';
@@ -56,12 +54,14 @@ export class ImageService {
   }
 
   async delete(path: string): Promise<void> {
+    const { getFirebaseStorage, ref, deleteObject } = await import('../../core/firebase/storage.client');
     const storage = getFirebaseStorage();
     if (!storage) throw new Error('Firebase Storage не е конфигуриран за тази среда.');
     await deleteObject(ref(storage, path));
   }
 
   async downloadUrl(path: string): Promise<string> {
+    const { getFirebaseStorage, ref, getDownloadURL } = await import('../../core/firebase/storage.client');
     const storage = getFirebaseStorage();
     if (!storage) throw new Error('Firebase Storage не е конфигуриран за тази среда.');
     return getDownloadURL(ref(storage, path));

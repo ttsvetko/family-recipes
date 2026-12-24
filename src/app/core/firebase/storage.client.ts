@@ -15,3 +15,5 @@ export function getFirebaseStorage() {
   }
   return storage;
 }
+
+export { deleteObject, getDownloadURL, ref, uploadBytes } from 'firebase/storage';
