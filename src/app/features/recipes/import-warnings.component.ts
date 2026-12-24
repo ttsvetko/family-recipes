@@ -16,7 +16,7 @@ import { MatIconModule } from '@angular/material/icon';
     }
   `,
   styles: [`
-    aside { background: #fff3d6; color: #654100; padding: 1rem; border-radius: .75rem; overflow-wrap: anywhere; }
+    aside { background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); padding: 1rem; border-radius: var(--mat-sys-corner-medium); overflow-wrap: anywhere; }
     strong { display: flex; align-items: center; gap: .5rem; }
     mat-icon { flex-shrink: 0; }
     ul { list-style: disc; margin: .6rem 0 0; padding-inline-start: 1.4rem; }

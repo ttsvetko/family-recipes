@@ -122,8 +122,8 @@ import { aiImportSchema, reviewWarnings } from './ai-import';
     h3 { font-size: 1.2rem; font-weight: 700; }
     .counts { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: .25rem 0 1rem; }
     .status { display: flex; align-items: center; gap: .5rem; font-weight: 600; color: var(--mat-sys-on-surface-variant); }
-    .status.warning { color: #885000; }
-    .status.saved { color: #24633b; }
+    .status.warning { color: var(--mat-sys-tertiary); }
+    .status.saved { color: var(--mat-sys-primary); }
     .status.draft { color: var(--mat-sys-primary); }
     .counts, .info { color: var(--mat-sys-on-surface-variant); font-size: .925rem; }
     .info, .problem { display: flex; align-items: flex-start; gap: .5rem; }

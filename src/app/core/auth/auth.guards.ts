@@ -18,10 +18,10 @@ export const allowedUserGuard = (async (_route, state) => {
   const network = inject(NetworkStatusService);
   await auth.waitUntilReady();
   if (!network.isOnline()) return router.createUrlTree(['/'], { queryParams: { offline: 'true' } });
-  if (!auth.isAuthenticated()) {
+  if (!auth.isAuthenticated() || !auth.isAuthorized()) {
     return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
   }
-  return auth.isAuthorized() ? true : router.createUrlTree(['/']);
+  return true;
 }) satisfies CanActivateFn;
 
 export const importGuard: CanActivateFn = async (route, state) => {
