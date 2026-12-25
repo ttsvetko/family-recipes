@@ -28,6 +28,8 @@ jobs:
         with:
           path: ~/.cache/firebase/emulators
           key: firebase-emulators-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Configure Java for the Firebase Storage emulator
+        run: echo "$GITHUB_WORKSPACE/.github/firebase-bin" >> "$GITHUB_PATH"
       - run: npm run test:rules
       - run: npm run build
       - run: node tools/check-build.mjs

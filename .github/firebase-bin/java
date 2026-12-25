@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Firebase forwards all Storage JVM stderr as rules errors, including JVM env notices.
+# Protobuf in Storage 1.1.3 requires Unsafe. Allow it without the Java 25 warning.
+for arg in "$@"; do
+  if [[ "$arg" == */cloud-storage-rules-runtime-v1.1.3.jar ]]; then
+    set -- --sun-misc-unsafe-memory-access=allow "$@"
+    break
+  fi
+done
+exec "${JAVA_HOME:?}/bin/java" "$@"
