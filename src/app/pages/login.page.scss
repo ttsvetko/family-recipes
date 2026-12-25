@@ -1,11 +1,73 @@
-.login-page { width: min(calc(100% - 2rem), 42rem); margin: 0 auto; padding-top: 1.25rem; }
-.back-link { margin-left: -.5rem; }
-.login-card { margin-top: 2rem; }
-.login-card mat-card-content { padding: clamp(1.25rem, 6vw, 3rem); }
-.login-card h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: .4rem 0 1rem; }
-.notice { margin-top: 1.5rem; padding: 1rem; border-radius: var(--mat-sys-corner-large); background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
-.error { margin-top: 1rem; color: var(--mat-sys-error); }
-main.page {width:min(36rem,100% - 2rem);margin:2rem auto} mat-card {border-radius:var(--radius-card);background:var(--card)} img {border-radius:26%;margin-block:1rem}
-h2 {margin-top: 2rem;}
-form {display:grid; gap:.75rem; justify-items:start;}
-input {width:100%; box-sizing:border-box; font:inherit; padding:.75rem; border:1px solid var(--mat-sys-outline); border-radius:.75rem;}
+@use 'illustrated-page';
+
+.login-card {
+  text-align: center;
+  --underline-width: 4.5rem;
+}
+
+.beta {
+  display: inline-block;
+  padding: .2rem .75rem;
+  background: color-mix(in srgb, var(--brand) 14%, var(--card));
+  border-radius: 1rem;
+  color: var(--action);
+  font-size: .8rem;
+  font-weight: 800;
+}
+
+h1 { margin: .5rem 0; }
+h2 { margin: 0; font-weight: 800; letter-spacing: -.03em; }
+p { margin: 0 0 1rem; text-wrap: pretty; }
+.error { color: var(--mat-sys-error); }
+.notice, .error, [role="status"]:not(:empty) { margin: 1rem 0 0; }
+[role="status"]:empty { margin: 0; }
+
+.sign-in, .request {
+  padding: clamp(1rem, 4vw, 1.5rem);
+  background: color-mix(in srgb, var(--tint) 10%, var(--card));
+}
+
+.sign-in {
+  --tint: var(--brand);
+  border-radius: 1.5rem 1rem 1.75rem 1rem;
+}
+
+.request {
+  --tint: #ff5776;
+  border-radius: 1rem 1.75rem 1rem 1.5rem;
+}
+
+.sign-in p:first-child::before, h2::before {
+  content: '';
+  display: block;
+  height: 3rem;
+  margin-bottom: .35rem;
+  background: var(--bowl) center / contain no-repeat;
+}
+
+h2::before { background-image: var(--cherries); }
+
+.divider {
+  height: 1.75rem;
+  margin: 1rem 0;
+  background:
+    var(--squiggle) calc(50% - 3.25rem) center / 3rem auto no-repeat,
+    var(--sprig) center / contain no-repeat,
+    var(--squiggle) calc(50% + 3.25rem) center / 3rem auto no-repeat;
+}
+
+form { display: grid; gap: .75rem; }
+label { text-align: left; font-weight: 700; font-size: .9rem; }
+input {
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  color: var(--ink);
+  background: var(--card);
+  padding: .75rem;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: .9rem;
+}
+
+input:focus-visible { outline: 2px solid var(--action); }
+button { min-height: 44px; justify-self: center; }

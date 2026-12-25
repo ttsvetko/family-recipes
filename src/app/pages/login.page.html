@@ -1,38 +1,46 @@
 <main class="page login-page">
   <a mat-button class="back-link" routerLink="/">← Начало</a>
   <mat-card class="login-card">
-    <mat-card-content><img src="icons/app-192.png" width="64" height="64" alt="">
-    <p class="eyebrow">ЗАТВОРЕНА БЕТА</p>
-    <h1>Вход</h1>
-    <p>Рецептите са публични. За да добавяте, редактирате и запазвате любими рецепти, влезте с одобрен Google профил.</p>
-    @if (auth.isConfigured) {
-      <button mat-flat-button color="primary" type="button" [disabled]="auth.isLoading() || sending()" (click)="signIn()">
-        {{ auth.isLoading() ? 'Зареждане…' : 'Продължи с Google' }}
-      </button>
-    } @else {
-      <p class="notice">Входът ще бъде активен след добавяне на Firebase конфигурацията.</p>
-    }
-    @if (auth.authError(); as message) {
-      <p class="error" role="alert">{{ message }}</p>
-      @if (auth.isAuthenticated() && !auth.isLoading()) {
-        <button mat-stroked-button type="button" (click)="auth.retryAccessCheck()">Провери достъпа отново</button>
+    <mat-card-content>
+      <div class="page-art" aria-hidden="true">
+        <img src="icons/app-192.png" width="64" height="64" alt="">
+      </div>
+      <span class="beta">Затворена бета</span>
+      <h1>Вход</h1>
+      <div class="sign-in">
+        <p>Рецептите са публични. С одобрен Google профил можете да добавяте свои рецепти и да запазвате любими.</p>
+        @if (auth.isConfigured) {
+          <button mat-flat-button color="primary" type="button" [disabled]="auth.isLoading() || sending()" (click)="signIn()">
+            {{ auth.isLoading() ? 'Зареждане…' : 'Продължи с Google' }}
+          </button>
+        } @else {
+          <p class="notice">Входът ще бъде активен след добавяне на Firebase конфигурацията.</p>
+        }
+        @if (auth.authError(); as message) {
+          <p class="error" role="alert">{{ message }}</p>
+          @if (auth.isAuthenticated() && !auth.isLoading()) {
+            <button mat-stroked-button type="button" (click)="auth.retryAccessCheck()">Провери достъпа отново</button>
+          }
+        }
+        @if (auth.isAuthenticated() && !auth.isLoading() && !auth.isAuthorized() && !auth.authError()) {
+          <p class="error" role="alert">Този Google профил все още няма одобрен достъп.</p>
+        }
+      </div>
+      @if (auth.isConfigured && !auth.isAuthorized()) {
+        <div class="divider" aria-hidden="true"></div>
+        <section class="request">
+          <h2>Заявка за достъп</h2>
+          <p>Въведете имейла си и го потвърдете с Google. Ще запазим адреса ви за ръчно одобрение от собственика.</p>
+          <form (submit)="$event.preventDefault(); requestAccess(email.value)">
+            <label for="beta-email">Имейл на Google профила</label>
+            <input id="beta-email" #email type="email" autocomplete="email" required maxlength="254" />
+            <button mat-stroked-button type="submit" [disabled]="sending() || auth.isLoading()">
+              {{ sending() ? 'Изпращане…' : 'Заяви достъп' }}
+            </button>
+          </form>
+          <p role="status">{{feedback()}}</p>
+        </section>
       }
-    }
-    @if (auth.isAuthenticated() && !auth.isLoading() && !auth.isAuthorized() && !auth.authError()) {
-      <p class="error" role="alert">Този Google профил все още няма одобрен достъп.</p>
-    }
-    @if (auth.isConfigured && !auth.isAuthorized()) {
-      <h2>Заявка за достъп</h2>
-      <p>Въведете имейла си и го потвърдете с Google. Ще запазим адреса ви за ръчно одобрение от собственика.</p>
-      <form (submit)="$event.preventDefault(); requestAccess(email.value)">
-        <label for="beta-email">Имейл на Google профила</label>
-        <input id="beta-email" #email type="email" autocomplete="email" required maxlength="254" />
-        <button mat-stroked-button type="submit" [disabled]="sending() || auth.isLoading()">
-          {{ sending() ? 'Изпращане…' : 'Заяви достъп' }}
-        </button>
-      </form>
-      <p role="status">{{feedback()}}</p>
-    }
     </mat-card-content>
   </mat-card>
 </main>
