@@ -1,0 +1,26 @@
+<main class="page login-page">
+  <a mat-button class="back-link" routerLink="/">← Начало</a>
+  <mat-card class="login-card">
+    <mat-card-content>
+    <p class="eyebrow">СЕМЕЕН ДОСТЪП</p>
+    <h1>Вход</h1>
+    <p>Влезте с Google, за да управлявате семейните рецепти.</p>
+    @if (auth.isConfigured) {
+      <button mat-flat-button color="primary" type="button" [disabled]="auth.isLoading()" (click)="signIn()">
+        {{ auth.isLoading() ? 'Зареждане…' : 'Продължи с Google' }}
+      </button>
+    } @else {
+      <p class="notice">Входът ще бъде активен след добавяне на Firebase конфигурацията.</p>
+    }
+    @if (auth.authError(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+      @if (auth.isAuthenticated() && !auth.isLoading()) {
+        <button mat-stroked-button type="button" (click)="auth.retryAccessCheck()">Провери достъпа отново</button>
+      }
+    }
+    @if (auth.isAuthenticated() && !auth.isLoading() && !auth.isAuthorized() && !auth.authError()) {
+      <p class="error" role="alert">Този Google профил няма достъп до семейния каталог.</p>
+    }
+    </mat-card-content>
+  </mat-card>
+</main>

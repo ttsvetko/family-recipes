@@ -1,24 +1,14 @@
 import { Component, effect, inject, input, signal } from '@angular/core';
-import { ImageService } from './image.service';
+import { ImageService } from '../../data-access/images/image.service';
 import { MatIconModule } from '@angular/material/icon';
-import { RecipeCategory, categoryIcons } from './categories';
+import { RecipeCategory, categoryIcons } from '../../domain/recipes/categories';
 
 @Component({
   selector: 'app-recipe-cover',
   standalone: true,
   imports: [MatIconModule],
-  template: `
-    @if (url(); as src) {
-      <img [src]="src" [alt]="alt()" loading="lazy" (error)="url.set(null)" />
-    } @else {
-      <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">{{ icons[category()] }}</mat-icon>
-    }
-  `,
-  styles: `
-    :host { display:grid; place-items:center; aspect-ratio:1.88; background:var(--mat-sys-surface-container); color:var(--mat-sys-primary); }
-    mat-icon { width:1em; height:1em; font-size:2.5rem; }
-    img { display:block; width:100%; height:100%; object-fit:cover; }
-  `
+  templateUrl: './recipe-cover.component.html',
+  styleUrl: './recipe-cover.component.scss'
 })
 export class RecipeCoverComponent {
   readonly icons = categoryIcons;

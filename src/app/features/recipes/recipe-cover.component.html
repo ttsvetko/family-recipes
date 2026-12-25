@@ -1,0 +1,5 @@
+@if (url(); as src) {
+  <img [src]="src" [alt]="alt()" loading="lazy" (error)="url.set(null)" />
+} @else {
+  <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">{{ icons[category()] }}</mat-icon>
+}

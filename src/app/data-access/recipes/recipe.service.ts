@@ -17,7 +17,7 @@ import {
   type DocumentData,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
-import { Recipe, normalizeSearchText, recipeSchema } from './recipe.model';
+import { Recipe, normalizeSearchText, recipeSchema } from '../../domain/recipes/recipe.model';
 import { getFirebaseFirestore } from '../../core/firebase/firestore.client';
 import { environment } from '../../../environments/environment';
 

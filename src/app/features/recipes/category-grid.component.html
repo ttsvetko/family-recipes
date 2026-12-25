@@ -1,0 +1,12 @@
+<div class="categories">
+  @for (option of options; track option.value) {
+    <mat-card>
+      <a routerLink="/" [queryParams]="{ category: option.value }">
+        <div class="thumbnail">
+          <div class="category-photo" [style.background-position]="position(option.value)"></div>
+        </div>
+        <strong>{{ option.label }}</strong>
+      </a>
+    </mat-card>
+  }
+</div>

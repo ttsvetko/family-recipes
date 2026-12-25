@@ -1,0 +1,8 @@
+@if (messages().length) {
+  <aside>
+    <strong><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">warning</mat-icon>{{ title() }}</strong>
+    <ul>
+      @for (message of messages(); track $index) { <li>{{ message }}</li> }
+    </ul>
+  </aside>
+}

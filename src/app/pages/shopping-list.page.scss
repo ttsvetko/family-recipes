@@ -1,0 +1,13 @@
+.shopping-page { width:min(100% - 2rem,44rem); margin:1.5rem auto; }
+form,li { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; align-items:center; }
+.product,form button,mat-divider { grid-column:1/-1; }
+ul { padding:0; }
+li { grid-template-columns:minmax(0,1fr) fit-content(36%) auto; gap:.25rem; }
+mat-form-field,mat-checkbox { min-width:0; }
+.actions { display:flex; flex-wrap:wrap; justify-content:space-between; }
+.done { text-decoration:line-through; color:var(--mat-sys-on-surface-variant); }
+.empty-card { margin-top:1rem; }
+@media(min-width:1000px) {
+  form { grid-template-columns:2fr 1fr 1fr auto; }
+  .product,form button { grid-column:auto; }
+}

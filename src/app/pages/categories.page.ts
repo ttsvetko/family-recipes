@@ -4,7 +4,7 @@ import { CategoryGridComponent } from '../features/recipes/category-grid.compone
 @Component({
   standalone: true,
   imports: [CategoryGridComponent],
-  template: `<main><h1>Категории</h1><app-category-grid /></main>`,
-  styles: 'main { width:min(100% - 2rem,72rem); margin:1.25rem auto; }',
+  templateUrl: './categories.page.html',
+  styleUrl: './categories.page.scss',
 })
 export class CategoriesPage {}

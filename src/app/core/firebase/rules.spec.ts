@@ -1,4 +1,4 @@
-import { createRecipeDocument } from '../../features/recipes/recipe-document';
+import { createRecipeDocument } from '../../data-access/recipes/recipe-document';
 import { aiImportSchema } from '../../features/recipes/ai-import';
 import { prepareImport } from '../../features/recipes/import-session';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';

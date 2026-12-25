@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { environment } from '../../../environments/environment.demo';
 import { mockRecipes } from './mock-recipes.data';
-import { recipeSchema } from './recipe.model';
+import { recipeSchema } from '../../domain/recipes/recipe.model';
 
 describe('isolated catalogue fixtures', () => {
   it('uses a demo project with no configured Firebase credentials', () => {

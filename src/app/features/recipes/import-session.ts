@@ -1,17 +1,9 @@
 import { computed, signal } from '@angular/core';
 import { z } from 'zod';
-import type { RecipeDraft } from './recipe.service';
+import type { RecipeDraft } from '../../data-access/recipes/recipe.service';
 import { aiImportSchema, ImportRecipe } from './ai-import';
 
-export const localDraftSchema = z.object({
-  difficulty: z.enum(['Лесна', 'Средна', 'Трудна']).nullable().optional(),
-  importedBy: z.string().nullable().optional(),
-  title: z.string(), description: z.string(), category: z.enum(['soups', 'main', 'salads', 'desserts', 'pastries', 'side-dishes', 'sauces', 'other']),
-  tags: z.string(), prepMinutes: z.number().nullable(), cookMinutes: z.number().nullable(), baseServings: z.number().nullable(),
-  notes: z.string(),
-  ingredients: z.array(z.object({ id: z.string(), name: z.string(), amount: z.number().nullable(), unit: z.string(), preparation: z.string(), quantityText: z.string(), scalable: z.boolean() })),
-  instructions: z.array(z.object({ id: z.string(), instruction: z.string() })),
-});
+import { localDraftSchema, type LocalDraft } from '../../domain/recipes/local-draft';
 
 const progressSchema = z.object({
   batch: aiImportSchema,
@@ -23,7 +15,7 @@ const progressSchema = z.object({
 }).refine(data => data.batch.recipes.length === data.rows.length);
 
 type Progress = z.infer<typeof progressSchema>;
-export type ImportDraft = z.infer<typeof localDraftSchema>;
+export type ImportDraft = LocalDraft;
 
 export class ImportSession {
   private readonly key: string;

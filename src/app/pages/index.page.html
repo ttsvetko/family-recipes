@@ -1,0 +1,101 @@
+<main class="page">
+  @if (demoMode) { <p class="demo-notice" role="status">Демо режим · примерни рецепти; промените не се записват във Firebase.</p> }
+  <section class="catalog" aria-label="Каталог с рецепти">
+    <h1>{{ scope === 'favorites' ? 'Любими рецепти' : scope === 'mine' ? 'Моите рецепти' : 'Какво ще готвим днес?' }}</h1>
+    <div class="search-row">
+      <mat-form-field class="search-field" appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Търсене</mat-label>
+        <mat-icon matIconPrefix fontSet="material-symbols-outlined" aria-hidden="true">search</mat-icon>
+        <input matInput type="search" aria-label="Търсене на рецепта или съставка" placeholder="Рецепта или съставка" [ngModel]="query()" (ngModelChange)="setQuery($event)" />
+      </mat-form-field>
+      <button mat-stroked-button type="button" (click)="toggleFilters()" [attr.aria-expanded]="filtersExpanded()" aria-controls="catalog-filters"><mat-icon fontSet="material-symbols-outlined">tune</mat-icon>Филтри</button>
+    </div>
+    @defer (when filtersExpanded()) {
+      @if (filtersExpanded()) {
+        <div id="catalog-filters" class="filters" aria-label="Допълнителни филтри" role="group">
+          <mat-form-field appearance="outline"><mat-label>Категория</mat-label><mat-select [ngModel]="category()" (ngModelChange)="setCategory($event)"><mat-option value="">Всички</mat-option>@for (option of categories; track option.value) { <mat-option [value]="option.value">{{ option.label }}</mat-option> }</mat-select></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Таг</mat-label><input matInput type="search" [ngModel]="tag()" (ngModelChange)="setTag($event)" placeholder="например постно" /></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>До (минути)</mat-label><input matInput type="number" min="1" [ngModel]="maxMinutes()" (ngModelChange)="setMaxMinutes($event)" /></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Подреждане</mat-label><mat-select [ngModel]="sort()" (ngModelChange)="setSort($event)"><mat-option value="newest">Най-нови</mat-option><mat-option value="oldest">Най-стари</mat-option><mat-option value="title-asc">Име А–Я</mat-option><mat-option value="title-desc">Име Я–А</mat-option></mat-select></mat-form-field>
+          <button mat-button type="button" (click)="clearFilters()">Изчисти</button>
+        </div>
+      }
+    } @error { <p role="alert">Филтърът не се зареди. Презаредете страницата.</p> }
+    @defer (when category()) {
+      @if (category(); as activeCategory) {
+        <mat-chip-set aria-label="Активни филтри">
+          <mat-chip>
+            <mat-icon matChipLeadingIcon fontSet="material-symbols-outlined" aria-hidden="true">filter_alt</mat-icon>
+            Категория: {{ categoryLabels[activeCategory] }}
+            <button matChipRemove type="button" aria-label="Премахни филтъра за категория" (click)="clearCategoryFilter()">
+              <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">close</mat-icon>
+            </button>
+          </mat-chip>
+        </mat-chip-set>
+      }
+    } @error { <p role="alert">Филтърът не се зареди. Презаредете страницата.</p> }
+    @if (scope === 'all' && !query() && !category() && !tag() && !maxMinutes() && !filtersExpanded()) {
+      <div class="section-title"><h2>Категории</h2><a mat-button routerLink="/categories">Виж всички</a></div>
+      <app-category-grid />
+    }
+    @if (loading()) { <p class="catalog-message" role="status">Зареждане на рецепти…</p> }
+    @if (error(); as message) { <div class="catalog-message error" role="alert"><p>{{ message }}</p><button mat-button type="button" (click)="loadRecipes()">Опитай отново</button></div> }
+    @if (!loading() && !error()) {
+      @if (!configured()) {
+        <p class="catalog-message">Каталогът ще се покаже след настройка на Firebase.</p>
+      } @else if (results().length === 0) {
+        <mat-card class="empty-catalog" appearance="outlined">
+          <mat-card-content>
+            <img class="empty-illustration" src="empty-recipes.png" width="192" height="192" alt="" />
+            @if (recipes().length === 0 && !isPartial()) {
+              <h2>Все още няма рецепти</h2>
+              <p>Тук ще се появят любимите семейни рецепти.</p>
+              @if (auth.isAuthorized()) { <a mat-flat-button routerLink="/new">Добави първата рецепта</a> }
+            } @else {
+              <h2>Няма намерени рецепти</h2>
+              <p>Опитайте с друго търсене или изчистете филтрите.</p>
+              <button mat-stroked-button type="button" (click)="clearFilters()">Изчисти филтрите</button>
+            }
+          </mat-card-content>
+        </mat-card>
+      } @else {
+        <h2>{{ sort() === 'newest' && !query() && !category() && !tag() && !maxMinutes() ? 'Последно добавени' : 'Резултати' }} ({{results().length}})</h2>
+        @if (isPartial()) { <p class="catalog-message">Показани са първите 500 рецепти. Стеснете търсенето с филтрите.</p> }
+        <div class="recipe-grid">
+          @for (recipe of results(); track recipe.id) {
+            <mat-card class="recipe-card">
+              <a class="recipe-link" [routerLink]="['/recipes', recipe.id]" [queryParams]="currentParams()">
+                <div class="thumbnail" #thumbnail>
+                  @defer (on viewport(thumbnail)) {
+                    <app-recipe-cover [category]="recipe.category" [path]="recipe.imagePath" [alt]="recipe.imageAlt || ''"/>
+                  }
+                </div>
+                <mat-card-content class="recipe-card-content">
+                  <h3>{{ recipe.title }}</h3>
+                  @if (recipe.description) { <p>{{ recipe.description }}</p> }
+                  <mat-chip-set aria-label="Категория и трудност">
+                    <mat-chip>{{ categoryLabels[recipe.category] }}</mat-chip>
+                    @if (recipe.difficulty) { <mat-chip>{{ recipe.difficulty }}</mat-chip> }
+                  </mat-chip-set>
+                  @if (recipe.prepMinutes || recipe.cookMinutes || recipe.baseServings) {
+                    <div class="meta">
+                      @if (recipe.prepMinutes || recipe.cookMinutes) { <span>{{ (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0) }} мин.</span> }
+                      @if (recipe.baseServings) { <span>{{ recipe.baseServings }} порции</span> }
+                    </div>
+                  }
+                </mat-card-content>
+              </a>
+              @if (auth.isAuthenticated() && auth.isAuthorized()) {
+                <button mat-icon-button class="heart" type="button" [disabled]="favoriteBusy().has(recipe.id)"
+                  (click)="toggleFavorite(recipe.id, $event)" [attr.aria-pressed]="isFavorite(recipe.id)"
+                  [attr.aria-label]="isFavorite(recipe.id) ? 'Премахни от любими' : 'Добави в любими'">
+                  <mat-icon fontSet="material-symbols-outlined">favorite</mat-icon>
+                </button>
+              }
+            </mat-card>
+          }
+        </div>
+      }
+    }
+  </section>
+</main>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Recipe } from './recipe.model';
+import { Recipe } from '../../domain/recipes/recipe.model';
 import { SearchService } from './search.service';
 
 const recipes: Recipe[] = [

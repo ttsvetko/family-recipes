@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { recipeSchema, recipeStepSchema } from './recipe.model';
+import { recipeSchema, recipeStepSchema } from '../../domain/recipes/recipe.model';
 
 const ingredient = z.strictObject({
   name: z.string().trim().min(1).max(120),

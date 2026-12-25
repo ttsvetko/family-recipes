@@ -1,19 +1,21 @@
-import { MatDialog, MatDialogModule, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { ConfirmationDialogComponent } from '../design-system/components/confirmation-dialog/confirmation-dialog.component';
+import { localDraftSchema, type LocalDraft as ImportDraft } from '../domain/recipes/local-draft';
+import { MatDialog } from '@angular/material/dialog';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { Component, computed, DestroyRef, HostListener, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { debounceTime, firstValueFrom } from 'rxjs';
-import { ImportSession, localDraftSchema, ImportDraft } from '../features/recipes/import-session';
+import { ImportSession } from '../features/recipes/import-session';
 import { AiImportComponent } from '../features/recipes/ai-import.component';
 import { ImportWarningsComponent } from '../features/recipes/import-warnings.component';
 import { reviewWarnings } from '../features/recipes/ai-import';
 import { ImportPermissionService } from '../core/auth/import-permission.service';
 import { AuthService } from '../core/auth/auth.service';
-import { categoryOptions, RecipeCategory } from '../features/recipes/categories';
-import { RecipeDraft, RecipeService } from '../features/recipes/recipe.service';
-import { ImageService, ProcessedImage } from '../features/recipes/image.service';
+import { categoryOptions, RecipeCategory } from '../domain/recipes/categories';
+import { RecipeDraft, RecipeService } from '../data-access/recipes/recipe.service';
+import { ImageService, ProcessedImage } from '../data-access/images/image.service';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -31,243 +33,9 @@ interface PasteIngredient {
 
 @Component({
   standalone: true,
-  imports: [MatDialogModule, MatButtonModule],
-  template: `
-    <h2 mat-dialog-title>{{ data.title }}</h2>
-    <mat-dialog-content>{{ data.message }}</mat-dialog-content>
-    <mat-dialog-actions>
-      <button mat-button [mat-dialog-close]="false">Отказ</button>
-      <button mat-flat-button [mat-dialog-close]="true">{{ data.action }}</button>
-    </mat-dialog-actions>
-  `,
-})
-class EditorConfirmation {
-  readonly data = inject<{ title:string; message:string; action:string }>(MAT_DIALOG_DATA);
-}
-
-@Component({
-  standalone: true,
   imports: [MatAutocompleteModule, ImportWarningsComponent, AiImportComponent, ReactiveFormsModule, RouterLink, MatButtonModule, MatCardModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
-  template: `
-    <main class="page editor-page">
-      <div class="editor-navigation">
-        <a mat-stroked-button routerLink="/">
-        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">arrow_back</mat-icon>
-        Към каталога
-        </a>
-        @if (!importMode && !isEditing() && importPermission.allowed()) {
-          <a mat-button routerLink="/import"><mat-icon fontSet="material-symbols-outlined">auto_awesome</mat-icon>Импорт от AI</a>
-        }
-      </div>
-      <header class="kitchen-banner"><h1>{{ importMode ? (reviewing() ? 'Преглед на рецептата' : 'Импорт от AI') : isEditing() ? 'Редакция на рецепта' : 'Нова рецепта' }}</h1></header>
-      @if (loading()) { <p role="status">Зареждане…</p> }
-      @else if (importMode && !canImport()) {
-        <p role="alert">Нямате достъп до импорта с този профил.</p>
-      } @else {
-        @if (availableDraft(); as draft) {
-          <mat-card class="draft-notice" appearance="outlined">
-            <mat-card-content>
-              Имате чернова за „{{ draft.title.trim() || 'Нова рецепта' }}“ на това устройство.
-            </mat-card-content>
-            <mat-card-actions>
-              <button mat-button type="button" (click)="restoreDraft(draft)">Възстанови</button>
-              <button mat-button type="button" (click)="discardDraft()">Изтрий черновата</button>
-            </mat-card-actions>
-          </mat-card>
-        }
-        @if (importMode) {
-          @if (session; as progress) {
-            @if (progress.storageError()) { <p role="alert">{{ progress.storageError() }}</p> }
-            <app-ai-import [session]="progress" [hidden]="reviewing()" (selected)="applyImport($event)" (importAll)="importAll()" />
-          }
-        }
-        @if (!importMode || reviewing()) {
-        @if (activeIndex !== null) {
-          <button mat-button type="button" [disabled]="saving()" (click)="backToImport()">Назад към импорта</button>
-          @if (sourceWarnings().length) {
-            <app-import-warnings title="Предупреждения от импорта" [messages]="sourceWarnings()" />
-          }
-        }
-        <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-          <mat-card appearance="outlined">
-            <mat-card-content>
-              @if (imagePreview(); as preview) {
-                <img class="image-preview" [src]="preview" [alt]="form.controls.title.value || 'Преглед на снимката'" />
-              }
-              @if (processedImage(); as image) {
-                <p class="image-size">{{ image.width }}×{{ image.height }} px · {{ formatBytes(image.originalSize) }} → {{ formatBytes(image.optimizedSize) }} WebP</p>
-              }
-              @if (imageMessage()) { <p class="message" role="alert">{{ imageMessage() }}</p> }
-              <input hidden #photo type="file" accept="image/webp,image/jpeg,image/png" (change)="selectImage($event)" />
-              <button type="button" class="photo-action" [disabled]="processing() || saving()" mat-stroked-button (click)="photo.click()">
-                <mat-icon fontSet="material-symbols-outlined">add_photo_alternate</mat-icon>
-                {{imagePreview() ? 'Смени снимката' : 'Добави снимка'}}
-              </button>
-              <p class="image-size">JPEG, PNG или WebP до 20 MB</p>
-              <mat-form-field appearance="outline"><mat-label>Име на рецептата</mat-label><input matInput formControlName="title" maxlength="160" required /><mat-error>Въведете име на рецептата.</mat-error></mat-form-field>
-              <mat-form-field appearance="outline"><mat-label>Кратко описание</mat-label><textarea matInput formControlName="description" rows="3" maxlength="2000"></textarea></mat-form-field>
-              <div class="two-columns">
-                <mat-form-field appearance="outline"><mat-label>Категория</mat-label><mat-select formControlName="category">@for (option of categories; track option.value) { <mat-option [value]="option.value">{{ option.label }}</mat-option> }</mat-select></mat-form-field>
-                <mat-form-field appearance="outline"><mat-label>Тагове, разделени със запетая</mat-label><input matInput formControlName="tags" placeholder="постно, бързо" /></mat-form-field>
-              </div>
-              <div class="two-columns">
-                <mat-form-field appearance="outline"><mat-label>Подготовка (минути)</mat-label><input matInput type="number" min="1" max="1440" formControlName="prepMinutes" /><mat-error>Въведете от 1 до 1440 минути.</mat-error></mat-form-field>
-                <mat-form-field appearance="outline"><mat-label>Готвене (минути)</mat-label><input matInput type="number" min="1" max="1440" formControlName="cookMinutes" /><mat-error>Въведете от 1 до 1440 минути.</mat-error></mat-form-field>
-              </div>
-              <div class="two-columns">
-              <mat-form-field appearance="outline">
-                <mat-label>Трудност</mat-label>
-                <mat-select formControlName="difficulty">
-                  <mat-option>Без оценка</mat-option>
-                  @for (level of levels; track level) { <mat-option [value]="level">{{level}}</mat-option> }
-                </mat-select>
-              </mat-form-field>
-              <mat-form-field appearance="outline"><mat-label>Базови порции</mat-label><input matInput type="number" min="1" max="100" formControlName="baseServings" /><mat-error>Въведете от 1 до 100 порции.</mat-error></mat-form-field></div>
-            </mat-card-content>
-          </mat-card>
-          <mat-card appearance="outlined">
-            <mat-card-content>
-              <h2><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">grocery</mat-icon>Съставки</h2>
-              <details>
-                <summary>Постави списък със съставки</summary>
-                  <mat-form-field appearance="outline"><mat-label>Съставки (по една на ред)</mat-label><textarea matInput rows="4" [value]="pasteText()" (input)="setPasteText($event)" placeholder="200 г боб&#10;1 л вода&#10;сол на вкус"></textarea></mat-form-field>
-                <button mat-stroked-button class="parse-button" type="button" [disabled]="!pasteText().trim()" (click)="previewIngredients()">Раздели и прегледай</button>
-                @if (pastePreview().length > 0) {
-                  <div class="paste-preview">
-                    <p>Проверете резултата преди добавяне:</p>
-                    <ul>@for (item of pastePreview(); track $index) { <li>{{ item.amount ?? item.quantityText }} {{ item.unit }} {{ item.name }}</li> }</ul>
-                    <button mat-flat-button color="primary" type="button" (click)="confirmPaste()">Добави {{ pastePreview().length }} съставки</button>
-                  </div>
-                }
-              </details>
-              <div formArrayName="ingredients" class="form-list">
-                @for (ingredient of ingredients.controls; track ingredient; let index = $index) {
-                  <div class="ingredient-fields" [formGroupName]="index">
-                    <mat-form-field appearance="outline"><mat-label>Име</mat-label><input matInput formControlName="name" maxlength="120" [required]="ingredient.value.amount != null || !!ingredient.value.quantityText || !!ingredient.value.unit || !!ingredient.value.preparation" /><mat-error>Въведете име до 120 знака.</mat-error></mat-form-field>
-                    <mat-form-field appearance="outline"><mat-label>Количество</mat-label><input matInput type="number" min="0" step="any" formControlName="amount" /><mat-error>Въведете неотрицателно число.</mat-error></mat-form-field>
-                    <mat-form-field appearance="outline"><mat-label>Мярка</mat-label><input matInput formControlName="unit" maxlength="40" [matAutocomplete]="units" placeholder="г, мл, бр." />
-                      <mat-autocomplete #units="matAutocomplete">
-                        @for (unit of measures; track unit) { <mat-option [value]="unit">{{unit}}</mat-option> }
-                      </mat-autocomplete></mat-form-field>
-                    <mat-form-field appearance="outline"><mat-label>Текстово количество</mat-label><input matInput formControlName="quantityText" maxlength="80" [required]="!!ingredient.value.name?.trim() && ingredient.value.amount == null" placeholder="на вкус" /><mat-error>Добавете количество или „на вкус“.</mat-error></mat-form-field>
-                    <mat-form-field appearance="outline"><mat-label>Подготовка</mat-label><input matInput formControlName="preparation" maxlength="200" placeholder="нарязан" /></mat-form-field>
-                    <mat-checkbox class="check-label" formControlName="scalable">Мащабира се</mat-checkbox>
-                    <div class="row-actions">
-                      <button mat-icon-button type="button" aria-label="Премести нагоре" [disabled]="index === 0" (click)="move(ingredients,index,-1)"><mat-icon fontSet="material-symbols-outlined">arrow_upward</mat-icon></button>
-                      <button mat-icon-button type="button" aria-label="Премести надолу" [disabled]="index === ingredients.length - 1" (click)="move(ingredients,index,1)"><mat-icon fontSet="material-symbols-outlined">arrow_downward</mat-icon></button>
-                    <button mat-button color="warn" type="button" (click)="removeIngredient(index)" aria-label="Премахни съставката">Премахни</button>
-                    </div>
-                  </div>
-                }
-              </div>
-              <button mat-stroked-button type="button" (click)="addIngredient()">
-                <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">add</mat-icon>
-                Добави съставка
-              </button>
-            </mat-card-content>
-          </mat-card>
-          <mat-card appearance="outlined">
-            <mat-card-content>
-              <h2><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">skillet</mat-icon>Стъпки</h2>
-              <div formArrayName="instructions" class="form-list">
-                @for (step of instructions.controls; track step; let index = $index) {
-                  <div class="step-fields" [formGroupName]="index">
-                    <mat-form-field appearance="outline"><mat-label>Стъпка {{ index + 1 }}</mat-label><textarea matInput formControlName="instruction" maxlength="4000" rows="3"></textarea><mat-error>Въведете стъпка до 4000 знака.</mat-error></mat-form-field>
-                    <div class="row-actions">
-                      <button mat-icon-button type="button" aria-label="Премести нагоре" [disabled]="index === 0" (click)="move(instructions,index,-1)"><mat-icon fontSet="material-symbols-outlined">arrow_upward</mat-icon></button>
-                      <button mat-icon-button type="button" aria-label="Премести надолу" [disabled]="index === instructions.length - 1" (click)="move(instructions,index,1)"><mat-icon fontSet="material-symbols-outlined">arrow_downward</mat-icon></button>
-                    <button mat-icon-button type="button" (click)="removeStep(index)" [attr.aria-label]="'Премахни стъпка ' + (index + 1)">
-                      <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">delete_outline</mat-icon>
-                    </button>
-                    </div>
-                  </div>
-                }
-              </div>
-              <button mat-stroked-button type="button" (click)="addStep()">
-                <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">add</mat-icon>
-                Добави стъпка
-              </button>
-            </mat-card-content>
-          </mat-card>
-          <mat-card appearance="outlined">
-            <mat-card-content>
-              <h2><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">photo_camera</mat-icon>Бележки</h2>
-              <mat-form-field appearance="outline"><mat-label>Бележки</mat-label><textarea matInput formControlName="notes" rows="4" maxlength="4000"></textarea></mat-form-field>
-            </mat-card-content>
-          </mat-card>
-          @if (message()) { <p class="message" role="alert">{{ message() }}</p> }
-          @if (isEditing() && loaded()) {
-            <button mat-button class="delete-recipe" type="button" [disabled]="saving()" (click)="deleteRecipe()">
-              <mat-icon fontSet="material-symbols-outlined">delete_outline</mat-icon>Изтрий
-            </button>
-          }
-          @if (!isEditing() || hasEdits()) {
-            <div class="form-actions" [class.edit-actions]="isEditing()">
-              @if (activeIndex !== null) {
-                <button mat-button type="button" [disabled]="saving()" (click)="backToImport()">Към списъка</button>
-              } @else {
-                <a mat-button routerLink="/" [disabled]="saving() || processing()">Отказ</a>
-              }
-              <button mat-flat-button type="submit" [disabled]="saving() || processing()">
-                {{ saving() ? 'Запазване…' : isEditing() ? 'Запази' : 'Запази рецептата' }}
-              </button>
-            </div>
-          }
-        </form>
-        }
-      }
-    </main>
-  `,
-  styles: [
-    `
-      .editor-page { width: min(100% - 2rem, 54rem); margin: 0 auto; padding: 1.5rem 0 3rem; }
-      .draft-notice { margin-bottom:1rem; }
-      .draft-notice mat-card-actions { flex-wrap:wrap; }
-      .editor-navigation { display:flex; flex-wrap:wrap; gap:.5rem; justify-content:space-between; }
-      header.kitchen-banner { margin: 1.25rem 0; }
-      .row-actions { display:flex; flex-wrap:wrap; grid-column:1/-1; justify-content:flex-end; }
-      .photo-action { margin-block:.5rem; }
-      .image-size { margin:0 0 1rem; font:var(--mat-sys-body-small); }
-      h1 { margin: 0; overflow-wrap: anywhere; }
-      form, .form-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-      .form-list:not(:empty) { margin-bottom: 1rem; }
-      mat-form-field, input[type=file] { width: 100%; min-width: 0; }
-      label { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
-      textarea { resize: vertical; }
-      .two-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; }
-      h2 { display: flex; align-items: center; gap: .65rem; margin: .25rem 0 1.25rem; font-size: 1.25rem; font-weight: 700; }
-      h2 mat-icon, summary { color: var(--mat-sys-primary); }
-      summary { cursor: pointer; padding-block: .75rem; font-weight: 600; }
-      details { margin-bottom: 1rem; padding-inline: .75rem; background: var(--mat-sys-surface-container-low); border-radius: var(--mat-sys-corner-medium); }
-      details[open] summary { margin-bottom: .5rem; }
-      .delete-recipe { justify-self:start; }
-      .form-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:.75rem; padding-top:1rem; }
-      form:has(.edit-actions) { padding-bottom:5rem; }
-      .edit-actions {
-        position:fixed;
-        z-index:2;
-        right:1rem;
-        bottom:1rem;
-        padding:.75rem 1rem;
-        background:var(--mat-sys-surface-container);
-        border-radius:var(--mat-sys-corner-medium);
-        box-shadow:var(--mat-sys-level2);
-      }
-      @media (max-width:760px) {
-        .edit-actions { inset-inline:0; bottom:var(--mobile-nav-space); border-radius:0; }
-      }
-      .paste-preview { margin: .5rem 0 1rem; padding: 1rem; border-radius: var(--mat-sys-corner-large); background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
-      .paste-preview ul { margin: .5rem 0 1rem; padding-left: 1.25rem; }
-      .ingredient-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem .65rem; padding: .9rem; border: 1px solid var(--mat-sys-outline-variant); border-radius: var(--mat-sys-corner-large); }
-      .check-label { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
-      .step-fields { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: .65rem; }
-
-      .message { color: var(--mat-sys-error); }
-      .image-preview { display: block; width: min(100%, 28rem); max-height: 22rem; object-fit: cover; border-radius: var(--mat-sys-corner-medium); margin-top: .75rem; }
-      .image-size { color: var(--mat-sys-on-surface-variant); }
-      @media (max-width: 600px) { .editor-page { width: calc(100% - 1rem); } .two-columns, .ingredient-fields { grid-template-columns: minmax(0, 1fr); } .ingredient-fields { padding: .75rem; } }
-    `,
-  ],
+  templateUrl: './recipe-editor.page.html',
+  styleUrl: './recipe-editor.page.scss',
 })
 export class RecipeEditorPage implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
@@ -451,7 +219,7 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
   async canLeave(): Promise<boolean> {
     if (this.session?.busy() || this.saving() || this.processing()) return false;
     if (!this.hasUnsavedChanges()) return true;
-    const leave = await firstValueFrom(this.dialog.open(EditorConfirmation, {data: {
+    const leave = await firstValueFrom(this.dialog.open(ConfirmationDialogComponent, {data: {
       title:'Незаписани промени', message:'Да напуснете ли формата? Избраната снимка няма да се запази в черновата.', action:'Напусни'
     }}).afterClosed());
     if (leave) this.saveDraft();
@@ -461,7 +229,7 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
   async deleteRecipe(): Promise<void> {
     const id = this.recipeId();
     if (!id || !this.loaded() || this.saving()) return;
-    const confirmed = await firstValueFrom(this.dialog.open(EditorConfirmation, {data: {
+    const confirmed = await firstValueFrom(this.dialog.open(ConfirmationDialogComponent, {data: {
       title:'Изтриване на рецепта', message:'Да изтриете ли „' + this.form.controls.title.value + '“ за всички?', action:'Изтрий'
     }}).afterClosed());
     if (!confirmed) return;

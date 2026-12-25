@@ -1,0 +1,28 @@
+.detail-actions a:first-child { margin-right:auto; }
+.recipe-hero { overflow:hidden; }
+.notes { white-space:pre-wrap; margin:1rem; }
+.ingredients-list li { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
+.ingredients-list strong { flex-shrink:0; max-width:42%; }
+.steps-list { list-style:decimal; padding-left:1.75rem; }
+.recipe-sections mat-card { margin-top:1rem; }
+.recipe-hero h1 { margin: 1.25rem 0 .5rem; }
+.recipe-hero p { margin-bottom: 0; }
+.recipe-sections mat-card-header { align-items: center; gap: 1rem; }
+.recipe-sections mat-card-content { padding-top: 1rem; }
+.servings { width: 8rem; }
+.ingredients-list { margin: 0; padding: 0; list-style: none; }
+.ingredients-list li, .steps-list li { padding-block: .35rem; }
+.ingredients-list li + li, .steps-list li + li { border-top: 1px solid var(--mat-sys-outline-variant); }
+.ingredients-list span { color: var(--mat-sys-on-surface-variant); }
+.step-navigation { display: flex; flex-wrap:wrap; justify-content: space-between; gap: .75rem; margin-top: 1.5rem; }
+.step-navigation button, .recipe-sections mat-card-header button { display: inline-flex; align-items: center; gap: .35rem; }
+.cooking-step { display: grid; gap: 1rem; padding: 1rem; margin-bottom: 1rem; border-radius: var(--mat-sys-corner-medium); background: var(--mat-sys-surface-container-low); color: var(--mat-sys-on-surface); }
+.cooking-step-count { font-weight: 700; }
+.cooking-instruction { display: block; min-height: 7rem; font-size: clamp(1.4rem, 4vw, 2rem); line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+.cooking-dialog { position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); overflow-y: auto; overscroll-behavior: contain; background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); }
+.cooking-dialog::backdrop { background: var(--mat-sys-surface); }
+.cooking-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+.cooking-header h2 { font-size: 1.25rem; font-weight: 700; }
+.cooking-dialog .cooking-instruction { min-height: 35dvh; }
+.state-card { margin-top: 1rem; }
+@media (max-width: 480px) { .recipe-sections mat-card-actions { flex-wrap: wrap; gap: .5rem; } }

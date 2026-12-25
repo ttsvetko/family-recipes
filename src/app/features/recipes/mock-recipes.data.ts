@@ -1,4 +1,4 @@
-import { normalizeSearchText, type Recipe } from './recipe.model';
+import { normalizeSearchText, type Recipe } from '../../domain/recipes/recipe.model';
 
 // Fixed reference time keeps sorting and visual fixtures reproducible.
 const now = Date.UTC(2026, 0, 1);

@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
-import { Recipe } from './recipe.model';
-import { normalizeSearchText } from './recipe.model';
+import { Recipe } from '../../domain/recipes/recipe.model';
+import { normalizeSearchText } from '../../domain/recipes/recipe.model';
 
 export type RecipeSort = 'newest' | 'oldest' | 'title-asc' | 'title-desc';
 

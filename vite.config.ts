@@ -51,7 +51,7 @@ export default defineConfig(({ mode }) => ({
             { name: 'category-grid', test: /src\/app\/features\/recipes\/category-grid\.component\.ts$/ },
             {
               name: 'recipe-data',
-              test: /src\/app\/features\/recipes\/(?:recipe\.(?:model|service)|recipe-document|favorite\.service)\.ts$/,
+              test: /src\/app\/(?:domain\/recipes\/recipe\.model|data-access\/(?:recipes\/recipe\.service|recipes\/recipe-document|favorites\/favorite\.service))\.ts$/,
               includeDependenciesRecursively: false,
             },
             // Firestore imports RE2. Keep it lazy alongside the database SDK.

@@ -1,0 +1,7 @@
+.login-page { width: min(calc(100% - 2rem), 42rem); margin: 0 auto; padding-top: 1.25rem; }
+.back-link { margin-left: -.5rem; }
+.login-card { margin-top: 2rem; }
+.login-card mat-card-content { padding: clamp(1.25rem, 6vw, 3rem); }
+.login-card h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: .4rem 0 1rem; }
+.notice { margin-top: 1.5rem; padding: 1rem; border-radius: var(--mat-sys-corner-large); background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+.error { margin-top: 1rem; color: var(--mat-sys-error); }

@@ -7,8 +7,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { RecipeRouteReuseStrategy } from '../app.config';
 import { AuthService } from '../core/auth/auth.service';
 import { ImportPermissionService } from '../core/auth/import-permission.service';
-import { ImageService } from '../features/recipes/image.service';
-import { RecipeService } from '../features/recipes/recipe.service';
+import { ImageService } from '../data-access/images/image.service';
+import { RecipeService } from '../data-access/recipes/recipe.service';
 import { RecipeEditorPage } from './recipe-editor.page';
 
 const cleanup: (() => void)[] = [];

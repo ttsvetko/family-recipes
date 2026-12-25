@@ -1,5 +1,5 @@
 import { serverTimestamp } from 'firebase/firestore';
-import { normalizeSearchText, recipeSchema } from './recipe.model';
+import { normalizeSearchText, recipeSchema } from '../../domain/recipes/recipe.model';
 import type { RecipeDraft } from './recipe.service';
 
 export function createRecipeDocument(draft: RecipeDraft, authorUid: string, id: string) {
