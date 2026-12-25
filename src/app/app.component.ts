@@ -1,3 +1,4 @@
+import { InstallService } from './core/preferences/install.service';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -19,6 +20,7 @@ import { MatToolbarModule } from '@angular/material/toolbar';
   styleUrl: './app.component.scss',
 })
 export class AppComponent {
+  readonly installation = inject(InstallService);
   readonly activeOptions = { paths:'exact', queryParams:'ignored', fragment:'ignored', matrixParams:'ignored' } as const;
   readonly router = inject(Router);
   get editing() {

@@ -6,4 +6,12 @@
     <mat-radio-button value="light">Светла</mat-radio-button>
     <mat-radio-button value="dark">Тъмна</mat-radio-button>
   </mat-radio-group>
+  @if (!installation.installed()) {
+    @if (installation.offer()) {
+      <button (click)="installation.install()">Инсталирай приложението</button>
+    } @else if (installation.ios) {
+      <p>За бърз достъп в Safari изберете „Споделяне“ → „Добавяне към началния екран“.</p>
+    }
+    @if (installation.error()) { <p role="alert">Инсталирането не успя.</p> }
+  }
 </main>

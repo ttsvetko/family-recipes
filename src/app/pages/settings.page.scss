@@ -23,3 +23,4 @@ mat-radio-button {
 mat-radio-button:has(input:checked) {
   background: color-mix(in srgb, var(--brand) 16%, var(--card));
 }
+button {margin-top:2rem;padding:1rem;border-radius:2rem;border:none;background:var(--action);color:var(--mat-sys-on-primary);font:inherit;cursor:pointer}
