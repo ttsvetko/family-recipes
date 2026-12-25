@@ -84,8 +84,15 @@ try {
    await page.screenshot({path:process.env.RECIPE_CAPTURES+'/detail-photo.png'});
    await page.setViewportSize({width:1280,height:720});
  }
+ const checkHeart=async selected=>{
+   const path=page.locator(`.detail-actions .heart[aria-pressed="${selected}"]:enabled path`);
+   assert.equal(await path.evaluate(el=>getComputedStyle(el).fill!=='none'),selected);
+ };
+ await checkHeart(false);
  await page.locator('.heart').click();
- await page.locator('.heart[aria-pressed=true]').waitFor();
+ await checkHeart(true);
+ await page.reload();
+ await checkHeart(true);
  if(process.env.RECIPE_CAPTURES){
    await page.setViewportSize({width:320,height:740});
    for(const scope of ['mine','favorites']){
@@ -101,6 +108,9 @@ try {
  }
  await page.goto(origin+'/favorites');
  await page.getByText('Редактирана супа',{exact:true}).click();
+ await checkHeart(true);
+ await page.locator('.detail-actions .heart').click();
+ await checkHeart(false);
  await page.getByLabel('Редактирай',{exact:true}).click();
  await page.locator('.delete-recipe').click();
  await page.getByRole('dialog').getByRole('button',{name:'Изтрий'}).click();

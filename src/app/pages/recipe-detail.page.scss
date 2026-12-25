@@ -60,3 +60,9 @@
   .recipe-sections,.recipe-actions,.feedback {grid-column:2}
 }
 .play {font-size:1.35rem;margin-right:.45rem;vertical-align:middle}
+
+.heart svg {display:block;fill:none}
+.heart[aria-pressed="true"] svg {
+  color:light-dark(#e12335,#ff7181);
+  fill:currentColor;
+}
