@@ -91,6 +91,19 @@ try {
  await page.goBack();
  await page.waitForFunction(href=>document.activeElement?.getAttribute('href')===href,href);
  await page.setViewportSize({width:1280,height:850});
+ const iconPositions=()=>page.locator('.rail mat-icon').evaluateAll(icons=>icons.map(icon=>{
+   const {x,y,width,height}=icon.getBoundingClientRect();
+   return [x,y,width,height];
+ }));
+ await page.locator('.rail span').first().waitFor();
+ await page.waitForFunction(()=>document.querySelector('mat-sidenav').getBoundingClientRect().left===0);
+ const expandedIcons=await iconPositions();
+ await page.locator('.menu-button').click();
+ await page.locator('mat-sidenav.compact').waitFor();
+ assert.deepEqual(await iconPositions(),expandedIcons);
+ await page.locator('.menu-button').click();
+ await page.locator('.rail span').first().waitFor();
+ assert.deepEqual(await iconPositions(),expandedIcons);
  await page.locator('.menu-button').click();
  await page.locator('mat-sidenav.compact').waitFor();
  await page.reload();
