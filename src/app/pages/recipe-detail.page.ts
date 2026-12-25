@@ -1,3 +1,4 @@
+import { FavoriteHeartComponent } from '../shared/recipes/favorite-heart.component';
 import { StepProgress } from '../features/cooking/step-progress';
 import { categoryIcons, categoryLabels } from '../domain/recipes/categories';
 import { Component, inject, OnInit, signal } from '@angular/core';
@@ -20,7 +21,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 
 @Component({
   standalone: true,
-  imports: [RecipeCoverComponent, MatTabsModule, RouterLink, MatButtonModule, MatCardModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule],
+  imports: [FavoriteHeartComponent, RecipeCoverComponent, MatTabsModule, RouterLink, MatButtonModule, MatCardModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule],
   templateUrl: './recipe-detail.page.html',
   styleUrl: './recipe-detail.page.scss',
 })

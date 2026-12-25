@@ -84,8 +84,8 @@ try {
    await page.screenshot({path:process.env.RECIPE_CAPTURES+'/detail-photo.png'});
    await page.setViewportSize({width:1280,height:720});
  }
- const checkHeart=async selected=>{
-   const path=page.locator(`.detail-actions .heart[aria-pressed="${selected}"]:enabled path`);
+ const checkHeart=async (selected,container=".detail-actions")=>{
+   const path=page.locator(`${container} .heart[aria-pressed="${selected}"]:enabled path`);
    assert.equal(await path.evaluate(el=>getComputedStyle(el).fill!=='none'),selected);
  };
  await checkHeart(false);
@@ -106,7 +106,14 @@ try {
    }
    await page.setViewportSize({width:1280,height:720});
  }
+ await page.goto(origin+'/');
+ await checkHeart(true,'.recipe-card');
+ await page.locator('.recipe-card .heart').click();
+ await checkHeart(false,'.recipe-card');
+ await page.locator('.recipe-card .heart').click();
+ await checkHeart(true,'.recipe-card');
  await page.goto(origin+'/favorites');
+ await checkHeart(true,'.recipe-card');
  await page.getByText('Редактирана супа',{exact:true}).click();
  await checkHeart(true);
  await page.locator('.detail-actions .heart').click();

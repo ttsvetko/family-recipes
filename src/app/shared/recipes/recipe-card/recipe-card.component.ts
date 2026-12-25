@@ -2,14 +2,14 @@ import {ChangeDetectionStrategy, Component, input, output} from '@angular/core';
 import {RouterLink, type Params} from '@angular/router';
 import {MatCardModule} from '@angular/material/card';
 import {MatButtonModule} from '@angular/material/button';
-import {MatIconModule} from '@angular/material/icon';
+import {FavoriteHeartComponent} from '../favorite-heart.component';
 import {CategoryComponent} from '../category/category.component';
 import type {Recipe} from '../../../domain/recipes/recipe.model';
 import {RecipeCoverComponent} from '../recipe-cover/recipe-cover.component';
 
 @Component({
  selector:'app-recipe-card', standalone:true,changeDetection:ChangeDetectionStrategy.OnPush,
- imports:[RouterLink,MatCardModule,MatButtonModule,MatIconModule,CategoryComponent,RecipeCoverComponent],
+ imports:[RouterLink,MatCardModule,MatButtonModule,FavoriteHeartComponent,CategoryComponent,RecipeCoverComponent],
  templateUrl:'./recipe-card.component.html',styleUrl:'./recipe-card.component.scss'
 })
 export class RecipeCardComponent {
