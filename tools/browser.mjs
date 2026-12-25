@@ -1,4 +1,4 @@
-import {chromium} from 'playwright';
+import {chromium,firefox,webkit} from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 import {preview} from 'vite';
 import {readFileSync,readdirSync} from 'node:fs';
@@ -22,12 +22,13 @@ const server=await preview({plugins:[{
     });
   }
 }],base:'/family-recipes/',build:{outDir:'dist-demo'},preview:{host:'127.0.0.1',port:4189,strictPort:true}});
-const browser=await chromium.launch();
+const engine=process.argv[2]??'chromium';
+const browser=await ({chromium,firefox,webkit})[engine].launch({executablePath:process.env.RECIPE_BROWSER_PATH});
 try {
  const context=await browser.newContext({viewport:{width:375,height:812}});
  await context.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
  const page=await context.newPage();
- page.setDefaultTimeout(6000);
+ page.setDefaultTimeout(12000);
  const failures=[];
  page.on('pageerror',err=>failures.push(err.message));
  for(const path of ['', 'categories','recipes/mock-tarator','recipes/mock-tarator/cook','shopping','settings','login','about']){
@@ -82,6 +83,7 @@ try {
  await page.reload();
  await page.locator('mat-sidenav.compact').waitFor();
  await page.setViewportSize({width:375,height:812});
+ if(engine==='chromium'){
  await page.evaluate(async () => {
    await navigator.serviceWorker.register('sw.js');
    await navigator.serviceWorker.ready;
@@ -120,5 +122,6 @@ try {
    assert.equal(await page.evaluate(()=>localStorage.getItem('family-recipes.shopping-list.v1')),before);
  }
  console.log('Rollback to v3 and upgrade passed');
+ }
  assert.deepEqual(failures,[]);
 } finally {await browser.close(); await server.close();}

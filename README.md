@@ -48,3 +48,7 @@ GitHub Pages изчаква проверките от CI. При проблем 
 да се активира чакащата версия. Не изчиствайте локалните данни на сайта.
 
 С `npm run test:family` Chromium изпълнява сценарии за чернови, редакция и импорт с тестов профил и локални Firebase емулатори. Необходими са Java 25 и Chromium от Playwright. Тестът създава временно копие на изходния код и не извършва вход през Google.
+За допълнителните браузъри използвайте `npx playwright install --with-deps firefox webkit`.
+След `npm run test:browser` изпълнете `node tools/browser.mjs firefox` и
+`node tools/browser.mjs webkit` върху същия демо build. Проверката на кеша и
+смяната на service worker се изпълнява само в Chromium.

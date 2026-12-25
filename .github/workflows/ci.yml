@@ -25,6 +25,8 @@ jobs:
       - run: npm run test:rules
       - run: npm run build
       - run: node tools/check-build.mjs
-      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:browser
+      - run: node tools/browser.mjs firefox
+      - run: node tools/browser.mjs webkit
       - run: npm run test:family
