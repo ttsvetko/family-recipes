@@ -61,10 +61,8 @@ export default defineConfig(({ mode }) => ({
       output: {
         codeSplitting: {
           groups: [
-            // Priorities keep shared runtime code out of the navigation bundle.
             { name: 'framework', priority: 2, test: /node_modules\/(?:@angular\/(?:core|common|platform-browser|router|forms)|rxjs)\// },
             { name: 'firebase-auth', priority: 1, test: /src\/app\/core\/firebase\/firebase\.client\.ts$/ },
-            { name: 'navigation', test: /src\/app\/layouts\/main-layout\/main-layout\.component\.ts$/ },
             { name: 'category-grid', test: /src\/app\/features\/recipes\/category-grid\.component\.ts$/ },
             {
               name: 'recipe-data',
