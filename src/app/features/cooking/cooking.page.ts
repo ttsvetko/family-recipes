@@ -1,4 +1,4 @@
-import { Component, inject, signal, HostListener, ChangeDetectionStrategy } from '@angular/core';
+import { viewChild, ElementRef, Component, inject, signal, HostListener, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { RecipeService } from '../../data-access/recipes/recipe.service';
 import type { Recipe } from '../../domain/recipes/recipe.model';
@@ -24,6 +24,11 @@ export class CookingPage {
   private active = true;
   private pending = false;
   private readonly interval = setInterval(() => this.tick(), 500);
+
+  private readonly screen=viewChild.required<ElementRef<HTMLElement>>('screen');
+  ngAfterViewInit() {
+    this.screen().nativeElement.focus();
+  }
 
   constructor() {
     void inject(RecipeService).getById(this.id).then(recipe => {

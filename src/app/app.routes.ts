@@ -27,7 +27,7 @@ const lazyAllowedUserGuard: CanActivateFn = async (route, state) => {
 
 const confirmLeave = (editor: RecipeEditorPage) => editor.canLeave();
 
-export const routes: Routes = [
+const standardRoutes: Routes = [
   { path: '', loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
   { path: 'categories', loadComponent: () => import('./pages/categories.page').then(m => m.CategoriesPage) },
   { path: 'favorites', data: {scope:'favorites'}, canActivate: [lazyAuthGuard], loadComponent: () => import('./pages/catalog.page').then(m => m.CatalogPage) },
@@ -48,9 +48,17 @@ export const routes: Routes = [
   },
   { path: 'new', canDeactivate: [confirmLeave], canActivate: [lazyAllowedUserGuard], loadComponent: () => import('./pages/recipe-editor.page').then((m) => m.RecipeEditorPage) },
   { path: 'recipes/:id/edit', canDeactivate: [confirmLeave], canActivate: [lazyAllowedUserGuard], loadComponent: () => import('./pages/recipe-editor.page').then((m) => m.RecipeEditorPage) },
-  { path: 'recipes/:id/cook', canDeactivate: [(page: import('./features/cooking/cooking.page').CookingPage) => page.canLeave()],
-    loadComponent: () => import('./features/cooking/cooking.page').then(m => m.CookingPage) },
   { path: 'recipes/:id', loadComponent: () => import('./pages/recipe-detail.page').then((m) => m.RecipeDetailPage) },
   { path: 'admin/backup', canActivate: [lazyAuthGuard, lazyAllowedUserGuard], loadComponent: () => import('./pages/placeholder.page').then((m) => m.PlaceholderPage) },
   { path: '**', redirectTo: '' },
+];
+
+export const routes: Routes = [
+  { path: 'recipes/:id/cook', canDeactivate: [(page: import('./features/cooking/cooking.page').CookingPage) => page.canLeave()],
+    loadComponent: () => import('./features/cooking/cooking.page').then(m => m.CookingPage) },
+  {
+    path: '',
+    loadComponent: () => import('./layouts/main-layout/main-layout.component').then(m => m.MainLayoutComponent),
+    children: standardRoutes,
+  },
 ];

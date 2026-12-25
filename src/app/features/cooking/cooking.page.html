@@ -1,4 +1,4 @@
-<main>
+<main tabindex="-1" #screen>
   <header><a [routerLink]="['/recipes',id]" queryParamsHandling="preserve">← Изход</a>
     <button (click)="fullscreen()">Цял екран</button></header>
   @if (recipe(); as item) {

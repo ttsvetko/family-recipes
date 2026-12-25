@@ -1,0 +1,11 @@
+.offline-banner { min-height: 3rem; height: auto; padding: .65rem 1rem; justify-content: center; white-space: normal; text-align: center; background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); font-size: .9rem; font-weight: 650; line-height: 1.4; }
+.site-name img { border-radius: 26%; }
+.app-toolbar {background:var(--paper);color:var(--ink)}
+.app-toolbar .site-name {font-weight:800;letter-spacing:-.04em}
+.bottom-nav {background:var(--card);border-radius:1.5rem 1.5rem 0 0;box-shadow:0 -4px 22px #30140012}
+.destination:nth-child(3) a {background:var(--brand);color:#25251f;transform:translateY(-.45rem)}
+.destination:nth-child(3) mat-icon {color:inherit}
+@media(min-width:761px){.app-container mat-sidenav {width:15rem}}
+
+@media(max-width:760px){mat-sidenav-content {margin-inline:0 !important}}
+mat-sidenav.compact {width:72px} .app-container mat-sidenav.compact {width:72px} .compact mat-icon {margin-inline:8px}
