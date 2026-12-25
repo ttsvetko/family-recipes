@@ -21,6 +21,22 @@ service cloud.firestore {
         || (!('userIds' in config) && ids is string && ids == request.auth.uid);
     }
 
+    match /betaRequests/{uid} {
+      function ownGoogleAccount() {
+        return signedInAndVerified() && request.auth.uid == uid
+          && request.auth.token.firebase.sign_in_provider == 'google.com';
+      }
+      allow create: if ownGoogleAccount() && !isAllowedFamilyUser()
+        && request.resource.data.keys().hasOnly(['email', 'createdAt', 'toUids', 'message'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.toUids == ['owner']
+        && request.resource.data.message == {
+          'subject': 'Семейни рецепти — заявка за достъп',
+          'text': 'Заявка за затворената бета от ' + request.auth.token.email
+        };
+    }
+
     match /config/aiImport {
       allow get: if isAllowedFamilyUser() && canImportAi(resource.data);
     }

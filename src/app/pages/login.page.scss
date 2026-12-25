@@ -6,3 +6,6 @@
 .notice { margin-top: 1.5rem; padding: 1rem; border-radius: var(--mat-sys-corner-large); background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
 .error { margin-top: 1rem; color: var(--mat-sys-error); }
 main.page {width:min(36rem,100% - 2rem);margin:2rem auto} mat-card {border-radius:var(--radius-card);background:var(--card)} img {border-radius:26%;margin-block:1rem}
+h2 {margin-top: 2rem;}
+form {display:grid; gap:.75rem; justify-items:start;}
+input {width:100%; box-sizing:border-box; font:inherit; padding:.75rem; border:1px solid var(--mat-sys-outline); border-radius:.75rem;}

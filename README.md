@@ -52,3 +52,11 @@ GitHub Pages изчаква проверките от CI. При проблем 
 След `npm run test:browser` изпълнете `node tools/browser.mjs firefox` и
 `node tools/browser.mjs webkit` върху същия демо build. Проверката на кеша и
 смяната на service worker се изпълнява само в Chromium.
+
+## Затворена бета
+
+1. Във Firebase Authentication включете Google и добавете домейна на сайта в Authorized domains.
+2. Създайте чрез конзолата документ `mailRecipients/owner` с поле `email` (вашия адрес за известия).
+3. Инсталирайте [Trigger Email from Firestore](https://firebase.google.com/docs/extensions/official/firestore-send-email) в същия проект и база. Задайте SMTP и адрес на подателя, Email documents collection = `betaRequests`, Users collection = `mailRecipients`. Оставете автоматичното изтриване на заявки изключено. Проверете условията за таксуване преди инсталиране.
+4. Публикувайте правилата с `firebase deploy --only firestore:rules --project family-recipes-8bbd3`. Тествайте с неодобрен Google профил. Проверете документа `betaRequests/{uid}` и полето `delivery.state` за резултата от доставката. Без разширението заявките само се записват.
+5. За одобрение добавете имейла с малки букви към съществуващия масив `config/authorizedUsers.emails`. Потребителят може да влезе отново. Заявката сама по себе си не дава права. Запазеният документ предотвратява повторно изпращане от същия профил.

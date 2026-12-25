@@ -214,3 +214,24 @@ describe('Storage recipe image rules', () => {
     }));
   });
 });
+
+it('accepts one fixed owner notification per verified Google applicant', async () => {
+  const email = 'guest@gmail.com';
+  const claims = {email, email_verified:true, firebase:{sign_in_provider:'google.com' as const, identities:{}}};
+  const db = testEnv.authenticatedContext('guest',claims).firestore();
+  const ref = doc(db,'betaRequests/guest');
+  const data = {email, createdAt:serverTimestamp(), toUids:['owner'], message:{
+    subject:'Семейни рецепти — заявка за достъп', text:'Заявка за затворената бета от '+email
+  }};
+  await assertFails(setDoc(ref,{...data,email:allowedEmail}));
+  await assertFails(setDoc(ref,{...data,to:['other@example.com']}));
+  await assertFails(setDoc(ref,{...data,toUids:['other']}));
+  await assertFails(setDoc(ref,{...data,message:{text:'spam'}}));
+  await assertFails(setDoc(doc(db,'betaRequests/other'),data));
+  await assertFails(setDoc(doc(testEnv.unauthenticatedContext().firestore(),'betaRequests/guest'),data));
+  await assertFails(getDoc(ref));
+  await assertSucceeds(setDoc(ref,data));
+  await assertFails(setDoc(ref,data));
+  await assertFails(getDoc(doc(familyContext().firestore(),'betaRequests/guest')));
+  await assertFails(getDoc(doc(db,'mailRecipients/owner')));
+});
