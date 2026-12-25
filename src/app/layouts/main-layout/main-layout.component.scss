@@ -8,4 +8,32 @@
 @media(min-width:761px){.app-container mat-sidenav {width:15rem}}
 
 @media(max-width:760px){mat-sidenav-content {margin-inline:0 !important}}
-mat-sidenav.compact {width:72px} .app-container mat-sidenav.compact {width:72px} .compact mat-icon {margin-inline:8px}
+
+@media (min-width: 761px) {
+  .app-toolbar { padding-inline-start: 1rem; }
+  .app-container mat-sidenav.compact { width: 72px; }
+}
+
+.rail {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding-block: 12px;
+}
+
+.rail a {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  color: var(--muted);
+  transition: background-color var(--motion-fast), color var(--motion-fast);
+}
+
+.rail a:hover { background: var(--mat-sys-surface-container-high); }
+.rail a.active {
+  background: color-mix(in srgb, var(--brand) 17%, var(--paper));
+  color: var(--action);
+  font-variation-settings: 'FILL' 1;
+}

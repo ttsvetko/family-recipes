@@ -82,6 +82,18 @@ try {
  await page.locator('mat-sidenav.compact').waitFor();
  await page.reload();
  await page.locator('mat-sidenav.compact').waitFor();
+ for(const colorScheme of ['light','dark']){
+   await page.emulateMedia({colorScheme,reducedMotion:'reduce'});
+   const rail=page.locator('.rail');
+   await rail.locator('a[aria-current="page"]').waitFor();
+   const offsets=await rail.evaluate(nav=>{
+     const center=el=>{const box=el.getBoundingClientRect();return box.x+box.width/2;};
+     const axis=center(document.querySelector('.menu-button'));
+     return [...nav.querySelectorAll('a,mat-icon')].map(el=>Math.abs(center(el)-axis));
+   });
+   assert(Math.max(...offsets)<=1,'Rail alignment: '+offsets);
+   if(process.env.RECIPE_CAPTURES) await page.screenshot({path:process.env.RECIPE_CAPTURES+'/rail-'+colorScheme+'.png',clip:{x:0,y:0,width:260,height:540}});
+ }
  await page.setViewportSize({width:375,height:812});
  if(engine==='chromium'){
  await page.evaluate(async () => {
