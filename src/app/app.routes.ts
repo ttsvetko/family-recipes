@@ -28,10 +28,10 @@ const lazyAllowedUserGuard: CanActivateFn = async (route, state) => {
 const confirmLeave = (editor: RecipeEditorPage) => editor.canLeave();
 
 export const routes: Routes = [
-  { path: '', loadComponent: () => import('./pages/index.page').then((m) => m.IndexPage) },
+  { path: '', loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
   { path: 'categories', loadComponent: () => import('./pages/categories.page').then(m => m.CategoriesPage) },
-  { path: 'favorites', canActivate: [lazyAuthGuard], loadComponent: () => import('./pages/index.page').then(m => m.IndexPage) },
-  { path: 'mine', canActivate: [lazyAuthGuard], loadComponent: () => import('./pages/index.page').then(m => m.IndexPage) },
+  { path: 'favorites', data: {scope:'favorites'}, canActivate: [lazyAuthGuard], loadComponent: () => import('./pages/catalog.page').then(m => m.CatalogPage) },
+  { path: 'mine', data: {scope:'mine'}, canActivate: [lazyAuthGuard], loadComponent: () => import('./pages/catalog.page').then(m => m.CatalogPage) },
   { path: 'settings', loadComponent: () => import('./pages/settings.page').then(m => m.SettingsPage) },
   { path: 'about', loadComponent: () => import('./pages/about.page').then((m) => m.AboutPage) },
   { path: 'shopping', loadComponent: () => import('./pages/shopping-list.page').then((m) => m.ShoppingListPage) },

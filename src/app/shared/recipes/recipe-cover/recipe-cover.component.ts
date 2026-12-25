@@ -1,7 +1,7 @@
 import { Component, effect, inject, input, signal } from '@angular/core';
-import { ImageService } from '../../data-access/images/image.service';
+import { ImageService } from '../../../data-access/images/image.service';
 import { MatIconModule } from '@angular/material/icon';
-import { RecipeCategory, categoryIcons } from '../../domain/recipes/categories';
+import { RecipeCategory, categoryIcons } from '../../../domain/recipes/categories';
 
 @Component({
   selector: 'app-recipe-cover',

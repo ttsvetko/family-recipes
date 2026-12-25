@@ -21,14 +21,7 @@
         </div>
       }
     } @error { <p role="alert">Филтърът не се зареди. Презаредете страницата.</p> }
-    @if (scope === 'all') {
-      <nav class="shortcuts" aria-label="Бърз избор">
-        <button type="button" [attr.aria-pressed]="maxMinutes() === 30" (click)="setMaxMinutes(maxMinutes() === 30 ? null : 30)"><mat-icon fontSet="material-symbols-outlined">bolt</mat-icon>До 30 мин</button>
-        <a routerLink="/favorites"><mat-icon fontSet="material-symbols-outlined">favorite</mat-icon>Любими</a>
-        <a routerLink="/" [queryParams]="{category:'salads'}"><mat-icon fontSet="material-symbols-outlined">eco</mat-icon>Салати</a>
-        <a routerLink="/"><mat-icon fontSet="material-symbols-outlined">auto_awesome</mat-icon>Нови</a>
-      </nav>
-    }
+    <ng-content select=".shortcuts" />
     @defer (when category()) {
       @if (category(); as activeCategory) {
         <mat-chip-set aria-label="Активни филтри">
@@ -43,8 +36,7 @@
       }
     } @error { <p role="alert">Филтърът не се зареди. Презаредете страницата.</p> }
     @if (scope === 'all' && !query() && !category() && !tag() && !maxMinutes() && !filtersExpanded()) {
-      <div class="section-title"><h2>Категории</h2><a mat-button routerLink="/categories">Виж всички</a></div>
-      <app-category-grid [preview]="true" />
+      <ng-content select=".preview" />
     }
     @if (favorites.error(); as warning) {
     <p role="alert">{{warning}}
@@ -65,7 +57,7 @@
               <p>Тук ще се появят любимите семейни рецепти.</p>
               @if (auth.isAuthorized()) { <a mat-flat-button routerLink="/new">Добави първата рецепта</a> }
             } @else {
-              <h2>Няма намерени рецепти</h2>
+              <h2>{{ scope === 'favorites' ? 'Няма любими рецепти за този избор' : scope === 'mine' ? 'Няма ваши рецепти за този избор' : 'Няма намерени рецепти' }}</h2>
               <p>Опитайте с друго търсене или изчистете филтрите.</p>
               <button mat-stroked-button type="button" (click)="clearFilters()">Изчисти филтрите</button>
             }
@@ -76,36 +68,9 @@
         @if (isPartial()) { <p class="catalog-message">Показани са първите 500 рецепти. Стеснете търсенето с филтрите.</p> }
         <div class="recipe-grid">
           @for (recipe of results().slice(0,visibleCount()); track recipe.id) {
-            <mat-card class="recipe-card">
-              <a class="recipe-link" [attr.data-recipe]="recipe.id" (click)="remember(recipe.id)"  [routerLink]="['/recipes', recipe.id]" [queryParams]="currentParams()">
-                <div class="thumbnail" #thumbnail>
-                  @defer (on viewport(thumbnail)) {
-                    <app-recipe-cover [category]="recipe.category" [path]="recipe.imagePath" [alt]="recipe.imageAlt || ''"/>
-                  }
-                </div>
-                <mat-card-content class="recipe-card-content">
-                  <h3>{{ recipe.title }}</h3>
-                  @if (recipe.description) { <p>{{ recipe.description }}</p> }
-                  <mat-chip-set aria-label="Категория и трудност">
-                    <mat-chip>{{ categoryLabels[recipe.category] }}</mat-chip>
-                    @if (recipe.difficulty) { <mat-chip>{{ recipe.difficulty }}</mat-chip> }
-                  </mat-chip-set>
-                  @if (recipe.prepMinutes || recipe.cookMinutes || recipe.baseServings) {
-                    <div class="meta">
-                      @if (recipe.prepMinutes || recipe.cookMinutes) { <span>{{ (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0) }} мин.</span> }
-                      @if (recipe.baseServings) { <span>{{ recipe.baseServings }} порции</span> }
-                    </div>
-                  }
-                </mat-card-content>
-              </a>
-              @if (auth.isAuthenticated() && auth.isAuthorized()) {
-                <button mat-icon-button class="heart" type="button" [disabled]="favorites.busy(recipe.id)"
-                  (click)="favorites.toggle(recipe.id)" [attr.aria-pressed]="isFavorite(recipe.id)"
-                  [attr.aria-label]="isFavorite(recipe.id) ? 'Премахни от любими' : 'Добави в любими'">
-                  <mat-icon fontSet="material-symbols-outlined">favorite</mat-icon>
-                </button>
-              }
-            </mat-card>
+            <app-recipe-card [item]="recipe" [params]="currentParams()" [authorized]="auth.isAuthorized()"
+              [favorite]="isFavorite(recipe.id)" [busy]="favorites.busy(recipe.id)"
+              (opened)="remember(recipe.id)" (toggle)="favorites.toggle(recipe.id)" />
           }
         </div>
         @if (visibleCount() < results().length) {

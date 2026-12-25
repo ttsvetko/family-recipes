@@ -1,0 +1,31 @@
+@let recipe = item();
+<mat-card class="recipe-card">
+  <a class="recipe-link" [attr.data-recipe]="recipe.id" (click)="opened.emit()"  [routerLink]="['/recipes', recipe.id]" [queryParams]="params()">
+    <div class="thumbnail" #thumbnail>
+      @defer (on viewport(thumbnail)) {
+        <app-recipe-cover [category]="recipe.category" [path]="recipe.imagePath" [alt]="recipe.imageAlt || ''"/>
+      }
+    </div>
+    <mat-card-content class="recipe-card-content">
+      <h3>{{ recipe.title }}</h3>
+      @if (recipe.description) { <p>{{ recipe.description }}</p> }
+      <mat-chip-set aria-label="Категория и трудност">
+        <mat-chip>{{ categoryLabels[recipe.category] }}</mat-chip>
+        @if (recipe.difficulty) { <mat-chip>{{ recipe.difficulty }}</mat-chip> }
+      </mat-chip-set>
+      @if (recipe.prepMinutes || recipe.cookMinutes || recipe.baseServings) {
+        <div class="meta">
+          @if (recipe.prepMinutes || recipe.cookMinutes) { <span>{{ (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0) }} мин.</span> }
+          @if (recipe.baseServings) { <span>{{ recipe.baseServings }} порции</span> }
+        </div>
+      }
+    </mat-card-content>
+  </a>
+  @if (authorized()) {
+    <button mat-icon-button class="heart" type="button" [disabled]="busy()"
+      (click)="toggle.emit()" [attr.aria-pressed]="favorite()"
+      [attr.aria-label]="favorite() ? 'Премахни от любими' : 'Добави в любими'">
+      <mat-icon fontSet="material-symbols-outlined">favorite</mat-icon>
+    </button>
+  }
+</mat-card>

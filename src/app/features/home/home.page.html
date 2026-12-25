@@ -1,0 +1,12 @@
+<app-catalog #catalog>
+      <nav class="shortcuts" aria-label="Бърз избор">
+        <button type="button" [attr.aria-pressed]="catalog.maxMinutes() === 30" (click)="catalog.setMaxMinutes(catalog.maxMinutes() === 30 ? null : 30)"><mat-icon fontSet="material-symbols-outlined">bolt</mat-icon>До 30 мин</button>
+        <a routerLink="/favorites"><mat-icon fontSet="material-symbols-outlined">favorite</mat-icon>Любими</a>
+        <a routerLink="/" [queryParams]="{category:'salads'}"><mat-icon fontSet="material-symbols-outlined">eco</mat-icon>Салати</a>
+        <a routerLink="/"><mat-icon fontSet="material-symbols-outlined">auto_awesome</mat-icon>Нови</a>
+      </nav>
+<section class="preview">
+      <div class="section-title"><h2>Категории</h2><a mat-button routerLink="/categories">Виж всички</a></div>
+      <app-category-grid [preview]="true" />
+</section>
+</app-catalog>

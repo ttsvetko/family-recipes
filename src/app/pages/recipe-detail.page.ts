@@ -7,7 +7,7 @@ import { RecipeService } from '../data-access/recipes/recipe.service';
 import { ShoppingListService } from '../features/shopping/shopping-list.service';
 import { AuthService } from '../core/auth/auth.service';
 import { MatTabsModule } from '@angular/material/tabs';
-import { RecipeCoverComponent } from '../features/recipes/recipe-cover.component';
+import { RecipeCoverComponent } from '../shared/recipes/recipe-cover/recipe-cover.component';
 import { FavoriteState } from '../data-access/favorites/favorite-state';
 
 import { MatButtonModule } from '@angular/material/button';

@@ -2,7 +2,7 @@ import { Component, inject, signal, HostListener, ChangeDetectionStrategy } from
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { RecipeService } from '../../data-access/recipes/recipe.service';
 import type { Recipe } from '../../domain/recipes/recipe.model';
-import { RecipeCoverComponent } from '../recipes/recipe-cover.component';
+import { RecipeCoverComponent } from '../../shared/recipes/recipe-cover/recipe-cover.component';
 import { StepProgress } from './step-progress';
 import { Countdown } from './countdown';
 

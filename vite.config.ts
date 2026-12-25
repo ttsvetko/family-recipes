@@ -23,7 +23,7 @@ export default defineConfig(({ mode }) => ({
   }],
   optimizeDeps: {
     // Pre-bundle lazy editor dependencies with the Angular runtime on cold dev starts.
-    entries: ['src/main.ts', 'src/app/pages/*.page.ts'],
+    entries: ['src/main.ts', 'src/app/pages/*.page.ts', 'src/app/features/**/*.page.ts'],
     include: [
       '@angular/core', '@angular/common', '@angular/forms',
       '@angular/material/dialog', '@angular/material/autocomplete',

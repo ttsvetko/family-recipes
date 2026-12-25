@@ -1,6 +1,5 @@
 import { categoryLabels, categoryOptions } from '../domain/recipes/categories';
-import { CategoryGridComponent } from '../features/recipes/category-grid.component';
-import { RecipeCoverComponent } from '../features/recipes/recipe-cover.component';
+import { RecipeCardComponent } from '../shared/recipes/recipe-card/recipe-card.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Component, Injectable, afterRenderEffect, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -27,12 +26,13 @@ class CatalogReturn {
 }
 
 @Component({
+  selector: 'app-catalog',
   standalone: true,
-  imports: [CategoryGridComponent, RecipeCoverComponent, FormsModule, RouterLink, MatButtonModule, MatCardModule, MatChip, MatChipSet, MatChipRemove, MatChipLeadingIcon, MatFormFieldModule, MatIconModule, MatInputModule, MatSelect, MatOption],
-  templateUrl: './index.page.html',
-  styleUrl: './index.page.scss',
+  imports: [RecipeCardComponent, FormsModule, RouterLink, MatButtonModule, MatCardModule, MatChip, MatChipSet, MatChipRemove, MatChipLeadingIcon, MatFormFieldModule, MatIconModule, MatInputModule, MatSelect, MatOption],
+  templateUrl: './catalog.page.html',
+  styleUrl: './catalog.page.scss',
 })
-export class IndexPage implements OnInit {
+export class CatalogPage implements OnInit {
   readonly demoMode = environment.useMockData;
   private readonly recipeService = inject(RecipeService);
   private readonly searchService = inject(SearchService);
@@ -41,7 +41,7 @@ export class IndexPage implements OnInit {
   readonly auth = inject(AuthService);
   readonly favorites = inject(FavoriteState);
   readonly favoriteIds = this.favorites.ids;
-  readonly scope = this.route.snapshot.routeConfig?.path === 'favorites' ? 'favorites' : this.route.snapshot.routeConfig?.path === 'mine' ? 'mine' : 'all';
+  readonly scope: 'all'|'mine'|'favorites' = this.route.snapshot.data['scope'] ?? 'all';
   readonly filtersExpanded = signal(false);
 
   readonly categoryLabels = categoryLabels;

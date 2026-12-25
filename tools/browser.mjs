@@ -65,6 +65,10 @@ try {
    console.log(path||'home',issues.length+dark.length);
  }
  await page.goto(base);
+ await page.locator('.shortcuts button').click();
+ await page.waitForURL(/minutes=30/);
+ await page.locator('.shortcuts button').click();
+ await page.waitForURL(base);
  const link=page.locator('.recipe-link').nth(5);
  await link.scrollIntoViewIfNeeded();
  const href=await link.getAttribute('href');
