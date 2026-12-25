@@ -9,7 +9,19 @@ const js=readdirSync(assets).filter(path=>path.endsWith('.js')).map(path=>readFi
 assert(js.includes('demo-family-recipes') && !js.includes('family-recipes-8bbd3'));
 const origin='http://127.0.0.1:4189';
 const base=origin+'/family-recipes/';
-const server=await preview({base:'/family-recipes/',build:{outDir:'dist-demo'},preview:{host:'127.0.0.1',port:4189,strictPort:true}});
+let previous = false;
+const server=await preview({plugins:[{
+  name:'worker-upgrade-test',
+  configurePreviewServer(server){
+    server.middlewares.use((request,response,next)=>{
+      if(request.url==='/outside-scope'){response.setHeader('content-type','text/html');response.end('<title>Upgrade</title>');return;}
+      if(!previous || !request.url.endsWith('/sw.js')) return next();
+      response.setHeader('content-type','application/javascript');
+      response.setHeader('cache-control','no-store');
+      response.end(readFileSync('tools/worker-v3.fixture.js'));
+    });
+  }
+}],base:'/family-recipes/',build:{outDir:'dist-demo'},preview:{host:'127.0.0.1',port:4189,strictPort:true}});
 const browser=await chromium.launch();
 try {
  const context=await browser.newContext({viewport:{width:375,height:812}});
@@ -80,5 +92,29 @@ try {
  await page.locator('form button').click();
  await page.reload();
  await page.getByText('Моркови',{exact:true}).waitFor();
+ await context.setOffline(false);
+ const before=await page.evaluate(()=>localStorage.getItem('family-recipes.shopping-list.v1'));
+ assert(before?.includes('Моркови'));
+ for(const rollback of [true,false]){
+   previous=rollback;
+   await page.evaluate(async () => {
+     const registration=await navigator.serviceWorker.ready;
+     await registration.update();
+   });
+   if(!rollback){
+     await page.waitForFunction(async()=>!!(await navigator.serviceWorker.ready).waiting);
+     assert.equal(await page.evaluate(()=>document.querySelector('.shopping-page')!==null),true);
+     await page.goto(origin+'/outside-scope');
+   }
+   await page.waitForFunction(async isOld=>{
+     const names=await caches.keys();
+     return names.some(name=>name.startsWith('family-recipes:')&&name.endsWith(':v3')===isOld)
+       && !names.some(name=>name.startsWith('family-recipes:')&&name.endsWith(':v3')!==isOld);
+   },rollback);
+   await page.goto(base+'shopping');
+   await page.getByText('Моркови',{exact:true}).waitFor();
+   assert.equal(await page.evaluate(()=>localStorage.getItem('family-recipes.shopping-list.v1')),before);
+ }
+ console.log('Rollback to v3 and upgrade passed');
  assert.deepEqual(failures,[]);
 } finally {await browser.close(); await server.close();}
