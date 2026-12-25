@@ -12,12 +12,19 @@ service firebase.storage {
     }
 
     match /recipe-images/{recipeId}/{fileName} {
+      // Upload precedes creation and cleanup follows deletion of the recipe.
+      function canWriteImage() {
+        return allowedUser() && (
+          !firestore.exists(/databases/(default)/documents/recipes/$(recipeId))
+          || firestore.get(/databases/(default)/documents/recipes/$(recipeId)).data.authorUid == request.auth.uid
+        );
+      }
       allow read: if fileName.matches('main(-[a-zA-Z0-9-]+)?\\.webp');
-      allow create, update: if allowedUser()
+      allow create, update: if canWriteImage()
         && fileName.matches('main(-[a-zA-Z0-9-]+)?\\.webp')
         && request.resource.size < 5 * 1024 * 1024
         && request.resource.contentType in ['image/webp', 'image/jpeg', 'image/png'];
-      allow delete: if allowedUser() && fileName.matches('main(-[a-zA-Z0-9-]+)?\\.webp');
+      allow delete: if canWriteImage() && fileName.matches('main(-[a-zA-Z0-9-]+)?\\.webp');
     }
   }
 }

@@ -10,6 +10,10 @@
   </div>
   <header class="kitchen-banner"><h1>{{ importMode ? (reviewing() ? 'Преглед на рецептата' : 'Импорт от AI') : isEditing() ? 'Редакция на рецепта' : 'Нова рецепта' }}</h1></header>
   @if (loading()) { <p role="status">Зареждане…</p> }
+  @else if (isEditing() && (!loaded() || !ownsDraft())) {
+    <p role="alert">{{ message() || 'Само авторът може да редактира тази рецепта.' }}</p>
+    <a mat-button [routerLink]="['/recipes', recipeId()]">Към рецептата</a>
+  }
   @else if (importMode && !canImport()) {
     <p role="alert">Нямате достъп до импорта с този профил.</p>
   } @else {

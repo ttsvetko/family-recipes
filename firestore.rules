@@ -82,12 +82,13 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
       allow update: if isAllowedFamilyUser()
+        && resource.data.authorUid == request.auth.uid
         && validRecipe(request.resource.data, recipeId)
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['aiImported'])
         && request.resource.data.authorUid == resource.data.authorUid
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.updatedAt == request.time;
-      allow delete: if isAllowedFamilyUser();
+      allow delete: if isAllowedFamilyUser() && resource.data.authorUid == request.auth.uid;
     }
 
     match /users/{userId}/favorites/{recipeId} {

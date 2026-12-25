@@ -377,6 +377,10 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
         this.message.set('Рецептата не е намерена.');
         return;
       }
+      if (!this.ownsDraft() || recipe.authorUid !== this.draftOwner) {
+        this.message.set('Само авторът може да редактира тази рецепта.');
+        return;
+      }
       this.form.patchValue({
         title: recipe.title,
         description: recipe.description ?? '',
@@ -404,7 +408,7 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
     }
   }
 
-  private ownsDraft(): boolean {
+  ownsDraft(): boolean {
     return !!this.draftOwner && this.auth.isAuthorized() && this.auth.currentUser()?.uid === this.draftOwner;
   }
 

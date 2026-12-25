@@ -171,6 +171,25 @@ describe('Firestore recipe rules', () => {
     await assertFails(setDoc(doc(outsiderDb, 'recipes/recipe-1'), recipe('outsider')));
   });
 
+  it('only lets the author change an existing recipe and its photo', async () => {
+    const owner = familyContext();
+    const other = familyContext('second-member');
+    const path = 'recipes/recipe-1';
+    const target = doc(owner.firestore(), path);
+    const foreign = doc(other.firestore(), path);
+    await assertSucceeds(setDoc(target, recipe()));
+    await assertSucceeds(getDoc(foreign));
+    await assertFails(updateDoc(foreign, {title:'Друго', updatedAt:serverTimestamp()}));
+    await assertFails(deleteDoc(foreign));
+    const photo = 'recipe-images/recipe-1/main.webp';
+    const upload = (context: ReturnType<typeof familyContext>) =>
+      uploadBytes(ref(context.storage(), photo), new Uint8Array([1]), {contentType:'image/webp'});
+    await assertSucceeds(upload(owner));
+    await assertFails(upload(other));
+    await assertFails(deleteObject(ref(other.storage(), photo)));
+    await assertSucceeds(deleteObject(ref(owner.storage(), photo)));
+  });
+
   it('checks document id, author, fields and update invariants', async () => {
     const db = familyContext().firestore();
     await assertFails(setDoc(doc(db, 'recipes/different-id'), recipe()));

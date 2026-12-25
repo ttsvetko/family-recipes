@@ -18,7 +18,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function openEditor(id?: string, uid = 'alice') {
+async function openEditor(id?: string, uid = 'alice', authorUid = uid) {
   const snapshot = { data: {}, paramMap: convertToParamMap(id ? { id } : {}) };
   const injector = Injector.create({ providers: [
     { provide: FormBuilder, useValue: new FormBuilder() },
@@ -26,7 +26,7 @@ async function openEditor(id?: string, uid = 'alice') {
     { provide: Router, useValue: {} },
     { provide: AuthService, useValue: { currentUser: () => ({ uid }), isAuthorized: () => true } },
     { provide: RecipeService, useValue: { getById: async () => ({
-      title: id, category: 'main', tags: [], ingredients: [], instructions: [],
+      authorUid, title: id, category: 'main', tags: [], ingredients: [], instructions: [],
     }) } },
     { provide: ImageService, useValue: {} },
     { provide: ImportPermissionService, useValue: {} },
@@ -36,7 +36,7 @@ async function openEditor(id?: string, uid = 'alice') {
   const editor = runInInjectionContext(injector, () => new RecipeEditorPage());
   editor.ngOnInit();
   await vi.advanceTimersByTimeAsync(0);
-  if (id) expect(editor.loaded()).toBe(true);
+  if (id) expect(editor.loaded()).toBe(uid === authorUid);
   return editor;
 }
 
@@ -86,4 +86,11 @@ it('retains unreadable data while the user continues editing',async()=>{
   await edit('A');
   expect(localStorage.getItem(key)).toBe('{broken');
   expect((await openEditor('A')).drafts.warning()).toBeTruthy();
+});
+
+it('blocks direct editor links for another family member', async () => {
+  vi.useFakeTimers();
+  const editor = await openEditor('soup', 'bob', 'alice');
+  expect(editor.message()).toContain('Само авторът');
+  expect(editor.form.controls.title.value).not.toBe('soup');
 });
