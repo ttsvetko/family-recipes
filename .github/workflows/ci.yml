@@ -27,3 +27,4 @@ jobs:
       - run: node tools/check-build.mjs
       - run: npx playwright install --with-deps chromium --only-shell
       - run: npm run test:browser
+      - run: npm run test:family
