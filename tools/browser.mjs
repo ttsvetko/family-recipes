@@ -30,17 +30,25 @@ try {
    await page.evaluate(async()=>{await Promise.allSettled(document.getAnimations().filter(a=>a.playState==='running' && a.effect?.getTiming().iterations===1).map(a=>a.finished));});
    if(process.env.RECIPE_CAPTURES) await page.screenshot({path:process.env.RECIPE_CAPTURES+'/'+(path.replaceAll('/','-')||'home')+'.png'});
    const issues=(await new AxeBuilder({page}).analyze()).violations.filter(v=>['serious','critical'].includes(v.impact));
-   for(const v of issues) failures.push([path,v.id,v.nodes[0].target]);
+   for(const v of issues) failures.push([path,v.id,v.nodes[0].target,v.nodes[0].failureSummary]);
    if(path.endsWith('cook')){
+     await page.getByLabel('Изпълнена стъпка').check();
      await page.getByText('Старт',{exact:true}).click();
      await page.getByText('Пауза',{exact:true}).click();
      await page.getByText('Следваща →').click();
      await page.reload();
      await page.getByText(/Стъпка 2 от/).waitFor();
+     await page.getByText('Изход',{exact:false}).first().click();
+     await page.getByRole('tab',{name:'Стъпки'}).click();
+     assert(await page.locator('.steps-list input').first().isChecked());
    }
    await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
+   await page.evaluate(async () => {
+     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+     await Promise.allSettled(document.getAnimations().filter(a=>a.effect?.getTiming().iterations===1).map(a=>a.finished));
+   });
    const dark=(await new AxeBuilder({page}).analyze()).violations.filter(v=>['serious','critical'].includes(v.impact));
-   for(const v of dark) failures.push([path,'dark',v.id,v.nodes[0].target]);
+   for(const v of dark) failures.push([path,'dark',v.id,v.nodes[0].target,v.nodes[0].failureSummary]);
    await page.emulateMedia({colorScheme:'light',reducedMotion:'no-preference'});
    console.log(path||'home',issues.length+dark.length);
  }

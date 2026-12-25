@@ -1,12 +1,16 @@
-<main [style.--photo]="recipe() ? 'url(food/' + recipe()?.category + '.webp)' : 'none'">
+<main>
   <header><a [routerLink]="['/recipes',id]" queryParamsHandling="preserve">← Изход</a>
     <button (click)="fullscreen()">Цял екран</button></header>
   @if (recipe(); as item) {
+    <app-recipe-cover [category]="item.category" [path]="item.imagePath" alt="" />
     <h1>{{item.title}}</h1>
     <progress [value]="index()+1" [max]="item.instructions.length" aria-label="Напредък"></progress>
     <section aria-live="polite">
       Стъпка {{ index()+1 }} от {{ item.instructions.length }}
       <p>{{item.instructions[index()]?.instruction}}</p>
+      @if (item.instructions[index()]; as step) {
+        <label><input type="checkbox" [checked]="progress.completed().has(step.id)" (change)="progress.toggle(step.id)"> Изпълнена стъпка</label>
+      }
     </section>
     <div>
       <button [disabled]="!index()" (click)="index.set(index()-1); save()">Назад</button>

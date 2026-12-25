@@ -1,4 +1,4 @@
-main {position:fixed;inset:0;z-index:10;overflow:auto;display:flex;flex-direction:column;gap:1rem;padding: max(1rem,env(safe-area-inset-top)) max(1rem,calc(50vw - 28rem)) max(1rem,env(safe-area-inset-bottom));background:linear-gradient(#130c08ad,#130c0888,#130c08f5),var(--photo) center/cover,#23180f;color:white}
+main {position:fixed;inset:0;z-index:10;overflow:auto;display:flex;flex-direction:column;gap:1rem;padding: max(1rem,env(safe-area-inset-top)) max(1rem,calc(50vw - 28rem)) max(1rem,env(safe-area-inset-bottom));isolation:isolate;background:#23180f;color:white}
 header,div {display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.7rem}
 header {justify-content:space-between}
 progress {accent-color:#ff9862;width:100%}
@@ -9,3 +9,5 @@ button:disabled {opacity:.55}
 div button:nth-child(2),div button:nth-child(3){background:#ff9862}
 strong {font-size:1.8rem;font-variant-numeric:tabular-nums}
 small,b {text-align:center}
+app-recipe-cover {position:fixed;inset:0;z-index:-1;aspect-ratio:auto;filter:brightness(.38)}
+input[type=checkbox]{width:1.2rem;height:1.2rem;accent-color:#ff9862;vertical-align:middle}

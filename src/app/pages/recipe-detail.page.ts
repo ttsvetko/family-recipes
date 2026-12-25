@@ -1,3 +1,4 @@
+import { StepProgress } from '../features/cooking/step-progress';
 import { categoryIcons, categoryLabels } from '../domain/recipes/categories';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -35,7 +36,8 @@ export class RecipeDetailPage implements OnInit {
   readonly error = signal<string | null>(null);
   readonly servings = signal(1);
   readonly checkedIngredients = signal(new Set<string>());
-  readonly completedSteps = signal(new Set<string>());
+  private readonly progress = new StepProgress(this.route.snapshot.paramMap.get('id')!);
+  readonly completedSteps = this.progress.completed;
   readonly copyMessage = signal('');
   readonly returnParams = this.route.snapshot.queryParams;
   readonly returnPath = this.returnParams['scope'] === 'mine' ? '/mine' : this.returnParams['scope'] === 'favorites' ? '/favorites' : '/';
@@ -67,7 +69,7 @@ export class RecipeDetailPage implements OnInit {
   }
 
   toggleStep(id: string): void {
-    this.completedSteps.update((current) => toggleSetValue(current, id));
+    this.progress.toggle(id);
   }
 
   async copyIngredients(recipe: Recipe): Promise<void> {

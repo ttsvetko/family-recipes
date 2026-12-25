@@ -2,14 +2,17 @@ import { Component, inject, signal, HostListener, ChangeDetectionStrategy } from
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { RecipeService } from '../../data-access/recipes/recipe.service';
 import type { Recipe } from '../../domain/recipes/recipe.model';
+import { RecipeCoverComponent } from '../recipes/recipe-cover.component';
+import { StepProgress } from './step-progress';
 import { Countdown } from './countdown';
 
 @Component({
-  standalone: true, imports:[RouterLink], changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: true, imports:[RouterLink,RecipeCoverComponent], changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl:'./cooking.page.html', styleUrl:'./cooking.page.scss'
 })
 export class CookingPage {
   readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
+  readonly progress = new StepProgress(this.id);
   readonly recipe = signal<Recipe|null>(null);
   readonly message = signal('Зареждане…');
   readonly index = signal(0);

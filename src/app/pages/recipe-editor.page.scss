@@ -32,7 +32,7 @@ form:has(.edit-actions) { padding-bottom:5rem; }
   box-shadow:var(--mat-sys-level2);
 }
 @media (max-width:760px) {
-  .edit-actions { inset-inline:0; bottom:var(--mobile-nav-space); border-radius:0; }
+  .edit-actions { inset-inline:0; bottom:env(safe-area-inset-bottom); border-radius:0; }
 }
 .paste-preview { margin: .5rem 0 1rem; padding: 1rem; border-radius: var(--mat-sys-corner-large); background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
 .paste-preview ul { margin: .5rem 0 1rem; padding-left: 1.25rem; }

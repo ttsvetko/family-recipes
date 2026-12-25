@@ -8,3 +8,4 @@
 .destination:nth-child(3) mat-icon {color:inherit}
 @media(min-width:761px){.app-container mat-sidenav {width:15rem}}
 
+@media(max-width:760px){mat-sidenav-content {margin-inline:0 !important}}
