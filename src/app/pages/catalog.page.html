@@ -3,12 +3,13 @@
   <section class="catalog" aria-label="Каталог с рецепти">
     <h1>{{ scope === 'favorites' ? 'Любими рецепти' : scope === 'mine' ? 'Моите рецепти' : 'Какво ще готвим днес?' }}</h1>
     <div class="search-row">
-      <mat-form-field class="search-field" appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Търсене</mat-label>
-        <mat-icon matIconPrefix fontSet="material-symbols-outlined" aria-hidden="true">search</mat-icon>
-        <input matInput type="search" aria-label="Търсене на рецепта или съставка" placeholder="Рецепта или съставка" [ngModel]="query()" (ngModelChange)="setQuery($event)" />
-      </mat-form-field>
-      <button mat-stroked-button type="button" (click)="toggleFilters()" [attr.aria-expanded]="filtersExpanded()" aria-controls="catalog-filters"><mat-icon fontSet="material-symbols-outlined">tune</mat-icon>Филтри</button>
+      <label class="search-field">
+        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">search</mat-icon>
+        <input type="search" aria-label="Търсене на рецепта или съставка" placeholder="Търси рецепта…" [ngModel]="query()" (ngModelChange)="setQuery($event)" />
+      </label>
+      <button type="button" aria-label="Филтри" (click)="toggleFilters()" [attr.aria-expanded]="filtersExpanded()" aria-controls="catalog-filters">
+        <mat-icon fontSet="material-symbols-outlined">tune</mat-icon>
+      </button>
     </div>
     @defer (when filtersExpanded()) {
       @if (filtersExpanded()) {
@@ -64,7 +65,7 @@
           </mat-card-content>
         </mat-card>
       } @else {
-        <h2>{{ sort() === 'newest' && !query() && !category() && !tag() && !maxMinutes() ? 'Последно добавени' : 'Резултати' }} ({{results().length}})</h2>
+        <h2>{{ sort() === 'newest' && !query() && !category() && !tag() && !maxMinutes() ? 'Нови рецепти' : 'Резултати' }} ({{results().length}})</h2>
         @if (isPartial()) { <p class="catalog-message">Показани са първите 500 рецепти. Стеснете търсенето с филтрите.</p> }
         <div class="recipe-grid">
           @for (recipe of results().slice(0,visibleCount()); track recipe.id) {

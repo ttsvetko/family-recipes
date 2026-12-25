@@ -1,1 +1,3 @@
-main { width:min(100% - 2rem,72rem); margin:1.25rem auto; }
+main {width:min(100% - 2rem,65rem);margin:1rem auto;position:relative}
+h1 {text-align:center;letter-spacing:-.04em;font-weight:800;font-size:1.55rem;margin:1.5rem 0}
+h1::after {content:'';position:absolute;right:0;top:-1rem;width:18%;max-width:7rem;height:3.5rem;background:linear-gradient(145deg,#c1d344,#efe897);border-radius:80% 20% 60% 25%;transform:rotate(-12deg)}

@@ -1,11 +1,16 @@
 <div class="categories" [class.preview]="preview()">
   @for (option of (preview() ? options.slice(0,3) : options); track option.value) {
-    <mat-card>
+    <mat-card [attr.data-food]="option.value">
       <a routerLink="/" [queryParams]="{ category: option.value }">
         <div class="thumbnail">
-          <img [src]="'food/' + option.value + '.webp'" alt="" loading="lazy">
+          <img [src]="(preview() ? 'food/' : 'dishes/') + option.value + '.webp'" alt="" loading="lazy">
         </div>
-        <strong>{{ option.label }}</strong>
+        <div class="caption">
+          <strong>{{ option.label }}</strong>
+          @if (counts()[option.value] !== undefined) {
+            <small>{{ counts()[option.value] }} {{ counts()[option.value] === 1 ? 'рецепта' : 'рецепти' }}</small>
+          }
+        </div>
       </a>
     </mat-card>
   }

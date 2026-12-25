@@ -20,7 +20,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin || !url.pathname.startsWith(ROOT)) return;
   const navigation = request.mode === 'navigate';
-  const optional = url.pathname.startsWith(ROOT + 'food/');
+  const optional = ['food/', 'dishes/'].some(dir => url.pathname.startsWith(ROOT + dir));
   if (!navigation && !optional && !SHELL.includes(url.pathname)) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);

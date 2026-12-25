@@ -1,7 +1,7 @@
 import { Component, input } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { RouterLink } from '@angular/router';
-import { categoryOptions } from '../../domain/recipes/categories';
+import { categoryOptions, type RecipeCategory } from '../../domain/recipes/categories';
 
 @Component({
   selector: 'app-category-grid',
@@ -11,7 +11,9 @@ import { categoryOptions } from '../../domain/recipes/categories';
   styleUrl: './category-grid.component.scss',
 })
 export class CategoryGridComponent {
-  readonly options = categoryOptions;
+  readonly options = [...categoryOptions].sort((a,b) =>
+    Number(b.value === 'salads') - Number(a.value === 'salads'));
+  readonly counts = input<Partial<Record<RecipeCategory, number>>>({});
 
   readonly preview = input(false);
 }

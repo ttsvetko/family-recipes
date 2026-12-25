@@ -34,6 +34,7 @@ try {
  for(const path of ['', 'categories','recipes/mock-tarator','recipes/mock-tarator/cook','shopping','settings','login','about']){
    await page.goto(base+path);
    await page.locator(path===''?'.recipe-card':path.endsWith('cook')?'progress':'main h1').first().waitFor();
+   if(path==='categories') await page.locator('[data-food=salads] small').waitFor();
    await page.evaluate(()=>document.fonts.ready);
    for(const width of [320,360,375,390,430,600,768,900,1024,1280,1440,1920]){
      await page.setViewportSize({width,height:812});
