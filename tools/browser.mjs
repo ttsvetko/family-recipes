@@ -36,9 +36,18 @@ try {
    await page.locator(path===''?'.recipe-card':path.endsWith('cook')?'progress':'main h1').first().waitFor();
    if(path==='categories') await page.locator('[data-food=salads] small').waitFor();
    await page.evaluate(()=>document.fonts.ready);
-   for(const width of [320,360,375,390,430,600,768,900,1024,1280,1440,1920]){
+   for(const width of [320,360,375,390,391,430,600,601,768,900,1024,1280,1440,1920]){
      await page.setViewportSize({width,height:812});
      if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)) failures.push(path+' overflow '+width);
+     if(path===''){
+       const layout=await page.locator('.recipe-link').first().evaluate(link=>{
+         const image=link.querySelector('.thumbnail').getBoundingClientRect();
+         const content=link.querySelector('.recipe-card-content').getBoundingClientRect();
+         return {horizontal:image.right<=content.left,fullWidth:link.clientWidth===link.closest('.recipe-grid').clientWidth};
+       });
+       assert.equal(layout.horizontal,width<=600,'Recipe orientation at '+width);
+       if(width<=600) assert(layout.fullWidth,'Single recipe column at '+width);
+     }
    }
    await page.setViewportSize({width:375,height:812});
    await page.evaluate(async()=>{await Promise.allSettled(document.getAnimations().filter(a=>a.playState==='running' && a.effect?.getTiming().iterations===1).map(a=>a.finished));});

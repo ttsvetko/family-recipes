@@ -15,8 +15,8 @@
       </div>
       @if (recipe.prepMinutes || recipe.cookMinutes || recipe.baseServings) {
         <div class="meta">
-          @if (recipe.prepMinutes || recipe.cookMinutes) { <span>{{ (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0) }} мин.</span> }
-          @if (recipe.baseServings) { <span>{{ recipe.baseServings }} порции</span> }
+          @if (recipe.prepMinutes || recipe.cookMinutes) { <span><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">schedule</mat-icon>{{ (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0) }} мин.</span> }
+          @if (recipe.baseServings) { <span><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">restaurant</mat-icon>{{ recipe.baseServings }} порции</span> }
         </div>
       }
     </mat-card-content>

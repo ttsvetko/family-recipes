@@ -50,10 +50,7 @@ h2 {font-weight:800;letter-spacing:-.03em}
 .catalog h1::after {width:75%;height:.5rem}
 .catalog h2 {font-size:clamp(1.15rem,4vw,1.5rem);margin:.65rem 0}
 @media(max-width:600px){
-  .recipe-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;margin-top:.65rem}
-}
-@media (max-width:390px) {
-  .recipe-grid {grid-template-columns:minmax(0,1fr);gap:.55rem}
+  .recipe-grid {grid-template-columns:minmax(0,1fr);gap:.65rem;margin-top:.65rem}
 }
 .catalog > h2::after {
   content:'';

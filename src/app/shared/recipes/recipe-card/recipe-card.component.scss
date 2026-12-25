@@ -4,7 +4,8 @@
 .recipe-link {
   flex:1;
   display:grid;
-  grid-template-columns:clamp(5.25rem, 29%, 9rem) minmax(0, 1fr);
+  grid-template-columns:1fr;
+  grid-template-rows:auto 1fr;
   color:inherit;
   text-decoration:none;
 }
@@ -24,27 +25,33 @@ h3 { font:var(--mat-sys-title-medium); font-weight:700; margin:0; }
 }
 .meta { justify-content:start; gap:.25rem .75rem; color:var(--mat-sys-on-surface-variant); font:var(--mat-sys-body-small); }
 .heart { position:absolute; top:.25rem; right:.25rem; }
-.recipe-link {grid-template-columns:1fr;grid-template-rows:auto 1fr}
 .recipe-card {border-radius:var(--radius-card);background:var(--card)}
 .thumbnail {aspect-ratio:1.85}
 .recipe-card-content {align-content:start}
 .recipe-card h3 {font-size:1.25rem;line-height:1.25}
 .recipe-card .heart {background:var(--paper)}
-@media(max-width:600px){
- .recipe-card {border-radius:1.25rem}
- .recipe-card .thumbnail {min-height:0;aspect-ratio:1.25}
- .recipe-card .recipe-card-content {padding:.7rem;align-content:start}
- .recipe-card h3 {font-size:1rem;padding:0}
- .recipe-card p {display:none}
- .recipe-card .meta {font-size:.75rem}
-}
-
 .labels {display:flex;align-items:center;gap:.3rem .6rem;flex-wrap:wrap;font-size:.8rem}
-@media (max-width:390px) {
-  .recipe-link {grid-template-columns:26% minmax(0,1fr);grid-template-rows:auto}
-  .recipe-card .thumbnail {aspect-ratio:auto}
-  .recipe-card .recipe-card-content {padding:.5rem .65rem;gap:.18rem;align-content:center}
-  .recipe-card h3 {overflow-wrap:anywhere;font-size:.95rem}
-  .recipe-card:has(.heart) .recipe-card-content {padding-inline-end:3.25rem}
-  .recipe-card:has(.heart) h3 {padding:0}
+.meta mat-icon { display:none; }
+
+@media (max-width:600px) {
+  .recipe-card { border-radius:1.25rem; }
+  .recipe-link {
+    grid-template-columns:clamp(5rem, 28%, 6.875rem) minmax(0, 1fr);
+    grid-template-rows:auto;
+  }
+  .recipe-card .thumbnail { min-height:6.25rem; aspect-ratio:auto; border-radius:1rem; }
+  .recipe-card .recipe-card-content { padding:.55rem .7rem; gap:.25rem; align-content:center; }
+  .recipe-card h3 {
+    font-size:1rem;
+    overflow-wrap:anywhere;
+    display:-webkit-box;
+    -webkit-box-orient:vertical;
+    -webkit-line-clamp:2;
+    overflow:hidden;
+  }
+  .recipe-card:has(.heart) h3 { padding-inline-end:2.5rem; min-height:2.25rem; }
+  .recipe-card p { display:none; }
+  .recipe-card .meta { font-size:.75rem; gap:.25rem .6rem; }
+  .meta span { display:inline-flex; align-items:center; gap:.2rem; }
+  .meta mat-icon { display:inline-block; font-size:1rem; width:1rem; height:1rem; }
 }
