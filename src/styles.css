@@ -1,5 +1,5 @@
 * { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; font-family: Roboto, "Helvetica Neue", sans-serif; color: var(--mat-sys-on-background); background: var(--mat-sys-background); }
+body { margin: 0; min-width: 320px; font-family: 'Manrope Variable', "Helvetica Neue", sans-serif; color: var(--mat-sys-on-background); background: var(--mat-sys-background); }
 body:has(.cooking-dialog[open]) { overflow: hidden; }
 @media (pointer: coarse) {
   input, textarea, select { font-size: max(16px, 1em); }

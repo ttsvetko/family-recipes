@@ -5,7 +5,7 @@ html {
   color-scheme: light dark;
   @include mat.theme((
     color: mat.$orange-palette,
-    typography: (Roboto, Arial, sans-serif),
+    typography: ('Manrope Variable', Arial, sans-serif),
     density: 0,
   ));
   @include mat.theme-overrides((

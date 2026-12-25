@@ -1,6 +1,6 @@
 <mat-toolbar class="app-toolbar">
   <button mat-icon-button class="menu-button" type="button" (click)="toggleMenu()" [attr.aria-label]="menuOpen() ? 'Скрий менюто' : 'Отвори менюто'" aria-controls="main-drawer" [attr.aria-expanded]="menuOpen()"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">menu</mat-icon></button>
-  <a class="site-name" routerLink="/"><img src="icon.svg" width="30" height="30" alt="" />Рецепти</a>
+  <a class="site-name" routerLink="/"><img src="icons/app-192.png" width="30" height="30" alt="" />Рецепти</a>
   <span class="toolbar-spacer"></span>
   <div class="header-account">
     @if (auth.currentUser(); as user) {

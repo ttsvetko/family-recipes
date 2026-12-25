@@ -14,14 +14,27 @@
     </script>
     <meta name="description" content="Търсене и запазване на рецепти." />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:FILL@0..1" />
+    <link rel="icon" href="/icons/app-32.png">
+    <link rel="apple-touch-icon" href="/icons/app-180.png">
+    <meta name="theme-color" content="#faf7f0">
+    <style>
+      html {color-scheme:light dark} html[data-theme=dark]{color-scheme:dark} html[data-theme=light]{color-scheme:light}
+      #launch {display:grid;place-content:center;justify-items:center;gap:1rem;height:100dvh;background:light-dark(#faf7f0,#191914);font:1.1rem system-ui}
+      #launch img {border-radius:26%} #launch strong {font-size:3rem; text-decoration:underline #ff6b22 5px;text-underline-offset:.25em}
+    </style>
   </head>
-  <body>
-    <app-root></app-root>
+  <body style="margin:0">
+    <app-root><div id="launch" role="status"><img src="/icons/app-192.png" width="92" height="92" alt=""><strong>Рецепти</strong>Твоят кулинарен вдъхновител</div></app-root>
+    <script>
+      function failed() {
+        const retry=document.createElement('button');
+        retry.textContent='Зареждането не успя. Опитайте отново';
+        retry.onclick=()=>location.reload();
+        document.querySelector('app-root').replaceChildren(retry);
+      }
+      window.addEventListener('bootstrap-error',failed);
+      window.addEventListener('error',e=>{if(e.target instanceof HTMLScriptElement && document.querySelector('#launch')) failed()},true);
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
