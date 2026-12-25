@@ -1,11 +1,29 @@
 <main>
   <h1>Настройки</h1>
   <h2 id="theme">Тема</h2>
-  <mat-radio-group aria-labelledby="theme" [value]="preferences.theme()" (change)="preferences.select($event.value)">
-    <mat-radio-button value="system">Според устройството</mat-radio-button>
-    <mat-radio-button value="light">Светла</mat-radio-button>
-    <mat-radio-button value="dark">Тъмна</mat-radio-button>
-  </mat-radio-group>
+  <div class="themes" role="radiogroup" aria-labelledby="theme">
+    @for (option of themes; track option.value) {
+      <label>
+        <input type="radio" name="theme" [value]="option.value"
+          [checked]="preferences.theme() === option.value" (change)="preferences.select(option.value)" />
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          @switch (option.value) {
+            @case ('system') {
+              <rect x="2" y="3" width="20" height="14" rx="2"/>
+              <path d="M12 17v4M8 21h8"/>
+            }
+            @case ('light') {
+              <circle cx="12" cy="12" r="5"/>
+              <path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"/>
+            }
+            @case ('dark') { <path d="M21 15A9.5 9.5 0 0 1 9 3a9.5 9.5 0 1 0 12 12Z"/> }
+          }
+        </svg>
+        {{ option.label }}
+      </label>
+    }
+  </div>
   @if (!installation.installed()) {
     @if (installation.offer()) {
       <button (click)="installation.install()">Инсталирай приложението</button>

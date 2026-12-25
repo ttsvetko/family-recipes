@@ -3,24 +3,40 @@ main {
   margin: 2rem auto;
 }
 
-mat-radio-group {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
-  background: var(--card);
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: var(--radius-card);
-  padding: .75rem;
-  gap: .5rem;
+h2 {margin-bottom:.5rem;font-size:1.1rem}
+.themes {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  border-radius:1.5rem;
+  color:var(--ink);
+  background:var(--card);
+  box-shadow:0 3px 12px #48240120,inset 0 0 0 1px #97625226;
 }
-
-mat-radio-button {
-  display: flex;
-  align-items: center;
-  min-height: 3rem;
-  border-radius: 1rem;
+label {
+  display:grid;
+  position:relative;
+  justify-items:center;
+  align-content:center;
+  gap:.25rem;
+  min-height:4.5rem;
+  border-radius:1.45rem;
+  font-size:clamp(.75rem,3.5vw,.9rem);
+  font-weight:750;
+  cursor:pointer;
 }
-
-mat-radio-button:has(input:checked) {
-  background: color-mix(in srgb, var(--brand) 16%, var(--card));
+input {position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+label:has(:checked) {
+  color:white;
+  background:linear-gradient(150deg,#ff8912,#ef4900 75%);
+  text-shadow:0 1px 3px #8a2600;
+  box-shadow:0 3px 10px #f54d0026;
 }
+label:has(:focus-visible) {outline:3px solid var(--action);outline-offset:3px}
+label:not(:has(:checked)) + label:not(:has(:checked))::before {
+  content:'';
+  position:absolute;
+  inset:16% auto 16% 0;
+  border-left:1px solid var(--mat-sys-outline-variant);
+}
+@media (forced-colors:active) {label:has(:checked) {border:2px solid Highlight}}
 button {margin-top:2rem;padding:1rem;border-radius:2rem;border:none;background:var(--action);color:var(--mat-sys-on-primary);font:inherit;cursor:pointer}
