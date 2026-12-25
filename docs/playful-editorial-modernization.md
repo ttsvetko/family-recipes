@@ -1,6 +1,8 @@
 # Рецепти — Playful Editorial
 
-Modernization blueprint • baseline `df98312` • proposed, awaiting implementation approval
+Modernization blueprint • baseline `df98312` • implementation started by user approval • release remains gated
+
+Implementation progress and verification are recorded in [modernization-progress.md](modernization-progress.md).
 
 ## 1. Executive summary
 
@@ -1015,7 +1017,7 @@ Playful Editorial, Bulgarian, mobile-first responsiveness, three theme preferenc
 
 ### Proposed implementation decisions
 
-|Area|Recommendation awaiting approval|
+|Area|Approved implementation direction|
 |---|---|
 |Framework|Angular Material 3, CDK and custom editorial presentation|
 |Typography and icons|Local Manrope and Material Symbols Outlined|
@@ -1028,7 +1030,7 @@ Playful Editorial, Bulgarian, mobile-first responsiveness, three theme preferenc
 
 Prioritize isolated regression protection, architecture and branding, shared components, navigation and discovery, detail and cooking, editing and import, shopping and supporting screens, then accessibility, installed use and release verification.
 
-This document authorizes no implementation, dependency installation, production migration or deployment. Product requirements include the existing permitted import workflow and the generated PWA icon shared with the launch screen. Framework, font, visual assets and future test tooling remain proposed until implementation approval.
+The user authorized implementation of this plan on 2026-12-24. Production migration and deployment still require separate release approval. Product requirements include the existing permitted import workflow and the generated PWA icon shared with the launch screen. Implementation follows the proposed framework, font, visual assets and test tooling.
 
 ## 23. PWA installation, generated icon and launch screen — required
 
