@@ -1,9 +1,10 @@
+import { RecipeFormFactory, createId } from '../features/recipe-editor/recipe-form';
 import { ConfirmationDialogComponent } from '../design-system/components/confirmation-dialog/confirmation-dialog.component';
 import { localDraftSchema, type LocalDraft as ImportDraft } from '../domain/recipes/local-draft';
 import { MatDialog } from '@angular/material/dialog';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { Component, computed, DestroyRef, HostListener, inject, OnDestroy, OnInit, signal } from '@angular/core';
-import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { debounceTime, firstValueFrom } from 'rxjs';
@@ -13,7 +14,7 @@ import { ImportWarningsComponent } from '../features/recipes/import-warnings.com
 import { reviewWarnings } from '../features/recipes/ai-import';
 import { ImportPermissionService } from '../core/auth/import-permission.service';
 import { AuthService } from '../core/auth/auth.service';
-import { categoryOptions, RecipeCategory } from '../domain/recipes/categories';
+import { categoryOptions } from '../domain/recipes/categories';
 import { RecipeDraft, RecipeService } from '../data-access/recipes/recipe.service';
 import { ImageService, ProcessedImage } from '../data-access/images/image.service';
 import { MatButtonModule } from '@angular/material/button';
@@ -38,7 +39,7 @@ interface PasteIngredient {
   styleUrl: './recipe-editor.page.scss',
 })
 export class RecipeEditorPage implements OnInit, OnDestroy {
-  private readonly fb = inject(FormBuilder);
+  private readonly factory = new RecipeFormFactory(inject(FormBuilder));
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly recipes = inject(RecipeService);
@@ -124,9 +125,9 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
       cookMinutes: item.cookMinutes ?? null, baseServings: item.baseServings, notes: item.notes ?? '',
     });
     this.ingredients.clear();
-    item.ingredients.forEach(ingredient => this.ingredients.push(this.createIngredientGroup(ingredient)));
+    item.ingredients.forEach(ingredient => this.ingredients.push(this.factory.createIngredientGroup(ingredient)));
     this.instructions.clear();
-    item.instructions.forEach(step => this.instructions.push(this.createStepGroup(step)));
+    item.instructions.forEach(step => this.instructions.push(this.factory.createStepGroup(step)));
     this.form.markAsDirty();
     this.form.markAllAsTouched();
     this.saveDraft();
@@ -148,21 +149,9 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
   private readonly dialog = inject(MatDialog);
   readonly loaded = signal(false);
   readonly processing = signal(false);
-  readonly levels = ['Лесна','Средна','Трудна'] as const;
+  readonly levels = this.factory.levels;
   readonly measures = ['г','кг','мл','л','бр.','ч.л.','с.л.','ч.ч.','щипка','връзка'];
-  readonly form = this.fb.group({
-    difficulty: this.fb.control<typeof this.levels[number] | null>(null),
-    title: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(160)]],
-    description: ['', Validators.maxLength(2000)],
-    category: this.fb.control<RecipeCategory>('other', Validators.required),
-    tags: [''],
-    prepMinutes: this.fb.control<number | null>(null, Validators.pattern(/^[0-9]+$/)),
-    cookMinutes: this.fb.control<number | null>(null, Validators.pattern(/^[0-9]+$/)),
-    baseServings: this.fb.control<number | null>(null, [Validators.min(1), Validators.max(100)]),
-    ingredients: this.fb.array([this.createIngredientGroup()]),
-    instructions: this.fb.array([this.createStepGroup()]),
-    notes: ['', Validators.maxLength(4000)],
-  });
+  readonly form = this.factory.build();
 
   get ingredients(): FormArray { return this.form.controls.ingredients; }
   get instructions(): FormArray { return this.form.controls.instructions; }
@@ -257,9 +246,9 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
     rows.markAsDirty();
   }
 
-  addIngredient(): void { this.form.markAsDirty(); this.ingredients.push(this.createIngredientGroup()); }
+  addIngredient(): void { this.form.markAsDirty(); this.ingredients.push(this.factory.createIngredientGroup()); }
   removeIngredient(index: number): void { this.form.markAsDirty(); this.ingredients.removeAt(index); }
-  addStep(): void { this.form.markAsDirty(); this.instructions.push(this.createStepGroup()); }
+  addStep(): void { this.form.markAsDirty(); this.instructions.push(this.factory.createStepGroup()); }
   removeStep(index: number): void { this.form.markAsDirty(); this.instructions.removeAt(index); }
 
   setPasteText(event: Event): void {
@@ -276,7 +265,7 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
   confirmPaste(): void {
     this.form.markAsDirty();
     for (const item of this.pastePreview()) {
-      this.ingredients.push(this.createIngredientGroup({ ...item, scalable: true }));
+      this.ingredients.push(this.factory.createIngredientGroup({ ...item, scalable: true }));
     }
     this.pastePreview.set([]);
     this.pasteText.set('');
@@ -424,9 +413,9 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
         try { this.imagePreview.set(await this.images.downloadUrl(recipe.imagePath)); } catch { /* Editing stays available without a preview. */ }
       }
       this.ingredients.clear();
-      recipe.ingredients.forEach((ingredient) => this.ingredients.push(this.createIngredientGroup(ingredient)));
+      recipe.ingredients.forEach((ingredient) => this.ingredients.push(this.factory.createIngredientGroup(ingredient)));
       this.instructions.clear();
-      recipe.instructions.forEach((step) => this.instructions.push(this.createStepGroup(step)));
+      recipe.instructions.forEach((step) => this.instructions.push(this.factory.createStepGroup(step)));
       this.loaded.set(true);
     } catch (error: unknown) {
       this.message.set(error instanceof Error ? error.message : 'Рецептата не може да се зареди.');
@@ -480,9 +469,9 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
       prepMinutes: draft.prepMinutes, cookMinutes: draft.cookMinutes, baseServings: draft.baseServings, notes: draft.notes,
     });
     this.ingredients.clear();
-    draft.ingredients.forEach((ingredient) => this.ingredients.push(this.createIngredientGroup(ingredient)));
+    draft.ingredients.forEach((ingredient) => this.ingredients.push(this.factory.createIngredientGroup(ingredient)));
     this.instructions.clear();
-    draft.instructions.forEach((step) => this.instructions.push(this.createStepGroup(step)));
+    draft.instructions.forEach((step) => this.instructions.push(this.factory.createStepGroup(step)));
     this.form.markAsDirty();
   }
 
@@ -512,27 +501,6 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
     catch { /* The remote operation has already completed. */ }
   }
 
-  private createIngredientGroup(initial?: Partial<{ id: string; name: string; amount: number | null; unit: string; preparation: string; quantityText: string; scalable: boolean }>) {
-    return this.fb.group({
-      id: [initial?.id ?? createId()],
-      name: [initial?.name ?? '', [Validators.maxLength(120), Validators.pattern(/\S/)]],
-      amount: this.fb.control<number | null>(initial?.amount ?? null),
-      unit: [initial?.unit ?? ''],
-      preparation: [initial?.preparation ?? ''],
-      quantityText: [initial?.quantityText ?? '', Validators.pattern(/\S/)],
-      scalable: [initial?.scalable ?? true],
-    });
-  }
-
-  private createStepGroup(initial?: Partial<{ id: string; instruction: string }>) {
-    return this.fb.group({ id: [initial?.id ?? createId()], instruction: [initial?.instruction ?? '', Validators.maxLength(4000)] });
-  }
-}
-
-function createId(): string {
-  return typeof crypto !== 'undefined' && 'randomUUID' in crypto
-    ? crypto.randomUUID()
-    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
 function parseIngredientLine(line: string): PasteIngredient {

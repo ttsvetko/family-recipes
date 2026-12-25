@@ -44,3 +44,8 @@ form:has(.edit-actions) { padding-bottom:5rem; }
 .image-preview { display: block; width: min(100%, 28rem); max-height: 22rem; object-fit: cover; border-radius: var(--mat-sys-corner-medium); margin-top: .75rem; }
 .image-size { color: var(--mat-sys-on-surface-variant); }
 @media (max-width: 600px) { .editor-page { width: calc(100% - 1rem); } .two-columns, .ingredient-fields { grid-template-columns: minmax(0, 1fr); } .ingredient-fields { padding: .75rem; } }
+form mat-card {background:var(--card);border-radius:var(--radius-card)}
+h1 {font-weight:800;letter-spacing:-.04em}
+.photo-action {border:2px dashed var(--mat-sys-outline-variant);border-radius:1.25rem;padding:1rem}
+@media(max-width:420px){.two-columns{grid-template-columns:1fr}}
+
