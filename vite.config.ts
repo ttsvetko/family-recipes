@@ -21,10 +21,12 @@ export default defineConfig(({ mode }) => ({
     dedupe: ['@angular/core', '@angular/common', '@angular/forms', '@angular/cdk', '@angular/material'],
     alias: [
       {
-        find: /^(?:\.\.\/)+environments\/environment$/,
+        find: /^(?:\.\.?\/)+environments\/environment$/,
         replacement: fileURLToPath(
           new URL(
-            mode === 'production'
+            mode === 'demo'
+              ? './src/environments/environment.demo.ts'
+              : mode === 'production'
               ? './src/environments/environment.prod.ts'
               : './src/environments/environment.ts',
             import.meta.url,

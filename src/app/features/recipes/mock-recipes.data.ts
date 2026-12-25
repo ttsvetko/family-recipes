@@ -1,6 +1,7 @@
 import { normalizeSearchText, type Recipe } from './recipe.model';
 
-const now = Date.now();
+// Fixed reference time keeps sorting and visual fixtures reproducible.
+const now = Date.UTC(2026, 0, 1);
 const makeRecipe = (
   id: string,
   title: string,
@@ -24,7 +25,7 @@ const makeRecipe = (
   category,
   tags,
   prepMinutes,
-  cookMinutes,
+  ...(cookMinutes > 0 ? { cookMinutes } : {}),
   baseServings,
   ingredients: ingredients.map(([name, amount, unit, quantityText], index) => ({
     id: `${id}-ingredient-${index + 1}`,

@@ -6,6 +6,8 @@ let cachedApp: ReturnType<typeof initializeApp> | null | undefined;
 let authEmulatorConnected = false;
 
 export function getFirebaseApp() {
+  // Mock mode must not initialize any Firebase client, even with real credentials.
+  if (environment.useMockData) return null;
   if (cachedApp !== undefined) return cachedApp;
   if (typeof window === 'undefined') return (cachedApp = null);
 
