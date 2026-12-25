@@ -1,0 +1,54 @@
+import '@angular/compiler';
+import { Injector, runInInjectionContext } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { expect, it, vi } from 'vitest';
+import { RecipeService } from './recipe.service';
+import { SearchService } from '../../features/recipes/search.service';
+
+const read = vi.hoisted(() => vi.fn());
+vi.mock('../../core/firebase/firestore.client', () => ({ getFirebaseFirestore: () => ({}) }));
+vi.mock('firebase/firestore', () => ({
+  collection: vi.fn(),
+  orderBy: vi.fn(),
+  limit: (size: number) => ({ size }),
+  startAfter: (last: { index: number }) => ({ offset: last.index + 1 }),
+  query: (...args: unknown[]) => Object.assign({ offset: 0 }, ...args),
+  getDocs: read,
+}));
+
+it('loads only one initial batch and can find an ingredient beyond recipe 1000', async () => {
+  const docs = Array.from({ length: 1050 }, (_, index) => ({
+    index,
+    data: () => ({
+      id: String(index),
+      title: 'Супа',
+      normalizedTitle: 'супа',
+      tags: [],
+      category: 'soups',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      authorUid: 'member',
+      schemaVersion: 1,
+      instructions: [],
+      ingredients:
+        index === 1049 ? [{ id: 'a', name: 'праз', amount: 1, unit: 'бр.', scalable: true }] : [],
+    }),
+  }));
+  read.mockImplementation(({ offset, size }) => ({
+    docs: docs.slice(offset, offset + size),
+    size: Math.min(size, docs.length - offset),
+  }));
+  const service = runInInjectionContext(
+    Injector.create({ providers: [{ provide: HttpClient, useValue: {} }] }),
+    () => new RecipeService(),
+  );
+  let page = await service.listCatalog();
+  expect(read).toHaveBeenCalledOnce();
+  expect(page.recipes).toHaveLength(24);
+  while (page.cursor && read.mock.calls.length < 20) page = await service.listCatalog(page);
+  expect(page.recipes.map((r) => r.id)).toEqual(docs.map((d) => String(d.index)));
+  expect(new SearchService().searchLoadedRecipes(page.recipes, { query: 'праз' })[0]?.id).toBe(
+    '1049',
+  );
+  expect(await service.listCatalog()).toBe(page);
+});

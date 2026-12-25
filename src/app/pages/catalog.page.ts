@@ -1,11 +1,11 @@
 import { categoryLabels, categoryOptions } from '../domain/recipes/categories';
 import { RecipeCardComponent } from '../shared/recipes/recipe-card/recipe-card.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Component, Injectable, afterRenderEffect, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, Injectable, afterRenderEffect, effect, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Recipe, RecipeCategory, recipeSchema } from '../domain/recipes/recipe.model';
-import { RecipeService } from '../data-access/recipes/recipe.service';
+import { RecipeService, type RecipePage } from '../data-access/recipes/recipe.service';
 import { RecipeSort, SearchService } from '../features/recipes/search.service';
 import { AuthService } from '../core/auth/auth.service';
 import { FavoriteState } from '../data-access/favorites/favorite-state';
@@ -50,7 +50,9 @@ export class CatalogPage implements OnInit {
   readonly loading = signal(true);
   readonly configured = signal(this.recipeService.isConfigured);
   readonly error = signal<string | null>(null);
+  private page?: RecipePage;
   readonly isPartial = signal(false);
+  readonly fetching = signal(false);
   readonly query = signal('');
   readonly category = signal<RecipeCategory | ''>('');
   readonly difficulties = recipeSchema.shape.difficulty.unwrap().options;
@@ -85,10 +87,20 @@ export class CatalogPage implements OnInit {
     this.context.point = {url:this.router.url, id, count:this.visibleCount(), y:window.scrollY, uid:this.auth.currentUser()?.uid};
   }
 
+  readonly needsMore = computed(() => this.isPartial() && (this.scope === 'all' || this.auth.isAuthorized()) && (
+    this.sort() !== 'newest' || this.results().length < Math.max(this.visibleCount(), this.context.point?.count ?? 0)
+  ));
+
   constructor() {
+    effect(() => {
+      if (this.fetching() || this.error() || !this.needsMore()) return;
+      if (this.scope !== 'all' && !this.auth.isAuthorized()) return;
+      if (this.scope === 'favorites' && !this.favorites.ready()) return;
+      void this.loadRecipes();
+    });
     afterRenderEffect(() => {
       const point = this.context.point;
-      if (!point || this.loading() || (this.scope !== 'all' && !this.favorites.ready())) return;
+      if (!point || this.loading() || this.needsMore() || (this.scope !== 'all' && !this.favorites.ready())) return;
       if (point.url !== this.router.url || point.uid !== this.auth.currentUser()?.uid) {
         this.context.point = undefined;
         return;
@@ -149,17 +161,18 @@ export class CatalogPage implements OnInit {
   }
 
   async loadRecipes(): Promise<void> {
-    this.loading.set(true);
+    this.fetching.set(true);
     this.error.set(null);
     try {
-      const page = await withTimeout(this.recipeService.listCatalog(), 15000);
+      const page = await withTimeout(this.recipeService.listCatalog(this.page), 15000);
+      this.page = page;
       this.recipes.set(page.recipes);
-      this.isPartial.set(page.isPartial);
+      this.isPartial.set(!!page.cursor);
       this.configured.set(this.recipeService.isConfigured);
-      this.loading.set(false);
     } catch (error: unknown) {
       this.error.set(error instanceof Error ? error.message : 'Рецептите не могат да се заредят.');
     } finally {
+      this.fetching.set(false);
       this.loading.set(false);
     }
   }

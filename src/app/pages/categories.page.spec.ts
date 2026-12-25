@@ -5,7 +5,7 @@ import {CategoriesPage} from './categories.page';
 import {categoryOptions} from '../domain/recipes/categories';
 it('links each Bulgarian category to its stable query value',async()=>{
 
- const {fixture,element}=render(CategoriesPage,[{provide:RecipeService,useValue:{isConfigured:true,listCatalog:async()=>({recipes:[{category:"salads"}]})}}]);
+ const {fixture,element}=render(CategoriesPage,[{provide:RecipeService,useValue:{categoryCounts:async()=>({salads:1})}}]);
  fixture.detectChanges();
  await fixture.whenStable();
  fixture.detectChanges();

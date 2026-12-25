@@ -62,9 +62,9 @@
       @if (!favorites.ready()) { <button mat-button (click)="favorites.load()">Опитай отново</button> }
     </p>
   }
-  @if (loading()) { <p class="catalog-message" role="status">Зареждане на рецепти…</p> }
+  @if (loading() || fetching()) { <p class="catalog-message" role="status">Зареждане на рецепти…</p> }
     @if (error(); as message) { <div class="catalog-message error" role="alert"><p>{{ message }}</p><button mat-button type="button" (click)="loadRecipes()">Опитай отново</button></div> }
-    @if (!loading() && !error() && (scope !== 'favorites' || favorites.ready())) {
+    @if (!loading() && (!error() || recipes().length) && (!needsMore() || (sort() === 'newest' && results().length)) && (scope !== 'favorites' || favorites.ready())) {
       @if (!configured()) {
         <p class="catalog-message">Каталогът ще се покаже след настройка на Firebase.</p>
       } @else if (results().length === 0) {
@@ -84,11 +84,10 @@
         </mat-card>
       } @else {
         @if (scope === 'all') {
-          <h2>{{ sort() === 'newest' && !query() && !category() && !difficulty() && !tag() && !maxMinutes() ? 'Нови рецепти' : 'Резултати' }} ({{results().length}})</h2>
+          <h2>{{ sort() === 'newest' && !query() && !category() && !difficulty() && !tag() && !maxMinutes() ? 'Нови рецепти' : 'Резултати' }} ({{results().length}}{{isPartial() ? '+' : ''}})</h2>
         } @else {
-          <h2 class="collection-count"><span>{{ results().length }} {{ results().length === 1 ? 'рецепта' : 'рецепти' }}</span></h2>
+          <h2 class="collection-count"><span>{{ results().length }}{{isPartial() ? '+' : ''}} {{ results().length === 1 ? 'рецепта' : 'рецепти' }}</span></h2>
         }
-        @if (isPartial()) { <p class="catalog-message">Показани са първите 500 рецепти. Стеснете търсенето с филтрите.</p> }
         <div class="recipe-grid">
           @for (recipe of results().slice(0,visibleCount()); track recipe.id) {
             <app-recipe-card [item]="recipe" [params]="currentParams()" [authorized]="auth.isAuthorized()"
@@ -96,7 +95,7 @@
               (opened)="remember(recipe.id)" (toggle)="favorites.toggle(recipe.id)" />
           }
         </div>
-        @if (visibleCount() < results().length) {
+        @if (!fetching() && !error() && (visibleCount() < results().length || isPartial())) {
           <button mat-stroked-button (click)="visibleCount.set(visibleCount()+12)">Покажи още</button>
         }
       }

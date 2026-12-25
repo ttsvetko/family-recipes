@@ -8,6 +8,8 @@ import {
   doc,
   getDoc,
   getDocs,
+  getCountFromServer,
+  where,
   limit,
   orderBy,
   query,
@@ -21,12 +23,13 @@ import { Recipe, normalizeSearchText, recipeSchema } from '../../domain/recipes/
 import { getFirebaseFirestore } from '../../core/firebase/firestore.client';
 import { environment } from '../../../environments/environment';
 
+import { recipeCategories } from '../../domain/recipes/categories';
 import type {RecipeDraft} from '../../domain/recipes/recipe.model';
 export type {RecipeDraft} from '../../domain/recipes/recipe.model';
 
 export interface RecipePage {
   recipes: Recipe[];
-  isPartial: boolean;
+  cursor?: QueryDocumentSnapshot<DocumentData>;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -34,31 +37,37 @@ export class RecipeService {
   private readonly http = inject(HttpClient);
   readonly isConfigured = environment.useMockData || getFirebaseFirestore() !== null;
 
-  async listCatalog(): Promise<RecipePage> {
-    if (environment.useMockData) return firstValueFrom(this.http.get<RecipePage>('/api/mock/recipes'));
-    const firestore = getFirebaseFirestore();
-    if (!firestore) return { recipes: [], isPartial: false };
+  private cached?: { page: RecipePage; expires: number };
 
-    const recipeCollection = collection(firestore, 'recipes');
-    const recipes: Recipe[] = [];
-    let cursor: QueryDocumentSnapshot<DocumentData> | undefined;
-    const pageSize = 50;
-    const maxRecipes = 500;
-
-    while (recipes.length < maxRecipes) {
-      const nextQuery = cursor
-        ? query(recipeCollection, orderBy('createdAt', 'desc'), startAfter(cursor), limit(pageSize))
-        : query(recipeCollection, orderBy('createdAt', 'desc'), limit(pageSize));
-      const snapshot = await getDocs(nextQuery);
-      if (snapshot.empty) break;
-      recipes.push(...snapshot.docs.map((entry) => recipeSchema.parse(entry.data())));
-      cursor = snapshot.docs.at(-1);
-      if (snapshot.size < pageSize) break;
+  async categoryCounts(): Promise<Record<string, number>> {
+    if (environment.useMockData) {
+      const { recipes } = await this.listCatalog();
+      return Object.fromEntries(recipeCategories.map(id => [id, recipes.filter(r => r.category === id).length]));
     }
+    const db = getFirebaseFirestore();
+    if (!db) return {};
+    const counts = await Promise.all(recipeCategories.map(async id => {
+      const result = await getCountFromServer(query(collection(db, 'recipes'), where('category', '==', id)));
+      return [id, result.data().count] as const;
+    }));
+    return Object.fromEntries(counts);
+  }
 
-    if (recipes.length < maxRecipes || !cursor) return { recipes, isPartial: false };
-    const overflowQuery = query(recipeCollection, orderBy('createdAt', 'desc'), startAfter(cursor), limit(1));
-    return { recipes, isPartial: !(await getDocs(overflowQuery)).empty };
+  async listCatalog(previous?: RecipePage): Promise<RecipePage> {
+    if (environment.useMockData) return firstValueFrom(this.http.get<RecipePage>('/api/mock/recipes'));
+    if (!previous && this.cached && Date.now() < this.cached.expires) return this.cached.page;
+    const db = getFirebaseFirestore();
+    if (!db) return { recipes: [] };
+    const size = previous ? 96 : 24;
+    const snapshot = await getDocs(query(collection(db, 'recipes'), orderBy('createdAt', 'desc'),
+      ...(previous?.cursor ? [startAfter(previous.cursor)] : []), limit(size + 1)));
+    const batch = snapshot.docs.slice(0, size);
+    const page = {
+      recipes: [...(previous?.recipes ?? []), ...batch.map(entry => recipeSchema.parse(entry.data()))],
+      cursor: snapshot.size > size ? batch.at(-1) : undefined,
+    };
+    this.cached = {page, expires: Date.now() + 60_000};
+    return page;
   }
 
   async getById(id: string): Promise<Recipe | null> {
@@ -85,6 +94,7 @@ export class RecipeService {
     const recipeRef = id ? doc(firestore, 'recipes', id) : doc(collection(firestore, 'recipes'));
     const recipe = createRecipeDocument(draft, authorUid, recipeRef.id);
     await setDoc(recipeRef, recipe);
+    this.cached = undefined;
     return recipeRef.id;
   }
 
@@ -104,11 +114,13 @@ export class RecipeService {
       updatedAt: serverTimestamp(),
     }));
     await setDoc(recipeRef, next);
+    this.cached = undefined;
   }
 
   async delete(id: string): Promise<void> {
     const firestore = getFirebaseFirestore();
     if (!firestore) throw new Error('Firebase не е конфигуриран за тази среда.');
     await deleteDoc(doc(firestore, 'recipes', id));
+    this.cached = undefined;
   }
 }
