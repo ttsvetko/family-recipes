@@ -68,6 +68,11 @@ h2 {font-weight:800;letter-spacing:-.03em}
 .search-field:focus-within {outline:2px solid var(--action)}
 .search-field input {flex:1;min-width:0;font:inherit;background:transparent;color:inherit;border:0;outline:none}
 .search-field input::placeholder {color:var(--muted)}
+.search-field input::-webkit-search-cancel-button {display:none}
+.search-field .clear-search {
+  flex:none; margin-right:-.875rem; padding:0; background:transparent; box-shadow:none;
+}
+.search-field .clear-search:is(:hover, :focus-visible) {background:var(--brand);color:#241402}
 .search-row button {width:48px;justify-content:center;cursor:pointer}
 .search-row button[aria-expanded=true]{background:var(--brand);color:#241402}
 .demo-notice {font-size:.75rem;padding:.15rem}
