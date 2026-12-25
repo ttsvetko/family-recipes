@@ -1,3 +1,4 @@
+@use './app/design-system/tokens';
 @use '@angular/material' as mat;
 
 html {
@@ -8,17 +9,18 @@ html {
     density: 0,
   ));
   @include mat.theme-overrides((
-    primary: light-dark(#b34300, #ffab52),
-    background: light-dark(#fbf9fd, #17181f),
-    surface: light-dark(#fbf9fd, #17181f),
-    surface-container-low: light-dark(#ffffff, #24252e),
-    surface-container: light-dark(#f5f3f8, #292a33),
-    surface-container-high: light-dark(#efedf4, #31323b),
-    surface-container-highest: light-dark(#e9e7ef, #393a43),
-    on-surface: light-dark(#191923, #f3f2fa),
-    on-background: light-dark(#191923, #f3f2fa),
-    on-surface-variant: light-dark(#494952, #ceced8),
-    outline-variant: light-dark(#d5d4de, #474852),
+    primary: var(--action),
+    on-primary: light-dark(#fff, #25251f),
+    background: var(--paper),
+    surface: var(--paper),
+    surface-container-low: var(--card),
+    surface-container: light-dark(#f6f1e8, #302e27),
+    surface-container-high: light-dark(#efe9dd, #39362e),
+    surface-container-highest: light-dark(#e9e2d4, #443f36),
+    on-surface: var(--ink),
+    on-background: var(--ink),
+    on-surface-variant: var(--muted),
+    outline-variant: light-dark(#d9d2c5, #524c42),
   ));
 }
 html[data-theme='light'] { color-scheme: light; }

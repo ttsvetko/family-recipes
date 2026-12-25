@@ -1,0 +1,9 @@
+<main>
+  <h1>Настройки</h1>
+  <h2 id="theme">Тема</h2>
+  <mat-radio-group aria-labelledby="theme" [value]="preferences.theme()" (change)="preferences.select($event.value)">
+    <mat-radio-button value="system">Според устройството</mat-radio-button>
+    <mat-radio-button value="light">Светла</mat-radio-button>
+    <mat-radio-button value="dark">Тъмна</mat-radio-button>
+  </mat-radio-group>
+</main>

@@ -1,0 +1,10 @@
+html {
+  --brand: light-dark(#ff6b22, #ff9862);
+  --action: light-dark(#ab3900, #ff9862);
+  --paper: light-dark(#faf7f0, #191914);
+  --card: light-dark(#fff, #25241f);
+  --ink: light-dark(#25251f, #fff4e4);
+  --muted: light-dark(#66645d, #d6cdbf);
+  --radius-card: 1.5rem;
+  --space-page: clamp(1rem, 4vw, 2rem);
+}

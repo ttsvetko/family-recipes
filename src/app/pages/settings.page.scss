@@ -1,0 +1,25 @@
+main {
+  width: min(100% - 2 * var(--space-page), 42rem);
+  margin: 2rem auto;
+}
+
+mat-radio-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  background: var(--card);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--radius-card);
+  padding: .75rem;
+  gap: .5rem;
+}
+
+mat-radio-button {
+  display: flex;
+  align-items: center;
+  min-height: 3rem;
+  border-radius: 1rem;
+}
+
+mat-radio-button:has(input:checked) {
+  background: color-mix(in srgb, var(--brand) 16%, var(--card));
+}

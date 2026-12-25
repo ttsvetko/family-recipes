@@ -2,7 +2,6 @@
 body { margin: 0; min-width: 320px; font-family: Roboto, "Helvetica Neue", sans-serif; color: var(--mat-sys-on-background); background: var(--mat-sys-background); }
 body:has(.cooking-dialog[open]) { overflow: hidden; }
 @media (pointer: coarse) {
-  html { touch-action: pan-x pan-y; }
   input, textarea, select { font-size: max(16px, 1em); }
 }
 .material-symbols-outlined { font-family: 'Material Symbols Outlined'; font-weight: normal; font-style: normal; line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap; word-wrap: normal; direction: ltr; -webkit-font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; }
