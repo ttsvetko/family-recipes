@@ -1,0 +1,21 @@
+import {render} from '../../../testing/render';
+import {it,expect,vi} from 'vitest';
+import {RecipeCardComponent} from './recipe-card.component';
+import {mockRecipes} from '../../../features/recipes/mock-recipes.data';
+it('retains filter links and disables an in-flight favorite action',async()=>{
+
+ const {fixture,element,instance}=render(RecipeCardComponent);
+ fixture.componentRef.setInput('item',mockRecipes[0]);
+ fixture.componentRef.setInput('params',{q:'soup'});
+ fixture.detectChanges();
+ expect(element.querySelector('a')?.getAttribute('href')).toContain('?q=soup');
+ expect(element.querySelector('.heart')).toBeNull();
+ fixture.componentRef.setInput('authorized',true);
+ fixture.componentRef.setInput('busy',true);
+ fixture.detectChanges();
+ const toggle=vi.fn();
+ instance.toggle.subscribe(toggle);
+ element.querySelector<HTMLButtonElement>('.heart')!.click();
+ expect(toggle).not.toHaveBeenCalled();
+
+});
