@@ -44,10 +44,18 @@
   <nav class="bottom-nav" aria-label="Бърз достъп">
     @for (link of primary; track link.path) {
       <div class="destination">
+        @if (link.path === '/new') {
+          <a class="add-recipe" [routerLink]="link.path" [attr.aria-label]="link.short">
+            <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M16 5v22M5 16h22" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </a>
+        } @else {
         <a mat-icon-button [routerLink]="link.path" routerLinkActive="active" [routerLinkActiveOptions]="activeOptions" ariaCurrentWhenActive="page" [attr.aria-label]="link.short">
           <mat-icon fontSet="material-symbols-outlined">{{link.icon}}</mat-icon>
           <span class="destination-label">{{ link.short }}</span>
         </a>
+        }
       </div>
     }
   </nav>

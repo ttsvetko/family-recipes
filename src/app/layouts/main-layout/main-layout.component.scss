@@ -3,8 +3,19 @@
 .app-toolbar {background:var(--paper);color:var(--ink)}
 .app-toolbar .site-name {font-weight:800;letter-spacing:-.04em}
 .bottom-nav {background:var(--card);border-radius:1.5rem 1.5rem 0 0;box-shadow:0 -4px 22px #30140012}
-.destination:nth-child(3) a {background:var(--brand);color:#25251f;transform:translateY(-.45rem)}
-.destination:nth-child(3) mat-icon {color:inherit}
+.add-recipe {
+  display:grid;
+  place-items:center;
+  box-sizing:border-box;
+  width:clamp(56px,16vw,64px);
+  aspect-ratio:1;
+  margin-top:-1.35rem;
+  color:white;
+  border:3px solid var(--card);
+  border-radius:50%;
+  background:linear-gradient(150deg,#ff8814,#ff4500);
+  box-shadow:0 4px 14px #f9540038;
+}
 @media(min-width:761px){.app-container mat-sidenav {width:15rem}}
 
 @media(max-width:760px){mat-sidenav-content {margin-inline:0 !important}}
