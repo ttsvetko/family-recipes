@@ -68,20 +68,32 @@
       @if (!configured()) {
         <p class="catalog-message">Каталогът ще се покаже след настройка на Firebase.</p>
       } @else if (results().length === 0) {
-        <mat-card class="empty-catalog" appearance="outlined">
-          <mat-card-content>
-            <img class="empty-illustration" src="food/empty.webp" width="192" height="192" alt="" />
-            @if (recipes().length === 0 && !isPartial()) {
-              <h2>Все още няма рецепти</h2>
-              <p>Тук ще се появят любимите семейни рецепти.</p>
-              @if (auth.isAuthorized()) { <a mat-flat-button routerLink="/new">Добави първата рецепта</a> }
-            } @else {
-              <h2>{{ scope === 'favorites' ? 'Няма любими рецепти за този избор' : scope === 'mine' ? 'Няма ваши рецепти за този избор' : 'Няма намерени рецепти' }}</h2>
-              <p>Опитайте с друго търсене или изчистете филтрите.</p>
-              <button mat-stroked-button type="button" (click)="clearFilters()">Изчисти филтрите</button>
+        <div class="empty-catalog" role="status">
+          <div class="empty-art" aria-hidden="true">
+            <mat-icon fontSet="material-symbols-outlined">{{ collection().length ? 'search' : scope === 'favorites' ? 'favorite' : 'restaurant' }}</mat-icon>
+          </div>
+          @if (collection().length) {
+            <h2>Няма намерени рецепти</h2>
+            <p>Пробвай с друга дума или с по-малко филтри.</p>
+            <button mat-flat-button type="button" (click)="clearFilters()">
+              <mat-icon fontSet="material-symbols-outlined">close</mat-icon>
+              Изчисти филтрите
+            </button>
+          } @else if (scope === 'favorites') {
+            <h2>Още нямаш любими рецепти</h2>
+            <p>Натисни сърцето на някоя рецепта, за да я запазиш тук.</p>
+            <a mat-flat-button routerLink="/">Разгледай рецептите</a>
+          } @else {
+            <h2>{{ scope === 'mine' ? 'Още нямаш свои рецепти' : 'Все още няма рецепти' }}</h2>
+            <p>{{ auth.isAuthorized() ? 'Сподели любимо ястие със семейството си.' : 'Тук ще се появят семейните рецепти.' }}</p>
+            @if (auth.isAuthorized()) {
+              <a mat-flat-button routerLink="/new">
+                <mat-icon fontSet="material-symbols-outlined">add</mat-icon>
+                Добави първата рецепта
+              </a>
             }
-          </mat-card-content>
-        </mat-card>
+          }
+        </div>
       } @else {
         @if (scope === 'all') {
           <h2>{{ sort() === 'newest' && !query() && !category() && !difficulty() && !tag() && !maxMinutes() ? 'Нови рецепти' : 'Резултати' }} ({{results().length}}{{isPartial() ? '+' : ''}})</h2>

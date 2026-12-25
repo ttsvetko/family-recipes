@@ -10,7 +10,6 @@ import { RecipeSort, SearchService } from '../features/recipes/search.service';
 import { AuthService } from '../core/auth/auth.service';
 import { FavoriteState } from '../data-access/favorites/favorite-state';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatChip, MatChipSet, MatChipRemove, MatChipLeadingIcon } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -28,7 +27,7 @@ class CatalogReturn {
 @Component({
   selector: 'app-catalog',
   standalone: true,
-  imports: [RecipeCardComponent, FormsModule, RouterLink, MatButtonModule, MatCardModule, MatChip, MatChipSet, MatChipRemove, MatChipLeadingIcon, MatFormFieldModule, MatIconModule, MatInputModule, MatSelect, MatOption],
+  imports: [RecipeCardComponent, FormsModule, RouterLink, MatButtonModule, MatChip, MatChipSet, MatChipRemove, MatChipLeadingIcon, MatFormFieldModule, MatIconModule, MatInputModule, MatSelect, MatOption],
   templateUrl: './catalog.page.html',
   styleUrl: './catalog.page.scss',
 })
@@ -69,15 +68,20 @@ export class CatalogPage implements OnInit {
     minutes: this.maxMinutes()?.toString() ?? null,
     sort: this.sort() === 'newest' ? null : this.sort(),
   }));
-  readonly results = computed(() => {
+  readonly collection = computed(() => {
+    const recipes = this.recipes();
+    if (this.scope === 'all') return recipes;
     const uid = this.auth.isAuthorized() ? this.auth.currentUser()?.uid : undefined;
-    if (!uid && this.scope !== 'all') return [];
-    const matches = this.searchService.searchLoadedRecipes(this.recipes(), {
-      authorUid: this.scope === 'mine' ? uid : undefined,
-      query: this.query(), category: this.category(), difficulty: this.difficulty(), tag: this.tag(), maxMinutes: this.maxMinutes(), sort: this.sort(),
-    });
-    return this.scope === 'favorites' && uid ? matches.filter((recipe) => this.favoriteIds().has(recipe.id)) : matches;
+    if (!uid) return [];
+    if (this.scope === 'mine') return recipes.filter(recipe => recipe.authorUid === uid);
+    const ids = this.favoriteIds();
+    return recipes.filter(recipe => ids.has(recipe.id));
   });
+
+  readonly results = computed(() => this.searchService.searchLoadedRecipes(this.collection(), {
+    query: this.query(), category: this.category(), difficulty: this.difficulty(),
+    tag: this.tag(), maxMinutes: this.maxMinutes(), sort: this.sort(),
+  }));
 
   readonly visibleCount = signal(12);
 

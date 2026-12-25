@@ -13,11 +13,47 @@
 .catalog-message { padding: 1.25rem; border-radius: var(--mat-sys-corner-large); background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
 .demo-notice { margin: 0; padding: .65rem 1rem; text-align: center; background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); font-size: .9rem; }
 .catalog-message.error { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
-.empty-catalog { margin-block: 1.5rem; text-align: center; }
-.empty-catalog mat-card-content { padding: 2rem 1rem; }
-.empty-catalog h2 { font-size: 1.35rem; font-weight: 700; margin: .75rem 0 .5rem; }
-.empty-catalog p { margin: 0 0 1rem; color: var(--mat-sys-on-surface-variant); }
-.empty-illustration { display: block; width: min(100%, 12rem); height: auto; margin: 0 auto; border-radius: var(--mat-sys-corner-large); }
+.empty-catalog {
+  max-width: 34rem;
+  margin: clamp(1.5rem, 5vw, 3rem) auto 0;
+  padding: clamp(1.5rem, 4vw, 2.5rem) 1rem;
+  border-radius: var(--radius-card);
+  background: var(--card);
+  box-shadow: 0 4px 20px #48233910;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--ink);
+
+  p {
+    max-width: 35ch;
+    margin: 0 auto 1.25rem;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+}
+@media (max-width: 760px) {
+  .empty-catalog { margin-top: 1rem; padding-block: 1rem; }
+  .empty-catalog p { margin-bottom: .875rem; }
+}
+.empty-art {
+  display: grid;
+  place-items: center;
+  width: 9rem;
+  height: 5rem;
+  margin: 0 auto 1rem;
+  background: var(--twinkle) right top / 2rem auto no-repeat,
+    var(--sprig) left bottom / 2.25rem auto no-repeat;
+
+  mat-icon {
+    width: 5.25rem;
+    height: 4.75rem;
+    line-height: 4.75rem;
+    font-size: 2.5rem;
+    border-radius: 58% 42% 52% 48% / 50% 56% 44% 50%;
+    background: color-mix(in srgb, var(--accent, var(--brand)) 20%, var(--card));
+    transform: rotate(-8deg);
+  }
+}
 h1 {font-size:clamp(2rem,5vw,3.8rem);line-height:1.04;letter-spacing:-.05em;max-width:15ch;font-weight:800}
 h1::after {content:'';display:block;width:5ch;height:.35em;border-top:4px solid var(--brand);border-radius:50%;margin-top:.25em;transform:rotate(-3deg)}
 .recipe-grid {grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr));gap:1.25rem}
