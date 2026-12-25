@@ -42,3 +42,18 @@ h3 { font:var(--mat-sys-title-medium); font-weight:700; margin:0; }
 .empty-catalog h2 { font-size: 1.35rem; font-weight: 700; margin: .75rem 0 .5rem; }
 .empty-catalog p { margin: 0 0 1rem; color: var(--mat-sys-on-surface-variant); }
 .empty-illustration { display: block; width: min(100%, 12rem); height: auto; margin: 0 auto; border-radius: var(--mat-sys-corner-large); }
+h1 {font-size:clamp(2rem,5vw,3.8rem);line-height:1.04;letter-spacing:-.05em;max-width:15ch;font-weight:800}
+h1::after {content:'';display:block;width:5ch;height:.35em;border-top:4px solid var(--brand);border-radius:50%;margin-top:.25em;transform:rotate(-3deg)}
+.shortcuts {display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(.3rem,1vw,.8rem);margin:1rem 0 1.6rem;max-width:36rem}
+.shortcuts > * {display:grid;justify-items:center;align-content:center;gap:.35rem;text-decoration:none;background:var(--card);border:0;border-radius:1.1rem;box-shadow:0 3px 12px #48240114;min-height:4.7rem;color:var(--ink);font:700 clamp(.69rem,2.7vw,.88rem) 'Manrope Variable';cursor:pointer;padding:0}
+.shortcuts mat-icon {color:var(--action)}
+.shortcuts [aria-pressed=true] {background:var(--action);color:var(--mat-sys-on-primary)}
+.shortcuts [aria-pressed=true] mat-icon {color:inherit}
+.recipe-grid {grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr));gap:1.25rem}
+.recipe-link {grid-template-columns:1fr;grid-template-rows:auto 1fr}
+.recipe-card {border-radius:var(--radius-card);background:var(--card)}
+.thumbnail {aspect-ratio:1.85}
+.recipe-card-content {align-content:start}
+.recipe-card h3 {font-size:1.25rem;line-height:1.25}
+.recipe-card .heart {background:var(--paper)}
+

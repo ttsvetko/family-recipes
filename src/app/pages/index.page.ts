@@ -70,8 +70,11 @@ export class IndexPage implements OnInit {
     return this.scope === 'favorites' && uid ? matches.filter((recipe) => this.favoriteIds().has(recipe.id)) : matches;
   });
 
+  readonly visibleCount = signal(12);
+
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params => {
+      this.visibleCount.set(12);
       this.query.set(params.get('q') ?? '');
       this.category.set(this.categories.find(option => option.value === params.get('category'))?.value ?? '');
       this.tag.set(params.get('tag') ?? '');

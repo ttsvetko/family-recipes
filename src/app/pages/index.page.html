@@ -21,6 +21,14 @@
         </div>
       }
     } @error { <p role="alert">Филтърът не се зареди. Презаредете страницата.</p> }
+    @if (scope === 'all') {
+      <nav class="shortcuts" aria-label="Бърз избор">
+        <button type="button" [attr.aria-pressed]="maxMinutes() === 30" (click)="setMaxMinutes(maxMinutes() === 30 ? null : 30)"><mat-icon fontSet="material-symbols-outlined">bolt</mat-icon>До 30 мин</button>
+        <a routerLink="/favorites"><mat-icon fontSet="material-symbols-outlined">favorite</mat-icon>Любими</a>
+        <a routerLink="/" [queryParams]="{category:'salads'}"><mat-icon fontSet="material-symbols-outlined">eco</mat-icon>Салати</a>
+        <a routerLink="/"><mat-icon fontSet="material-symbols-outlined">auto_awesome</mat-icon>Нови</a>
+      </nav>
+    }
     @defer (when category()) {
       @if (category(); as activeCategory) {
         <mat-chip-set aria-label="Активни филтри">
@@ -36,7 +44,7 @@
     } @error { <p role="alert">Филтърът не се зареди. Презаредете страницата.</p> }
     @if (scope === 'all' && !query() && !category() && !tag() && !maxMinutes() && !filtersExpanded()) {
       <div class="section-title"><h2>Категории</h2><a mat-button routerLink="/categories">Виж всички</a></div>
-      <app-category-grid />
+      <app-category-grid [preview]="true" />
     }
     @if (loading()) { <p class="catalog-message" role="status">Зареждане на рецепти…</p> }
     @if (error(); as message) { <div class="catalog-message error" role="alert"><p>{{ message }}</p><button mat-button type="button" (click)="loadRecipes()">Опитай отново</button></div> }
@@ -62,7 +70,7 @@
         <h2>{{ sort() === 'newest' && !query() && !category() && !tag() && !maxMinutes() ? 'Последно добавени' : 'Резултати' }} ({{results().length}})</h2>
         @if (isPartial()) { <p class="catalog-message">Показани са първите 500 рецепти. Стеснете търсенето с филтрите.</p> }
         <div class="recipe-grid">
-          @for (recipe of results(); track recipe.id) {
+          @for (recipe of results().slice(0,visibleCount()); track recipe.id) {
             <mat-card class="recipe-card">
               <a class="recipe-link" [routerLink]="['/recipes', recipe.id]" [queryParams]="currentParams()">
                 <div class="thumbnail" #thumbnail>
@@ -95,6 +103,9 @@
             </mat-card>
           }
         </div>
+        @if (visibleCount() < results().length) {
+          <button mat-stroked-button (click)="visibleCount.set(visibleCount()+12)">Покажи още</button>
+        }
       }
     }
   </section>
