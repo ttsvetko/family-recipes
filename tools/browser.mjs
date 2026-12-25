@@ -22,11 +22,13 @@ try {
    await page.goto(base+path);
    await page.locator(path===''?'.recipe-card':path.endsWith('cook')?'progress':'main h1').first().waitFor();
    await page.evaluate(()=>document.fonts.ready);
-   for(const width of [320,375,768,1280]){
+   for(const width of [320,360,375,390,430,600,768,900,1024,1280,1440,1920]){
      await page.setViewportSize({width,height:812});
      if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)) failures.push(path+' overflow '+width);
    }
    await page.setViewportSize({width:375,height:812});
+   await page.evaluate(async()=>{await Promise.allSettled(document.getAnimations().filter(a=>a.playState==='running' && a.effect?.getTiming().iterations===1).map(a=>a.finished));});
+   if(process.env.RECIPE_CAPTURES) await page.screenshot({path:process.env.RECIPE_CAPTURES+'/'+(path.replaceAll('/','-')||'home')+'.png'});
    const issues=(await new AxeBuilder({page}).analyze()).violations.filter(v=>['serious','critical'].includes(v.impact));
    for(const v of issues) failures.push([path,v.id,v.nodes[0].target]);
    if(path.endsWith('cook')){
@@ -36,7 +38,11 @@ try {
      await page.reload();
      await page.getByText(/Стъпка 2 от/).waitFor();
    }
-   console.log(path||'home',issues.length);
+   await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
+   const dark=(await new AxeBuilder({page}).analyze()).violations.filter(v=>['serious','critical'].includes(v.impact));
+   for(const v of dark) failures.push([path,'dark',v.id,v.nodes[0].target]);
+   await page.emulateMedia({colorScheme:'light',reducedMotion:'no-preference'});
+   console.log(path||'home',issues.length+dark.length);
  }
  await page.evaluate(async () => {
    await navigator.serviceWorker.register('sw.js');

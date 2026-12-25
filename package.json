@@ -20,7 +20,7 @@
     "test:rules:unit": "vitest run --config vitest.rules.config.ts",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "typecheck": "tsc --noEmit -p tsconfig.app.json"
+    "typecheck": "ngc --noEmit -p tsconfig.app.json"
   },
   "dependencies": {
     "@angular/cdk": "^22.3.4",

@@ -28,6 +28,7 @@ export class RecipeDetailPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly recipes = inject(RecipeService);
   private readonly shoppingList = inject(ShoppingListService);
+  readonly auth = inject(AuthService);
   readonly favorites = inject(FavoriteState);
   readonly recipe = signal<Recipe | null>(null);
   readonly loading = signal(true);

@@ -57,3 +57,10 @@ h1::after {content:'';display:block;width:5ch;height:.35em;border-top:4px solid 
 .recipe-card h3 {font-size:1.25rem;line-height:1.25}
 .recipe-card .heart {background:var(--paper)}
 
+h2 {font-weight:800;letter-spacing:-.03em}
+.search-field {--mat-form-field-outlined-container-shape:2rem}
+.search-row {flex-wrap:nowrap}
+.search-field {min-width:0}
+.search-row button {flex-shrink:0}
+.demo-notice {font-size:.75rem;padding:.15rem}
+

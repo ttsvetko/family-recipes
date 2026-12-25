@@ -62,3 +62,5 @@ h2 { font: var(--mat-sys-title-large); margin: 1rem 0; }
 .shortcuts > :active, .destination a:active {scale:.96}
 
 @font-face {font-family:'Material Symbols Outlined';font-display:block;src:url('/icons/symbols.ttf') format('truetype')}
+.material-symbols-outlined {font-size:24px}
+main[tabindex="-1"]:focus, h1[tabindex="-1"]:focus {outline:none}

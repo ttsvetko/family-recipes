@@ -6,7 +6,7 @@
     <progress [value]="index()+1" [max]="item.instructions.length" aria-label="Напредък"></progress>
     <section aria-live="polite">
       Стъпка {{ index()+1 }} от {{ item.instructions.length }}
-      <p>{{item.instructions[index()].instruction}}</p>
+      <p>{{item.instructions[index()]?.instruction}}</p>
     </section>
     <div>
       <button [disabled]="!index()" (click)="index.set(index()-1); save()">Назад</button>
