@@ -1,10 +1,8 @@
 import { computed, Injectable, signal } from '@angular/core';
 import {
   GoogleAuthProvider,
-  getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
-  signInWithRedirect,
   signOut,
   type User,
 } from 'firebase/auth';
@@ -15,6 +13,7 @@ export class AuthService {
   private readonly auth = getFirebaseAuth();
   private resolveReady!: () => void;
   private readonly readyPromise = new Promise<void>((resolve) => (this.resolveReady = resolve));
+  private pendingCheck?: Promise<void>;
   private authGeneration = 0;
 
   readonly currentUser = signal<User | null>(null);
@@ -31,10 +30,15 @@ export class AuthService {
       return;
     }
 
-    void getRedirectResult(this.auth).catch((error: unknown) => this.setError(error));
     onAuthStateChanged(
       this.auth,
-      (user) => this.checkAccess(user),
+      (user) => {
+        const check = this.checkAccess(user);
+        this.pendingCheck = check;
+        return check.finally(() => {
+          if (this.pendingCheck === check) this.pendingCheck = undefined;
+        });
+      },
       (error: unknown) => {
         this.authGeneration++;
         this.currentUser.set(null);
@@ -62,11 +66,13 @@ export class AuthService {
     provider.setCustomParameters({ prompt: 'select_account' });
 
     try {
-      if (this.isMobileBrowser()) {
-        await signInWithRedirect(this.auth, provider);
+      // Redirects lose the session on cross-origin hosts with partitioned storage.
+      const { user } = await signInWithPopup(this.auth, provider);
+      // The observer normally runs first. Recheck explicitly for a repeated sign-in.
+      if (this.currentUser()?.uid !== user.uid || !this.pendingCheck) {
+        await this.checkAccess(user);
       } else {
-        const result = await signInWithPopup(this.auth, provider);
-        await this.checkAccess(result.user);
+        await this.pendingCheck;
       }
     } catch (error: unknown) {
       this.isLoading.set(false);
@@ -115,11 +121,16 @@ export class AuthService {
     }
   }
 
-  private isMobileBrowser(): boolean {
-    return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-  }
-
   private setError(error: unknown): void {
+    const code = typeof error === 'object' && error && 'code' in error ? error.code : null;
+    if (code === 'auth/popup-blocked') {
+      this.authError.set('Разрешете изскачащите прозорци за този сайт и опитайте отново.');
+      return;
+    }
+    if (code === 'auth/popup-closed-by-user') {
+      this.authError.set('Прозорецът за вход беше затворен. Опитайте отново.');
+      return;
+    }
     const message = error instanceof Error ? error.message : 'Възникна грешка при вход.';
     this.authError.set(message);
   }

@@ -2,13 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   onChange: undefined as ((user: { uid: string; emailVerified: boolean } | null) => Promise<void>) | undefined,
-  read: vi.fn(),
+  read: vi.fn(), popup: vi.fn(),
 }));
 
 vi.mock('../firebase/firebase.client', () => ({ getFirebaseAuth: () => ({}) }));
 vi.mock('../firebase/firestore.client', () => ({ getFirebaseFirestore: () => ({}) }));
 vi.mock('firebase/auth', () => ({
-  getRedirectResult: () => Promise.resolve(null),
+  signInWithPopup: mocks.popup,
+  GoogleAuthProvider: class { setCustomParameters = vi.fn(); },
   onAuthStateChanged: (_auth: unknown, callback: typeof mocks.onChange) => { mocks.onChange = callback; },
 }));
 vi.mock('firebase/firestore', () => ({
@@ -20,6 +21,25 @@ import { AuthService } from './auth.service';
 
 describe('server-side family access check', () => {
   beforeEach(() => { mocks.read.mockReset(); });
+
+  it('uses a popup on mobile and shares the observer access check', async () => {
+    vi.stubGlobal('navigator', {userAgent: 'iPhone'});
+    try {
+      const auth = new AuthService();
+      const user = {uid: 'member', emailVerified: true};
+      mocks.popup.mockImplementationOnce(async () => {
+        void mocks.onChange?.(user);
+        return {user};
+      });
+      await auth.signInWithGoogle();
+      expect(auth.isAuthorized()).toBe(true);
+      expect(mocks.read).toHaveBeenCalledOnce();
+      mocks.popup.mockRejectedValueOnce({code:'auth/popup-blocked'});
+      await auth.signInWithGoogle();
+      expect(auth.authError()).toContain('изскачащите');
+      expect(auth.isLoading()).toBe(false);
+    } finally { vi.unstubAllGlobals(); }
+  });
 
   it('skips the database access check for guests and unverified users', async () => {
     const auth = new AuthService();
