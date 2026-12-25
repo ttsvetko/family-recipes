@@ -9,3 +9,4 @@
 @media(min-width:761px){.app-container mat-sidenav {width:15rem}}
 
 @media(max-width:760px){mat-sidenav-content {margin-inline:0 !important}}
+mat-sidenav.compact {width:72px} .app-container mat-sidenav.compact {width:72px} .compact mat-icon {margin-inline:8px}

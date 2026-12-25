@@ -41,6 +41,7 @@ export class AppComponent {
     ...this.primary,
     ...(this.importPermission.allowed() ? [{path:'/import', icon:'auto_awesome', title:'Импорт от AI'}] : []),
     {path:'/mine', icon:'person', title:'Моите рецепти'},
+    {path:'/about', icon:'info', title:'За приложението'},
     {path:'/settings', icon:'settings', title:'Настройки'},
   ]);
   readonly network = inject(NetworkStatusService);

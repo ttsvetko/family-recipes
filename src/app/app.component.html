@@ -16,13 +16,13 @@
   <mat-toolbar class="offline-banner" role="status">Офлайн сте. Кешираните рецепти са достъпни; добавянето и редактирането изискват интернет.</mat-toolbar>
 }
 @if (signOutError()) { <p class="header-error" role="alert">{{ signOutError() }}</p> }
-<mat-sidenav-container class="app-container">
-  <mat-sidenav #drawer id="main-drawer" [mode]="isMobile() ? 'over' : 'side'" [opened]="!cooking && menuOpen()" (openedChange)="onMenuOpenedChange($event)" fixedInViewport [fixedTopGap]="isMobile() ? 56 : 64" role="navigation" aria-label="Основна навигация">
+<mat-sidenav-container autosize class="app-container">
+  <mat-sidenav #drawer id="main-drawer" [mode]="isMobile() ? 'over' : 'side'" [class.compact]="!isMobile() && !desktopMenuOpen()" [opened]="!cooking && (!isMobile() || menuOpen())" (openedChange)="onMenuOpenedChange($event)" fixedInViewport [fixedTopGap]="isMobile() ? 56 : 64" role="navigation" aria-label="Основна навигация">
     <mat-nav-list>
       @for (link of links(); track link.path) {
-        <a mat-list-item [routerLink]="link.path" routerLinkActive="header-link-active" [routerLinkActiveOptions]="activeOptions" ariaCurrentWhenActive="page" (click)="closeMobileMenu()">
+        <a mat-list-item [attr.title]="link.title" [attr.aria-label]="link.title" [routerLink]="link.path" routerLinkActive="header-link-active" [routerLinkActiveOptions]="activeOptions" ariaCurrentWhenActive="page" (click)="closeMobileMenu()">
           <mat-icon matListItemIcon fontSet="material-symbols-outlined">{{ link.icon }}</mat-icon>
-          <span matListItemTitle>{{ link.title }}</span>
+          @if (isMobile() || desktopMenuOpen()) { <span matListItemTitle>{{ link.title }}</span> }
         </a>
       }
     </mat-nav-list>

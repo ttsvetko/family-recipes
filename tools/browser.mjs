@@ -52,6 +52,20 @@ try {
    await page.emulateMedia({colorScheme:'light',reducedMotion:'no-preference'});
    console.log(path||'home',issues.length+dark.length);
  }
+ await page.goto(base);
+ const link=page.locator('.recipe-link').nth(5);
+ await link.scrollIntoViewIfNeeded();
+ const href=await link.getAttribute('href');
+ await link.click();
+ await page.locator('.recipe-hero').waitFor();
+ await page.goBack();
+ await page.waitForFunction(href=>document.activeElement?.getAttribute('href')===href,href);
+ await page.setViewportSize({width:1280,height:850});
+ await page.locator('.menu-button').click();
+ await page.locator('mat-sidenav.compact').waitFor();
+ await page.reload();
+ await page.locator('mat-sidenav.compact').waitFor();
+ await page.setViewportSize({width:375,height:812});
  await page.evaluate(async () => {
    await navigator.serviceWorker.register('sw.js');
    await navigator.serviceWorker.ready;

@@ -2,7 +2,7 @@ import { categoryLabels, categoryOptions } from '../domain/recipes/categories';
 import { CategoryGridComponent } from '../features/recipes/category-grid.component';
 import { RecipeCoverComponent } from '../features/recipes/recipe-cover.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, Injectable, afterRenderEffect, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Recipe, RecipeCategory } from '../domain/recipes/recipe.model';
@@ -20,6 +20,11 @@ import { MatSelect, MatOption } from '@angular/material/select';
 import { environment } from '../../environments/environment';
 
 const sortOptions: RecipeSort[] = ['newest', 'oldest', 'title-asc', 'title-desc'];
+
+@Injectable({ providedIn: 'root' })
+class CatalogReturn {
+  point?: {url:string; id:string; count:number; y:number; uid?:string};
+}
 
 @Component({
   standalone: true,
@@ -71,7 +76,31 @@ export class IndexPage implements OnInit {
 
   readonly visibleCount = signal(12);
 
+  private readonly context = inject(CatalogReturn);
+
+  remember(id:string) {
+    this.context.point = {url:this.router.url, id, count:this.visibleCount(), y:window.scrollY, uid:this.auth.currentUser()?.uid};
+  }
+
   constructor() {
+    afterRenderEffect(() => {
+      const point = this.context.point;
+      if (!point || this.loading() || (this.scope !== 'all' && !this.favorites.ready())) return;
+      if (point.url !== this.router.url || point.uid !== this.auth.currentUser()?.uid) {
+        this.context.point = undefined;
+        return;
+      }
+      if (this.visibleCount() < point.count) {
+        this.visibleCount.set(point.count);
+        return;
+      }
+      this.context.point = undefined;
+      const link = document.querySelector<HTMLElement>('[data-recipe="'+CSS.escape(point.id)+'"]');
+      if (link) {
+        window.scrollTo(0,point.y);
+        link.focus({preventScroll:true});
+      }
+    });
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params => {
       this.visibleCount.set(12);
       this.query.set(params.get('q') ?? '');

@@ -77,7 +77,7 @@
         <div class="recipe-grid">
           @for (recipe of results().slice(0,visibleCount()); track recipe.id) {
             <mat-card class="recipe-card">
-              <a class="recipe-link" [routerLink]="['/recipes', recipe.id]" [queryParams]="currentParams()">
+              <a class="recipe-link" [attr.data-recipe]="recipe.id" (click)="remember(recipe.id)"  [routerLink]="['/recipes', recipe.id]" [queryParams]="currentParams()">
                 <div class="thumbnail" #thumbnail>
                   @defer (on viewport(thumbnail)) {
                     <app-recipe-cover [category]="recipe.category" [path]="recipe.imagePath" [alt]="recipe.imageAlt || ''"/>
