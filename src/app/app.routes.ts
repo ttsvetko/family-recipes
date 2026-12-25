@@ -49,7 +49,11 @@ const standardRoutes: Routes = [
   { path: 'new', canDeactivate: [confirmLeave], canActivate: [lazyAllowedUserGuard], loadComponent: () => import('./pages/recipe-editor.page').then((m) => m.RecipeEditorPage) },
   { path: 'recipes/:id/edit', canDeactivate: [confirmLeave], canActivate: [lazyAllowedUserGuard], loadComponent: () => import('./pages/recipe-editor.page').then((m) => m.RecipeEditorPage) },
   { path: 'recipes/:id', loadComponent: () => import('./pages/recipe-detail.page').then((m) => m.RecipeDetailPage) },
-  { path: 'admin/backup', canActivate: [lazyAuthGuard, lazyAllowedUserGuard], loadComponent: () => import('./pages/placeholder.page').then((m) => m.PlaceholderPage) },
+  { path: 'admin/backup', canActivate: [async (route, state) => {
+    const injector = inject(Injector);
+    const { adminGuard } = await import('./core/auth/auth.guards');
+    return evaluateLazyGuard(adminGuard, injector, route, state);
+  }], loadComponent: () => import('./pages/placeholder.page').then((m) => m.PlaceholderPage) },
   { path: '**', redirectTo: '' },
 ];
 

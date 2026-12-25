@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   onChange: undefined as ((user: { uid: string; emailVerified: boolean } | null) => Promise<void>) | undefined,
-  read: vi.fn(), popup: vi.fn(),
+  admin: vi.fn(), read: vi.fn(), popup: vi.fn(),
 }));
 
 vi.mock('../firebase/firebase.client', () => ({ getFirebaseAuth: () => ({}) }));
@@ -14,13 +14,15 @@ vi.mock('firebase/auth', () => ({
 }));
 vi.mock('firebase/firestore', () => ({
   collection: vi.fn(() => ({})), query: vi.fn(() => ({})), limit: vi.fn(() => ({})),
+  doc: vi.fn(), getDocFromServer: mocks.admin,
   getDocsFromServer: mocks.read,
 }));
 
 import { AuthService } from './auth.service';
 
 describe('server-side family access check', () => {
-  beforeEach(() => { mocks.read.mockReset(); });
+  beforeEach(() => { mocks.read.mockReset();
+    mocks.admin.mockReset().mockRejectedValue({code: 'permission-denied'}); });
 
   it('uses a popup on mobile and shares the observer access check', async () => {
     vi.stubGlobal('navigator', {userAgent: 'iPhone'});
@@ -56,6 +58,21 @@ describe('server-side family access check', () => {
     await mocks.onChange?.({ uid: 'member', emailVerified: true });
     expect(auth.isAuthorized()).toBe(true);
     expect(auth.isLoading()).toBe(false);
+  });
+
+  it('clears admin access on account changes and falls back to user on probe failure', async () => {
+    const auth = new AuthService();
+    mocks.admin.mockResolvedValueOnce({});
+    await mocks.onChange?.({uid: 'admin', emailVerified: true});
+    expect(auth.adminUid()).toBe('admin');
+    mocks.admin.mockRejectedValueOnce({code: 'unavailable'});
+    const next = mocks.onChange?.({uid: 'member', emailVerified: true});
+    expect(auth.adminUid()).toBeNull();
+    await next;
+    expect(auth.isAuthorized()).toBe(true);
+    expect(auth.adminUid()).toBeNull();
+    await mocks.onChange?.(null);
+    expect(auth.isAuthorized()).toBe(false);
   });
 
   it('distinguishes a denied user from an unavailable server', async () => {

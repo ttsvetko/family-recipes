@@ -11,11 +11,16 @@ service firebase.storage {
         && firestore.get(/databases/(default)/documents/config/authorizedUsers).data.emails.hasAny([request.auth.token.email]);
     }
 
+    function isAdmin() {
+      let ids = firestore.get(/databases/(default)/documents/config/authorizedUsers).data.get('adminUids', []);
+      return ids is list && ids.hasAny([request.auth.uid]);
+    }
+
     match /recipe-images/{recipeId}/{fileName} {
       // Upload precedes creation and cleanup follows deletion of the recipe.
       function canWriteImage() {
         return allowedUser() && (
-          !firestore.exists(/databases/(default)/documents/recipes/$(recipeId))
+          isAdmin() || !firestore.exists(/databases/(default)/documents/recipes/$(recipeId))
           || firestore.get(/databases/(default)/documents/recipes/$(recipeId)).data.authorUid == request.auth.uid
         );
       }

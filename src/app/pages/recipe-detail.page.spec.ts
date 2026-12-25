@@ -7,10 +7,10 @@ import { RecipeService } from '../data-access/recipes/recipe.service';
 import { mockRecipes } from '../features/recipes/mock-recipes.data';
 import { RecipeDetailPage } from './recipe-detail.page';
 
-it('shows Edit only to the current author and keeps favorites available', () => {
+it('shows Edit to the author and admins and keeps favorites available', () => {
   const currentUser = signal({ uid: 'author' });
   const { fixture, instance, element } = render(RecipeDetailPage, [
-    { provide: AuthService, useValue: { isAuthorized: () => true, currentUser } },
+    { provide: AuthService, useValue: { isAuthorized: () => true, adminUid: () => 'admin', currentUser } },
     { provide: RecipeService, useValue: {} },
     { provide: FavoriteState, useValue: { error: () => null, busy: () => false, ids: () => new Set() } },
   ]);
@@ -24,4 +24,7 @@ it('shows Edit only to the current author and keeps favorites available', () => 
   fixture.detectChanges();
   expect(edit()).toBeNull();
   expect(element.querySelector('.heart')).not.toBeNull();
+  currentUser.set({ uid: 'admin' });
+  fixture.detectChanges();
+  expect(edit()).not.toBeNull();
 });

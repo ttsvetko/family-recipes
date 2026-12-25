@@ -16,6 +16,7 @@ export class AuthService {
   private pendingCheck?: Promise<void>;
   private authGeneration = 0;
 
+  readonly adminUid = signal<string | null>(null);
   readonly currentUser = signal<User | null>(null);
   readonly isAuthenticated = computed(() => this.currentUser() !== null);
   readonly isAuthorized = signal(false);
@@ -41,6 +42,7 @@ export class AuthService {
       },
       (error: unknown) => {
         this.authGeneration++;
+        this.adminUid.set(null);
         this.currentUser.set(null);
         this.isAuthorized.set(false);
         this.isLoading.set(false);
@@ -82,6 +84,7 @@ export class AuthService {
 
   async signOut(): Promise<void> {
     this.authGeneration++;
+    this.adminUid.set(null);
     if (this.auth) await signOut(this.auth);
     this.currentUser.set(null);
     this.isAuthorized.set(false);
@@ -93,6 +96,7 @@ export class AuthService {
 
   private async checkAccess(user: User | null): Promise<void> {
     const generation = ++this.authGeneration;
+    this.adminUid.set(null);
     this.currentUser.set(user);
     this.isAuthorized.set(false);
     this.authError.set(null);
@@ -103,10 +107,13 @@ export class AuthService {
         const accessQuery = import('./family-access').then(({ verifyFamilyAccess }) =>
           verifyFamilyAccess(user.uid),
         );
-        await Promise.race([accessQuery, new Promise<never>((_, reject) => {
+        const admin = await Promise.race([accessQuery, new Promise<never>((_, reject) => {
           timer = setTimeout(() => reject(new Error('Времето за проверка изтече.')), 12000);
         })]);
-        if (generation === this.authGeneration) this.isAuthorized.set(true);
+        if (generation === this.authGeneration) {
+          this.adminUid.set(admin ? user.uid : null);
+          this.isAuthorized.set(true);
+        }
       }
     } catch (error: unknown) {
       if (generation === this.authGeneration && !(typeof error === 'object' && error !== null && 'code' in error && error.code === 'permission-denied')) {

@@ -6,6 +6,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Ingredient, Recipe, formatQuantity, scaleAmount } from '../domain/recipes/recipe.model';
 import { RecipeService } from '../data-access/recipes/recipe.service';
 import { ShoppingListService } from '../features/shopping/shopping-list.service';
+import { RecipePermissionsService } from '../core/auth/recipe-permissions.service';
 import { AuthService } from '../core/auth/auth.service';
 import { MatTabsModule } from '@angular/material/tabs';
 import { RecipeCoverComponent } from '../shared/recipes/recipe-cover/recipe-cover.component';
@@ -29,6 +30,7 @@ export class RecipeDetailPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly recipes = inject(RecipeService);
   private readonly shoppingList = inject(ShoppingListService);
+  readonly permissions = inject(RecipePermissionsService);
   readonly auth = inject(AuthService);
   readonly favorites = inject(FavoriteState);
   readonly recipe = signal<Recipe | null>(null);

@@ -14,7 +14,9 @@ import { AiImportComponent } from '../features/recipes/ai-import.component';
 import { ImportWarningsComponent } from '../features/recipes/import-warnings.component';
 import { reviewWarnings } from '../features/recipes/ai-import';
 import { ImportPermissionService } from '../core/auth/import-permission.service';
+import { RecipePermissionsService } from '../core/auth/recipe-permissions.service';
 import { AuthService } from '../core/auth/auth.service';
+import type { Recipe } from '../domain/recipes/recipe.model';
 import { categoryOptions } from '../domain/recipes/categories';
 import { RecipeDraft, RecipeService } from '../data-access/recipes/recipe.service';
 import { ImageService, ImagePaths, ProcessedImage } from '../data-access/images/image.service';
@@ -41,12 +43,22 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly recipes = inject(RecipeService);
   private readonly images = inject(ImageService);
+  readonly permissions = inject(RecipePermissionsService);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly draftOwner = this.auth.currentUser()?.uid;
   private readonly draftRecipeId = this.route.snapshot.paramMap.get('id');
   private readonly pendingDraft = signal<ImportDraft | null>(null);
   readonly availableDraft = computed(() => this.ownsDraft() ? this.pendingDraft() : null);
+  private readonly editingRecipe = signal<Recipe | null>(null);
+  readonly canEdit = computed(() => {
+    const recipe = this.editingRecipe();
+    return this.ownsDraft() && !!recipe && this.permissions.canEditRecipe(recipe);
+  });
+  readonly canDelete = computed(() => {
+    const recipe = this.editingRecipe();
+    return this.ownsDraft() && !!recipe && this.permissions.canDeleteRecipe(recipe);
+  });
   private existingImages: ImagePaths | undefined;
 
   readonly importPermission = inject(ImportPermissionService);
@@ -213,11 +225,12 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
 
   async deleteRecipe(): Promise<void> {
     const id = this.recipeId();
-    if (!id || !this.loaded() || this.saving()) return;
+    if (!id || !this.loaded() || this.saving() || !this.canDelete()) return;
+    const warning = this.editingRecipe()?.authorUid === this.draftOwner ? '' : 'Това е рецепта на друг потребител. ';
     const confirmed = await firstValueFrom(this.dialog.open(ConfirmationDialogComponent, {data: {
-      title:'Изтриване на рецепта', message:'Да изтриете ли „' + this.form.controls.title.value + '“ за всички?', action:'Изтрий'
+      title:'Изтриване на рецепта', message:warning + 'Да изтриете ли „' + this.form.controls.title.value + '“ за всички?', action:'Изтрий'
     }}).afterClosed());
-    if (!confirmed) return;
+    if (!confirmed || !this.canDelete()) return;
     this.saving.set(true);
     try {
       await this.recipes.delete(id);
@@ -296,7 +309,7 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
       return;
     }
     const authorUid = this.auth.currentUser()?.uid;
-    if (!authorUid || !this.auth.isAuthorized()) {
+    if (!authorUid || !this.ownsDraft() || !(this.isEditing() ? this.canEdit() : this.permissions.canCreateRecipe())) {
       this.message.set('Нямате право да записвате рецепти.');
       return;
     }
@@ -377,8 +390,9 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
         this.message.set('Рецептата не е намерена.');
         return;
       }
-      if (!this.ownsDraft() || recipe.authorUid !== this.draftOwner) {
-        this.message.set('Само авторът може да редактира тази рецепта.');
+      this.editingRecipe.set(recipe);
+      if (!this.canEdit()) {
+        this.message.set('Само авторът или администратор може да редактира тази рецепта.');
         return;
       }
       this.form.patchValue({

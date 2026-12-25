@@ -35,7 +35,7 @@ function transform(code,id){
     if(id.endsWith('/app.config.ts'))return "import {AuthService} from './core/auth/auth.service';\n"+code.replace('providers: [',`providers: [
       {provide:AuthService,useValue:{
         currentUser:()=>({uid:'chef',displayName:'Chef',email:'chef@example.com'}),
-        isAuthenticated:()=>true,isAuthorized:()=>true,isLoading:()=>false,waitUntilReady:async()=>{}
+        adminUid:()=>null,isAuthenticated:()=>true,isAuthorized:()=>true,isLoading:()=>false,waitUntilReady:async()=>{}
       }},`);
 }
 for(const id of ['environments/environment.demo.ts','app/core/firebase/firestore.client.ts','app/core/firebase/storage.client.ts','app/app.config.ts']){

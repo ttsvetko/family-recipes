@@ -6,6 +6,7 @@ import { ActivatedRoute, ActivatedRouteSnapshot, convertToParamMap, Router } fro
 import { afterEach, expect, it, vi } from 'vitest';
 import { RecipeRouteReuseStrategy } from '../app.config';
 import { AuthService } from '../core/auth/auth.service';
+import { RecipePermissionsService } from '../core/auth/recipe-permissions.service';
 import { ImportPermissionService } from '../core/auth/import-permission.service';
 import { ImageService } from '../data-access/images/image.service';
 import { RecipeService } from '../data-access/recipes/recipe.service';
@@ -21,10 +22,11 @@ afterEach(() => {
 async function openEditor(id?: string, uid = 'alice', authorUid = uid) {
   const snapshot = { data: {}, paramMap: convertToParamMap(id ? { id } : {}) };
   const injector = Injector.create({ providers: [
+    RecipePermissionsService,
     { provide: FormBuilder, useValue: new FormBuilder() },
     { provide: ActivatedRoute, useValue: { snapshot } },
     { provide: Router, useValue: {} },
-    { provide: AuthService, useValue: { currentUser: () => ({ uid }), isAuthorized: () => true } },
+    { provide: AuthService, useValue: { currentUser: () => ({ uid }), isAuthorized: () => true, adminUid: () => 'admin' } },
     { provide: RecipeService, useValue: { getById: async () => ({
       authorUid, title: id, category: 'main', tags: [], ingredients: [], instructions: [],
     }) } },
@@ -36,7 +38,7 @@ async function openEditor(id?: string, uid = 'alice', authorUid = uid) {
   const editor = runInInjectionContext(injector, () => new RecipeEditorPage());
   editor.ngOnInit();
   await vi.advanceTimersByTimeAsync(0);
-  if (id) expect(editor.loaded()).toBe(uid === authorUid);
+  if (id) expect(editor.loaded()).toBe(uid === authorUid || uid === 'admin');
   return editor;
 }
 
@@ -93,4 +95,15 @@ it('blocks direct editor links for another family member', async () => {
   const editor = await openEditor('soup', 'bob', 'alice');
   expect(editor.message()).toContain('Само авторът');
   expect(editor.form.controls.title.value).not.toBe('soup');
+});
+
+it('allows admin edits and keeps drafts separate from the author', async () => {
+  vi.useFakeTimers();
+  const editor = await openEditor('soup', 'admin', 'alice');
+  expect(editor.canDelete()).toBe(true);
+  editor.form.controls.title.markAsDirty();
+  editor.form.controls.title.setValue('Admin draft');
+  await vi.advanceTimersByTimeAsync(350);
+  expect((await openEditor('soup', 'alice')).availableDraft()).toBeNull();
+  expect((await openEditor('soup', 'admin', 'alice')).availableDraft()?.title).toBe('Admin draft');
 });

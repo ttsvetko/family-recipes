@@ -1,5 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
+import { RecipePermissionsService } from './recipe-permissions.service';
 import { AuthService } from './auth.service';
 import { NetworkStatusService } from '../network/network-status.service';
 
@@ -23,6 +24,14 @@ export const allowedUserGuard = (async (_route, state) => {
   }
   return true;
 }) satisfies CanActivateFn;
+
+export const adminGuard: CanActivateFn = async (route, state) => {
+  const permissions = inject(RecipePermissionsService);
+  const router = inject(Router);
+  const allowed = await allowedUserGuard(route, state);
+  if (allowed !== true) return allowed;
+  return permissions.isAdmin() ? true : router.createUrlTree(['/']);
+};
 
 export const importGuard: CanActivateFn = async (route, state) => {
   const auth = inject(AuthService);

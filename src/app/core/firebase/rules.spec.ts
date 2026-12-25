@@ -171,7 +171,48 @@ describe('Firestore recipe rules', () => {
     await assertFails(setDoc(doc(outsiderDb, 'recipes/recipe-1'), recipe('outsider')));
   });
 
-  it('only lets the author change an existing recipe and its photo', async () => {
+  it('enforces admin access, attribution, private data and revocation', async () => {
+    const configure = (adminUids: string[]) => testEnv.withSecurityRulesDisabled(async context => {
+      await updateDoc(doc(context.firestore(), 'config/authorizedUsers'), { adminUids });
+    });
+    const owner = familyContext().firestore();
+    const admin = familyContext('admin');
+    const db = admin.firestore();
+    const probe = doc(db, 'users/admin/permissions/admin');
+    const target = doc(db, 'recipes/recipe-1');
+    const photo = ref(admin.storage(), 'recipe-images/recipe-1/main.webp');
+    const upload = () => uploadBytes(photo, new Uint8Array([1]), { contentType: 'image/webp' });
+    await assertFails(getDoc(probe));
+    await assertFails(setDoc(probe, {}));
+    await assertFails(updateDoc(doc(db, 'config/authorizedUsers'), {adminUids: ['admin']}));
+    await configure(['admin', 'outsider']);
+    await assertSucceeds(getDoc(probe));
+    await assertFails(getDoc(doc(db, 'config/authorizedUsers')));
+    await assertFails(getDoc(doc(db, 'users/family-member/favorites/recipe-1')));
+    await assertFails(setDoc(target, recipe()));
+    await assertFails(setDoc(target, {...recipe('admin'), aiImported: true}));
+    await assertSucceeds(setDoc(doc(owner, target.path), {...recipe(), authorName: 'Ани'}));
+    const change = {title: 'Ново име', updatedAt: serverTimestamp()};
+    await assertSucceeds(updateDoc(target, change));
+    for (const field of [{authorName: 'Друг'}, {authorUid: 'admin'}, {createdAt: serverTimestamp()}, {aiImported: true}]) {
+      await assertFails(updateDoc(target, {...change, ...field}));
+    }
+    const outsider = testEnv.authenticatedContext('outsider', {email:'other@example.com', email_verified:true});
+    await assertFails(deleteDoc(doc(outsider.firestore(), target.path)));
+    await assertFails(uploadBytes(ref(outsider.storage(), photo.fullPath), new Uint8Array([1]), {contentType:'image/webp'}));
+    await assertSucceeds(upload());
+    await assertSucceeds(upload());
+    await configure([]);
+    await assertFails(getDoc(probe));
+    await assertFails(updateDoc(target, change));
+    await assertFails(deleteDoc(target));
+    await assertFails(deleteObject(photo));
+    await configure(['admin']);
+    await assertSucceeds(deleteObject(photo));
+    await assertSucceeds(deleteDoc(target));
+  });
+
+  it('without admins only lets the author change an existing recipe and its photo', async () => {
     const owner = familyContext();
     const other = familyContext('second-member');
     const path = 'recipes/recipe-1';
