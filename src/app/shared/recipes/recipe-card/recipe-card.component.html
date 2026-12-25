@@ -9,10 +9,10 @@
     <mat-card-content class="recipe-card-content">
       <h3>{{ recipe.title }}</h3>
       @if (recipe.description) { <p>{{ recipe.description }}</p> }
-      <mat-chip-set aria-label="Категория и трудност">
-        <mat-chip>{{ categoryLabels[recipe.category] }}</mat-chip>
-        @if (recipe.difficulty) { <mat-chip>{{ recipe.difficulty }}</mat-chip> }
-      </mat-chip-set>
+      <div class="labels">
+        <app-category [category]="recipe.category" badge />
+        @if (recipe.difficulty) { <span>{{ recipe.difficulty }}</span> }
+      </div>
       @if (recipe.prepMinutes || recipe.cookMinutes || recipe.baseServings) {
         <div class="meta">
           @if (recipe.prepMinutes || recipe.cookMinutes) { <span>{{ (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0) }} мин.</span> }

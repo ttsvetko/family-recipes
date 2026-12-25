@@ -1,0 +1,18 @@
+@let key = category();
+@if (badge()) {
+  <span class="badge" [attr.data-food]="key">{{ labels[key] }}</span>
+} @else {
+  <mat-card [attr.data-food]="key">
+    <a routerLink="/" [queryParams]="{ category: key }">
+      <div class="thumbnail">
+        <img [src]="'dishes/' + key + '.webp'" alt="" loading="lazy">
+      </div>
+      <div class="caption">
+        <strong>{{ labels[key] }}</strong>
+        @if (count() !== undefined) {
+          <small>{{ count() }} {{ count() === 1 ? 'рецепта' : 'рецепти' }}</small>
+        }
+      </div>
+    </a>
+  </mat-card>
+}

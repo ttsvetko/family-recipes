@@ -35,6 +35,8 @@ h3 { font:var(--mat-sys-title-medium); font-weight:700; margin:0; }
  .recipe-card .thumbnail {min-height:0;aspect-ratio:1.25}
  .recipe-card .recipe-card-content {padding:.7rem;align-content:start}
  .recipe-card h3 {font-size:1rem;padding:0}
- .recipe-card p,.recipe-card mat-chip-set {display:none}
+ .recipe-card p {display:none}
  .recipe-card .meta {font-size:.75rem}
 }
+
+.labels {display:flex;align-items:center;gap:.3rem .6rem;flex-wrap:wrap;font-size:.8rem}

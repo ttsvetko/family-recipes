@@ -1,12 +1,11 @@
 import { Component, input } from '@angular/core';
-import { MatCardModule } from '@angular/material/card';
-import { RouterLink } from '@angular/router';
+import { CategoryComponent } from '../../shared/recipes/category/category.component';
 import { categoryOptions, type RecipeCategory } from '../../domain/recipes/categories';
 
 @Component({
   selector: 'app-category-grid',
   standalone: true,
-  imports: [MatCardModule, RouterLink],
+  imports: [CategoryComponent],
   templateUrl: './category-grid.component.html',
   styleUrl: './category-grid.component.scss',
 })

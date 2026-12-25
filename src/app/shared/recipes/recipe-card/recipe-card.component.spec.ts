@@ -19,3 +19,13 @@ it('retains filter links and disables an in-flight favorite action',async()=>{
  expect(toggle).not.toHaveBeenCalled();
 
 });
+
+it('updates the category badge without nesting a link inside the recipe link', () => {
+ const {fixture,element}=render(RecipeCardComponent);
+ for (const [category,label] of [['salads','Салати'],['soups','Супи']]) {
+   fixture.componentRef.setInput('item',{...mockRecipes[0],category});
+   fixture.detectChanges();
+   expect(element.querySelector(`app-category [data-food="${category}"]`)?.textContent).toBe(label);
+   expect(element.querySelector('app-category a')).toBeNull();
+ }
+});
