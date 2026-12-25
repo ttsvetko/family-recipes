@@ -57,24 +57,42 @@ try {
  await page.goto(origin+'/new');
  await page.locator('mat-nav-list a[href="/import"]').waitFor();
  const title=page.locator('input[formcontrolname=title]');
+ const upload=async file=>{
+   await page.locator('input[accept*=webp]').setInputFiles(file);
+   await page.locator('.image-size').filter({hasText:'→'}).waitFor();
+ };
  await title.fill('Тестова супа');
  await page.waitForFunction(()=>Object.keys(localStorage).some(k=>k.includes('recipe-draft')&&localStorage.getItem(k).includes('Тестова супа')));
  await page.reload();
  await page.getByText('Възстанови',{exact:true}).click();
  assert.equal(await title.inputValue(),'Тестова супа');
+ await upload('public/food/soups.webp');
  await page.locator('textarea[formcontrolname=instruction]').first().fill('Смесете продуктите.');
  await page.locator('button[type=submit]').click();
  await page.locator('.recipe-hero').waitFor();
  await page.getByLabel('Редактирай',{exact:true}).click();
+ await page.locator('.image-preview').waitFor();
+ await upload('public/food/main.webp');
  await title.fill('Редактирана супа');
  await page.locator('button[type=submit]').click();
  await page.getByRole('heading',{name:'Редактирана супа'}).waitFor();
+ await page.locator('.recipe-hero img[src*="9199"]').waitFor();
+ await page.locator('.heart').click();
+ await page.locator('.heart[aria-pressed=true]').waitFor();
+ await page.goto(origin+'/favorites');
+ await page.getByText('Редактирана супа',{exact:true}).click();
+ await page.getByLabel('Редактирай',{exact:true}).click();
+ await page.locator('.delete-recipe').click();
+ await page.getByRole('dialog').getByRole('button',{name:'Изтрий'}).click();
+ await page.waitForURL(origin+'/');
  await page.goto(origin+'/import');
  const recipe={title:'Салата',category:'salads',baseServings:null,tags:[],warnings:[],
    ingredients:[{name:'сол',amount:null,quantityText:'на вкус',scalable:false,unit:''}],
    instructions:[{order:1,instruction:'Смеси.'}]};
  await page.locator('app-ai-import textarea').fill(JSON.stringify({formatVersion:1,warnings:[],recipes:[recipe,{...recipe,title:'Салата 2'}]}));
  await page.getByText('Преглед',{exact:true}).click();
+ await page.reload();
+ await page.getByText('Продължи импорта').click();
  await page.getByText('Импортирай всички',{exact:false}).click();
  await page.getByText('Завършен импорт').waitFor();
  await config([]);
