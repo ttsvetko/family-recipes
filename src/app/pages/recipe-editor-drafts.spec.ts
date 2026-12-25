@@ -78,3 +78,12 @@ it('recreates the editor when switching recipe IDs on the same route', () => {
   expect(strategy.shouldReuseRoute(route('B'), route('A'))).toBe(false);
   expect(strategy.shouldReuseRoute(route('A'), route('A'))).toBe(true);
 });
+
+it('retains unreadable data while the user continues editing',async()=>{
+  vi.useFakeTimers();
+  const key='family-recipes.recipe-draft.v2.'+JSON.stringify(['alice','A']);
+  localStorage.setItem(key,'{broken');
+  await edit('A');
+  expect(localStorage.getItem(key)).toBe('{broken');
+  expect((await openEditor('A')).drafts.warning()).toBeTruthy();
+});

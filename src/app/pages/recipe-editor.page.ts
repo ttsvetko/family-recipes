@@ -25,12 +25,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 
-interface PasteIngredient {
-  name: string;
-  amount: number | null;
-  unit: string;
-  quantityText: string;
-}
+import {parseIngredientLine,type PasteIngredient} from '../features/recipe-editor/parse-ingredient';
+import {EditorDraftStore} from '../features/recipe-editor/editor-draft-store';
 
 @Component({
   standalone: true,
@@ -55,9 +51,7 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
   readonly importPermission = inject(ImportPermissionService);
   readonly importMode = this.route.snapshot.data['aiImport'] === true;
   private readonly importUserId = this.importMode ? this.draftOwner : undefined;
-  private readonly draftKey = this.importMode
-    ? 'family-recipes.recipe-draft.import.' + this.importUserId
-    : 'family-recipes.recipe-draft.v2.' + JSON.stringify([this.draftOwner, this.draftRecipeId]);
+  readonly drafts = new EditorDraftStore(this.draftOwner,this.draftRecipeId,this.importMode);
   readonly importedBy = signal<string | null>(null);
   readonly reviewing = signal(false);
   readonly sourceWarnings = signal<string[]>([]);
@@ -167,7 +161,7 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
         const original = JSON.stringify(this.form.getRawValue());
         this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
           const changed = JSON.stringify(this.form.getRawValue()) !== original;
-          if (!changed && this.fieldsChanged()) this.removeDraft();
+          if (!changed && this.fieldsChanged()) this.drafts.remove();
           this.fieldsChanged.set(changed);
         });
         this.findDraft();
@@ -226,7 +220,7 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
     try {
       await this.recipes.delete(id);
       this.form.markAsPristine();
-      this.removeDraft();
+      this.drafts.remove();
       if (this.existingImagePath?.startsWith('recipe-images/' + id + '/')) {
         try { await this.images.delete(this.existingImagePath); }
         catch { this.message.set('Рецептата е изтрита, но снимката остана в хранилището.'); this.loaded.set(false); return; }
@@ -379,7 +373,7 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
         return;
       }
       this.form.markAsPristine();
-      this.removeDraft();
+      this.drafts.remove();
       this.saving.set(false);
       await this.router.navigate(['/recipes', targetId]);
     } catch (error: unknown) {
@@ -430,21 +424,11 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
 
   private findDraft(): void {
     if (!this.ownsDraft()) return;
-    try {
-      const saved = localStorage.getItem(this.draftKey);
-      if (!saved) return;
-      const data = JSON.parse(saved);
-      if (!this.importMode && (data?.ownerUid !== this.draftOwner || data?.recipeId !== this.draftRecipeId)) return;
-      const parsed = localDraftSchema.safeParse(data);
-      if (!parsed.success) return;
-      const draft = parsed.data;
-      if ((draft.importedBy ?? null) !== (this.importUserId ?? null)) return;
-      // Photos are not persisted. A photo-only edit leaves no fields to restore.
-      const current = this.form.getRawValue();
-      if (JSON.stringify({ ...current, importedBy: this.importedBy() }) === JSON.stringify({ ...current, ...draft })) return;
+    const draft=this.drafts.read();
+    if(!draft)return;
+    const current=this.form.getRawValue();
+    if(JSON.stringify({...current,importedBy:this.importedBy()}) !== JSON.stringify({...current,...draft})) {
       this.pendingDraft.set(draft);
-    } catch {
-      // Invalid JSON or unavailable local storage should never block editing.
     }
   }
 
@@ -458,7 +442,7 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
 
   discardDraft(): void {
     if (!this.availableDraft()) return;
-    this.removeDraft();
+    this.drafts.remove();
     this.pendingDraft.set(null);
   }
 
@@ -484,39 +468,6 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
       return;
     }
     if (this.importMode && !this.reviewing()) return;
-    try {
-      localStorage.setItem(this.draftKey, JSON.stringify({
-        ...this.form.getRawValue(),
-        ownerUid: this.draftOwner,
-        recipeId: this.draftRecipeId,
-        importedBy: this.importedBy(),
-      }));
-    } catch {
-      this.message.set('Локалната чернова не можа да се запази.');
-    }
+    this.drafts.write({...this.form.getRawValue(),importedBy:this.importedBy()});
   }
-
-  private removeDraft(): void {
-    try { localStorage.removeItem(this.draftKey); }
-    catch { /* The remote operation has already completed. */ }
-  }
-
-}
-
-function parseIngredientLine(line: string): PasteIngredient {
-  const text = line.trim();
-  const amountAndUnit = text.match(/^(\d+(?:[.,]\d+)?)\s*([^\s]*)\s+(.+)$/u);
-  if (amountAndUnit) {
-    return {
-      amount: Number(amountAndUnit[1]?.replace(',', '.')),
-      unit: amountAndUnit[2] ?? '',
-      name: amountAndUnit[3]?.trim() ?? '',
-      quantityText: '',
-    };
-  }
-  const amountOnly = text.match(/^(\d+(?:[.,]\d+)?)\s+(.+)$/u);
-  if (amountOnly) {
-    return { amount: Number(amountOnly[1]?.replace(',', '.')), unit: '', name: amountOnly[2]?.trim() ?? '', quantityText: '' };
-  }
-  return { amount: null, unit: '', name: text, quantityText: '' };
 }

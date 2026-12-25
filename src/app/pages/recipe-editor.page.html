@@ -13,6 +13,7 @@
   @else if (importMode && !canImport()) {
     <p role="alert">Нямате достъп до импорта с този профил.</p>
   } @else {
+    @if (drafts.warning(); as warning) { <p role="alert">{{warning}}</p> }
     @if (availableDraft(); as draft) {
       <mat-card class="draft-notice" appearance="outlined">
         <mat-card-content>
