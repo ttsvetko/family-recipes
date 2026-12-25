@@ -1,7 +1,18 @@
 import {render} from '../../../testing/render';
-import {it,expect,vi} from 'vitest';
+import {beforeEach,it,expect,vi} from 'vitest';
 import {RecipeCardComponent} from './recipe-card.component';
 import {mockRecipes} from '../../../features/recipes/mock-recipes.data';
+
+// jsdom has no viewport. Keep the deferred cover offscreen for these tests.
+beforeEach(() => {
+  vi.stubGlobal('IntersectionObserver', class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  });
+  return () => { vi.unstubAllGlobals(); };
+});
+
 it('retains filter links and disables an in-flight favorite action',async()=>{
 
  const {fixture,element,instance}=render(RecipeCardComponent);
