@@ -83,7 +83,11 @@
           </mat-card-content>
         </mat-card>
       } @else {
-        <h2>{{ sort() === 'newest' && !query() && !category() && !difficulty() && !tag() && !maxMinutes() ? 'Нови рецепти' : 'Резултати' }} ({{results().length}})</h2>
+        @if (scope === 'all') {
+          <h2>{{ sort() === 'newest' && !query() && !category() && !difficulty() && !tag() && !maxMinutes() ? 'Нови рецепти' : 'Резултати' }} ({{results().length}})</h2>
+        } @else {
+          <h2 class="collection-count">{{ results().length }} {{ results().length === 1 ? 'рецепта' : 'рецепти' }}</h2>
+        }
         @if (isPartial()) { <p class="catalog-message">Показани са първите 500 рецепти. Стеснете търсенето с филтрите.</p> }
         <div class="recipe-grid">
           @for (recipe of results().slice(0,visibleCount()); track recipe.id) {
