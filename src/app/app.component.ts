@@ -1,7 +1,7 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { NetworkStatusService } from './core/network/network-status.service';
 import { ImportPermissionService } from './core/auth/import-permission.service';
 import { AuthService } from './core/auth/auth.service';
@@ -20,6 +20,13 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 })
 export class AppComponent {
   readonly activeOptions = { paths:'exact', queryParams:'ignored', fragment:'ignored', matrixParams:'ignored' } as const;
+  readonly router = inject(Router);
+  get editing() {
+    return /^\/(new|import|recipes\/[^/]+\/edit)(?:[?#]|$)/.test(this.router.url);
+  }
+  get cooking() {
+    return /^\/recipes\/[^/]+\/cook(?:[?#]|$)/.test(this.router.url);
+  }
   readonly primary = [
     {path:'/', icon:'home', title:'Начало', short:'Начало'},
     {path:'/categories', icon:'grid_view', title:'Категории', short:'Категории'},
@@ -50,7 +57,14 @@ export class AppComponent {
     });
   }
 
-  scrollToTop(): void { window.scrollTo(0, 0); }
+  scrollToTop(): void { window.scrollTo(0, 0);
+    requestAnimationFrame(() => {
+      const heading = document.querySelector<HTMLElement>('main h1, main');
+      if (heading) {
+        heading.tabIndex = -1;
+        heading.focus({preventScroll:true});
+      }
+    }); }
 
   toggleMenu(): void {
     if (this.isMobile()) {

@@ -49,7 +49,7 @@ h2 { font: var(--mat-sys-title-large); margin: 1rem 0; }
   .destination-label { position:absolute; top:100%; left:50%; transform:translateX(-50%); font:var(--mat-sys-label-small); white-space:nowrap; color:var(--mat-sys-on-surface); }
   .destination a[aria-current] .destination-label { color:var(--mat-sys-primary); font-weight:bold; }
 }
-@media (max-width:420px) { .app-toolbar .account-name, .app-toolbar .header-account > mat-icon, .site-name img {display:none;} }
+@media (max-width:420px) { .app-toolbar .account-name, .app-toolbar .header-account > mat-icon {display:none;} }
 
 .bottom-nav [aria-current="page"] mat-icon,
 .heart[aria-pressed="true"] mat-icon {

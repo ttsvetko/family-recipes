@@ -1,4 +1,4 @@
-<mat-toolbar class="app-toolbar">
+<mat-toolbar class="app-toolbar" [hidden]="cooking">
   <button mat-icon-button class="menu-button" type="button" (click)="toggleMenu()" [attr.aria-label]="menuOpen() ? 'Скрий менюто' : 'Отвори менюто'" aria-controls="main-drawer" [attr.aria-expanded]="menuOpen()"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">menu</mat-icon></button>
   <a class="site-name" routerLink="/"><img src="icons/app-192.png" width="30" height="30" alt="" />Рецепти</a>
   <span class="toolbar-spacer"></span>
@@ -17,7 +17,7 @@
 }
 @if (signOutError()) { <p class="header-error" role="alert">{{ signOutError() }}</p> }
 <mat-sidenav-container class="app-container">
-  <mat-sidenav #drawer id="main-drawer" [mode]="isMobile() ? 'over' : 'side'" [opened]="menuOpen()" (openedChange)="onMenuOpenedChange($event)" fixedInViewport [fixedTopGap]="isMobile() ? 56 : 64" role="navigation" aria-label="Основна навигация">
+  <mat-sidenav #drawer id="main-drawer" [mode]="isMobile() ? 'over' : 'side'" [opened]="!cooking && menuOpen()" (openedChange)="onMenuOpenedChange($event)" fixedInViewport [fixedTopGap]="isMobile() ? 56 : 64" role="navigation" aria-label="Основна навигация">
     <mat-nav-list>
       @for (link of links(); track link.path) {
         <a mat-list-item [routerLink]="link.path" routerLinkActive="header-link-active" [routerLinkActiveOptions]="activeOptions" ariaCurrentWhenActive="page" (click)="closeMobileMenu()">
@@ -29,7 +29,7 @@
   </mat-sidenav>
   <mat-sidenav-content><router-outlet (activate)="scrollToTop()" /></mat-sidenav-content>
 </mat-sidenav-container>
-@if (isMobile() && !menuOpen()) {
+@if (!editing && !cooking && isMobile() && !menuOpen()) {
   <nav class="bottom-nav" aria-label="Бърз достъп">
     @for (link of primary; track link.path) {
       <div class="destination">
