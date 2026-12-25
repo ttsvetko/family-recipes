@@ -1,48 +1,34 @@
 const ROOT = new URL(self.registration.scope).pathname;
-const CACHE_PREFIX = 'family-recipes:' + ROOT + ':';
-const CACHE_NAME = CACHE_PREFIX + 'v3';
-const APP_SHELL = ['', 'categories.webp', 'offline.html', 'manifest.webmanifest', 'icon.svg'].map(path => ROOT + path);
+const PREFIX = 'family-recipes:' + ROOT + ':';
+const CACHE = PREFIX + 'development';
+const SHELL = ['', 'offline.html', 'manifest.webmanifest', 'icons/app-192.png',
+  'icons/symbols.ttf', 'icons/app-32.png', 'icons/app-180.png', /* assets */].map(path => ROOT + path);
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
-  self.skipWaiting();
+// Let existing tabs finish with their original version before activation.
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)));
 });
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME).map((key) => caches.delete(key)))),
-  );
-  self.clients.claim();
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys
+    .filter(key => key.startsWith(PREFIX) && key !== CACHE)
+    .map(key => caches.delete(key)))));
 });
 
-self.addEventListener('fetch', (event) => {
+self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
-
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response.ok) void caches.open(CACHE_NAME).then((cache) => cache.put(request, response.clone()));
-          return response;
-        })
-        .catch(async () => (await caches.match(request)) ?? (await caches.match(ROOT)) ?? (await caches.match(ROOT + 'offline.html'))),
-    );
-    return;
-  }
-
-  if (url.pathname.startsWith(ROOT + 'assets/') || APP_SHELL.includes(url.pathname)) {
-    event.respondWith(
-      caches.match(request).then((cached) => {
-        const fresh = fetch(request)
-          .then((response) => {
-            if (response.ok) void caches.open(CACHE_NAME).then((cache) => cache.put(request, response.clone()));
-            return response;
-          })
-          .catch(() => cached);
-        return cached ?? fresh;
-      }),
-    );
-  }
+  if (request.method !== 'GET' || url.origin !== self.location.origin || !url.pathname.startsWith(ROOT)) return;
+  const navigation = request.mode === 'navigate';
+  const optional = url.pathname.startsWith(ROOT + 'food/');
+  if (!navigation && !optional && !SHELL.includes(url.pathname)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    if (navigation) return await cache.match(ROOT) || await cache.match(ROOT+'offline.html') || fetch(request);
+    const cached = await cache.match(request, {ignoreVary: !optional});
+    if (cached) return cached;
+    const response = await fetch(request);
+    if (response.ok && optional) await cache.put(request, response.clone()).catch(() => {});
+    return response;
+  })());
 });

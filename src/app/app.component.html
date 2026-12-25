@@ -33,7 +33,7 @@
   <nav class="bottom-nav" aria-label="Бърз достъп">
     @for (link of primary; track link.path) {
       <div class="destination">
-        <a mat-icon-button [routerLink]="link.path" routerLinkActive="active" [routerLinkActiveOptions]="activeOptions" ariaCurrentWhenActive="page" [attr.aria-label]="link.title">
+        <a mat-icon-button [routerLink]="link.path" routerLinkActive="active" [routerLinkActiveOptions]="activeOptions" ariaCurrentWhenActive="page" [attr.aria-label]="link.short">
           <mat-icon fontSet="material-symbols-outlined">{{link.icon}}</mat-icon>
           <span class="destination-label">{{ link.short }}</span>
         </a>

@@ -1,5 +1,4 @@
 import '@fontsource-variable/manrope';
-import 'material-symbols/outlined.css';
 import './theme.scss';
 import './styles.css';
 import { bootstrapApplication } from '@angular/platform-browser';

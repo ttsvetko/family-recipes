@@ -1,0 +1,56 @@
+import {chromium} from 'playwright';
+import AxeBuilder from '@axe-core/playwright';
+import {preview} from 'vite';
+import {readFileSync,readdirSync} from 'node:fs';
+import assert from 'node:assert/strict';
+
+const assets='dist-demo/assets/';
+const js=readdirSync(assets).filter(path=>path.endsWith('.js')).map(path=>readFileSync(assets+path,'utf8')).join('');
+assert(js.includes('demo-family-recipes') && !js.includes('family-recipes-8bbd3'));
+const origin='http://127.0.0.1:4189';
+const base=origin+'/family-recipes/';
+const server=await preview({base:'/family-recipes/',build:{outDir:'dist-demo'},preview:{host:'127.0.0.1',port:4189,strictPort:true}});
+const browser=await chromium.launch();
+try {
+ const context=await browser.newContext({viewport:{width:375,height:812}});
+ await context.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
+ const page=await context.newPage();
+ page.setDefaultTimeout(6000);
+ const failures=[];
+ page.on('pageerror',err=>failures.push(err.message));
+ for(const path of ['', 'categories','recipes/mock-tarator','recipes/mock-tarator/cook','shopping','settings','login','about']){
+   await page.goto(base+path);
+   await page.locator(path===''?'.recipe-card':path.endsWith('cook')?'progress':'main h1').first().waitFor();
+   await page.evaluate(()=>document.fonts.ready);
+   for(const width of [320,375,768,1280]){
+     await page.setViewportSize({width,height:812});
+     if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)) failures.push(path+' overflow '+width);
+   }
+   await page.setViewportSize({width:375,height:812});
+   const issues=(await new AxeBuilder({page}).analyze()).violations.filter(v=>['serious','critical'].includes(v.impact));
+   for(const v of issues) failures.push([path,v.id,v.nodes[0].target]);
+   if(path.endsWith('cook')){
+     await page.getByText('Старт',{exact:true}).click();
+     await page.getByText('Пауза',{exact:true}).click();
+     await page.getByText('Следваща →').click();
+     await page.reload();
+     await page.getByText(/Стъпка 2 от/).waitFor();
+   }
+   console.log(path||'home',issues.length);
+ }
+ await page.evaluate(async () => {
+   await navigator.serviceWorker.register('sw.js');
+   await navigator.serviceWorker.ready;
+ });
+ await page.reload();
+ page.on('requestfailed',r=>console.log(r.url(),r.failure()));
+ page.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,200))});
+ await context.setOffline(true);
+ await page.goto(base+'shopping');
+
+ await page.locator('.product input').fill('Моркови');
+ await page.locator('form button').click();
+ await page.reload();
+ await page.getByText('Моркови',{exact:true}).waitFor();
+ assert.deepEqual(failures,[]);
+} finally {await browser.close(); await server.close();}

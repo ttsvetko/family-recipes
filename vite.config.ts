@@ -1,9 +1,26 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 import { defineConfig } from 'vite';
 import angular from '@analogjs/vite-plugin-angular';
 import { fileURLToPath } from 'node:url';
 
 export default defineConfig(({ mode }) => ({
-  plugins: [angular()],
+  plugins: [angular(), {
+    name: 'recipe-offline-shell',
+    apply: 'build',
+    writeBundle(options, bundle) {
+      if (!options.dir) return;
+      const assets = Object.keys(bundle).filter(file => /\.(js|css|woff2)$/.test(file)).sort();
+      const worker = readFileSync('public/sw.js', 'utf8');
+      const hash = createHash('sha256').update(worker).update(assets.join('|'));
+      for (const file of ['index.html','public/icons/app-192.png','public/icons/symbols.ttf','public/manifest.webmanifest','public/offline.html']) {
+        hash.update(readFileSync(file));
+      }
+      const version = hash.digest('hex').slice(0,16);
+      writeFileSync(join(options.dir,'sw.js'),worker.replace('/* assets */',JSON.stringify(assets).slice(1,-1)).replace('development',version));
+    },
+  }],
   optimizeDeps: {
     // Pre-bundle lazy editor dependencies with the Angular runtime on cold dev starts.
     entries: ['src/main.ts', 'src/app/pages/*.page.ts'],

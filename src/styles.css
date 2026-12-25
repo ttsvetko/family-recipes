@@ -61,3 +61,4 @@ h2 { font: var(--mat-sys-title-large); margin: 1rem 0; }
 .shortcuts > *, .destination a {transition:scale var(--motion-fast) ease-out}
 .shortcuts > :active, .destination a:active {scale:.96}
 
+@font-face {font-family:'Material Symbols Outlined';font-display:block;src:url('/icons/symbols.ttf') format('truetype')}
