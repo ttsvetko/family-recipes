@@ -9,3 +9,5 @@ strong {align-self:end;z-index:1;padding:10%;font-size:clamp(.95rem,4cqi,1.6rem)
 .preview strong {font-size:clamp(.72rem,3cqi,1.25rem)}
 a:focus-visible {outline:3px solid white;outline-offset:-5px}
 @container (min-width:40rem){.categories:not(.preview){grid-template-columns:repeat(4,minmax(0,1fr))}.preview a{aspect-ratio:1.7}}
+img {transition:transform var(--motion-photo) ease-out}
+@media (hover:hover) {img:hover {transform:scale(1.035)}}

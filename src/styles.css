@@ -56,3 +56,8 @@ h2 { font: var(--mat-sys-title-large); margin: 1rem 0; }
   font-variation-settings: 'FILL' 1;
   color: var(--mat-sys-primary);
 }
+
+:where(button,a):focus-visible {outline:3px solid var(--action);outline-offset:3px}
+.shortcuts > *, .destination a {transition:scale var(--motion-fast) ease-out}
+.shortcuts > :active, .destination a:active {scale:.96}
+

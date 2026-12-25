@@ -8,3 +8,14 @@ html {
   --radius-card: 1.5rem;
   --space-page: clamp(1rem, 4vw, 2rem);
 }
+
+html { --motion-fast: 140ms; --motion-photo: 260ms; }
+@media (prefers-reduced-motion: reduce) {
+  html { --motion-fast: 0s; --motion-photo: 0s; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
