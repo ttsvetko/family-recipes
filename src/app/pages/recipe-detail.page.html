@@ -3,12 +3,17 @@
     <a mat-button [routerLink]="returnPath" [queryParams]="returnParams"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">arrow_back</mat-icon>Към каталога</a>
     @if (recipe(); as item) {
       @if (auth.isAuthorized()) {
-        <button mat-icon-button class="heart" [disabled]="favoriteBusy()" [attr.aria-pressed]="favorite()" [attr.aria-label]="favorite() ? 'Премахни от любими' : 'Добави в любими'" (click)="toggleFavorite(item.id)">
+        <button mat-icon-button class="heart" [disabled]="favorites.busy(item.id)" [attr.aria-pressed]="favorites.ids().has(item.id)" [attr.aria-label]="favorites.ids().has(item.id) ? 'Премахни от любими' : 'Добави в любими'" (click)="favorites.toggle(item.id)">
           <mat-icon fontSet="material-symbols-outlined">favorite</mat-icon>
         </button>
         <a mat-icon-button aria-label="Редактирай" title="Редактирай" [routerLink]="['/recipes', item.id, 'edit']"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">edit</mat-icon></a> }
     }
   </div>
+  @if (favorites.error(); as warning) {
+    <p role="alert">{{warning}}
+      @if (!favorites.ready()) { <button mat-button (click)="favorites.load()">Опитай отново</button> }
+    </p>
+  }
   @if (loading()) { <mat-card class="state-card"><mat-card-content><p role="status">Зареждане на рецептата…</p><mat-progress-bar mode="indeterminate"></mat-progress-bar></mat-card-content></mat-card> }
   @else if (error()) { <mat-card class="state-card" role="alert"><mat-card-content>{{ error() }}</mat-card-content></mat-card> }
   @else if (recipe(); as item) {

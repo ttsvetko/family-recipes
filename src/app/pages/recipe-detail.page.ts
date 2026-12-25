@@ -7,8 +7,8 @@ import { ShoppingListService } from '../features/shopping/shopping-list.service'
 import { AuthService } from '../core/auth/auth.service';
 import { MatTabsModule } from '@angular/material/tabs';
 import { RecipeCoverComponent } from '../features/recipes/recipe-cover.component';
-import { FavoriteService } from '../data-access/favorites/favorite.service';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { FavoriteState } from '../data-access/favorites/favorite-state';
+
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -28,33 +28,7 @@ export class RecipeDetailPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly recipes = inject(RecipeService);
   private readonly shoppingList = inject(ShoppingListService);
-  private readonly favorites = inject(FavoriteService);
-  private readonly snack = inject(MatSnackBar);
-  readonly favorite = signal(false);
-  readonly favoriteBusy = signal(true);
-
-  async toggleFavorite(id: string): Promise<void> {
-    const uid = this.auth.currentUser()?.uid;
-    if (!uid || this.favoriteBusy()) return;
-    this.favoriteBusy.set(true);
-    try {
-      if (this.favorite()) await this.favorites.remove(uid, id);
-      else await this.favorites.add(uid, id);
-      this.favorite.update(value => !value);
-    } catch { this.snack.open('Промяната не е записана.', 'Затвори'); }
-    finally { this.favoriteBusy.set(false); }
-  }
-
-  private async loadFavorite(id: string): Promise<void> {
-    await this.auth.waitUntilReady();
-    const uid = this.auth.currentUser()?.uid;
-    if (!uid || !this.auth.isAuthorized()) return;
-    try {
-      this.favorite.set((await this.favorites.list(uid)).includes(id));
-      this.favoriteBusy.set(false);
-    } catch { this.snack.open('Любимите не могат да се заредят.', 'Затвори'); }
-  }
-  readonly auth = inject(AuthService);
+  readonly favorites = inject(FavoriteState);
   readonly recipe = signal<Recipe | null>(null);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
@@ -131,7 +105,7 @@ export class RecipeDetailPage implements OnInit {
       else {
         this.recipe.set(recipe);
         if (recipe.baseServings !== undefined) this.servings.set(recipe.baseServings);
-        void this.loadFavorite(id);
+
       }
     } catch (error: unknown) {
       this.error.set(error instanceof Error ? error.message : 'Рецептата не може да се зареди.');

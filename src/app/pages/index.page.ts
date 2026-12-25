@@ -2,14 +2,14 @@ import { categoryLabels, categoryOptions } from '../domain/recipes/categories';
 import { CategoryGridComponent } from '../features/recipes/category-grid.component';
 import { RecipeCoverComponent } from '../features/recipes/recipe-cover.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Component, computed, effect, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Recipe, RecipeCategory } from '../domain/recipes/recipe.model';
 import { RecipeService } from '../data-access/recipes/recipe.service';
 import { RecipeSort, SearchService } from '../features/recipes/search.service';
 import { AuthService } from '../core/auth/auth.service';
-import { FavoriteService } from '../data-access/favorites/favorite.service';
+import { FavoriteState } from '../data-access/favorites/favorite-state';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatChip, MatChipSet, MatChipRemove, MatChipLeadingIcon } from '@angular/material/chips';
@@ -34,9 +34,8 @@ export class IndexPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly auth = inject(AuthService);
-  private readonly favorites = inject(FavoriteService);
-  readonly favoriteIds = signal<Set<string>>(new Set());
-  readonly favoriteBusy = signal<Set<string>>(new Set());
+  readonly favorites = inject(FavoriteState);
+  readonly favoriteIds = this.favorites.ids;
   readonly scope = this.route.snapshot.routeConfig?.path === 'favorites' ? 'favorites' : this.route.snapshot.routeConfig?.path === 'mine' ? 'mine' : 'all';
   readonly filtersExpanded = signal(false);
 
@@ -83,11 +82,7 @@ export class IndexPage implements OnInit {
       const sort = params.get('sort') as RecipeSort | null;
       this.sort.set(sort && sortOptions.includes(sort) ? sort : 'newest');
     });
-    effect(() => {
-      const user = this.auth.currentUser();
-      if (user && this.auth.isAuthorized()) void this.loadFavorites();
-      else { this.favoriteIds.set(new Set());  }
-    });
+
   }
 
   ngOnInit(): void {
@@ -134,35 +129,9 @@ export class IndexPage implements OnInit {
     }
   }
 
-  private async loadFavorites(): Promise<void> {
-    try {
-      await withTimeout(this.auth.waitUntilReady(), 15000);
-    } catch {
-      return;
-    }
-    const user = this.auth.currentUser();
-    if (!user || !this.auth.isAuthorized()) return;
-    try {
-      const ids = await withTimeout(this.favorites.list(user.uid), 15000);
-      if (this.auth.currentUser()?.uid === user.uid && this.auth.isAuthorized()) this.favoriteIds.set(new Set(ids));
-    } catch {
-      this.error.set('Любимите рецепти не могат да се заредят. Опитайте отново.');
-    }
-  }
-
   isFavorite(id: string): boolean { return this.favoriteIds().has(id); }
   toggleFilters(): void { this.filtersExpanded.update((expanded) => !expanded); }
-  async toggleFavorite(id: string, event: Event): Promise<void> {
-    event.preventDefault(); event.stopPropagation();
-    const uid = this.auth.currentUser()?.uid;
-    if (!uid) return;
-    const busy = new Set(this.favoriteBusy()); busy.add(id); this.favoriteBusy.set(busy);
-    try {
-      if (this.isFavorite(id)) { await this.favorites.remove(uid, id); const next = new Set(this.favoriteIds()); next.delete(id); this.favoriteIds.set(next); }
-      else { await this.favorites.add(uid, id); this.favoriteIds.set(new Set(this.favoriteIds()).add(id)); }
-    } catch { this.error.set('Любимите не могат да се обновят. Опитайте отново.'); }
-    finally { const next = new Set(this.favoriteBusy()); next.delete(id); this.favoriteBusy.set(next); }
-  }
+
 }
 
 async function withTimeout<T>(promise: Promise<T>, durationMs: number): Promise<T> {

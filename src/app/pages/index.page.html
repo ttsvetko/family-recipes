@@ -46,9 +46,14 @@
       <div class="section-title"><h2>Категории</h2><a mat-button routerLink="/categories">Виж всички</a></div>
       <app-category-grid [preview]="true" />
     }
-    @if (loading()) { <p class="catalog-message" role="status">Зареждане на рецепти…</p> }
+    @if (favorites.error(); as warning) {
+    <p role="alert">{{warning}}
+      @if (!favorites.ready()) { <button mat-button (click)="favorites.load()">Опитай отново</button> }
+    </p>
+  }
+  @if (loading()) { <p class="catalog-message" role="status">Зареждане на рецепти…</p> }
     @if (error(); as message) { <div class="catalog-message error" role="alert"><p>{{ message }}</p><button mat-button type="button" (click)="loadRecipes()">Опитай отново</button></div> }
-    @if (!loading() && !error()) {
+    @if (!loading() && !error() && (scope !== 'favorites' || favorites.ready())) {
       @if (!configured()) {
         <p class="catalog-message">Каталогът ще се покаже след настройка на Firebase.</p>
       } @else if (results().length === 0) {
@@ -94,8 +99,8 @@
                 </mat-card-content>
               </a>
               @if (auth.isAuthenticated() && auth.isAuthorized()) {
-                <button mat-icon-button class="heart" type="button" [disabled]="favoriteBusy().has(recipe.id)"
-                  (click)="toggleFavorite(recipe.id, $event)" [attr.aria-pressed]="isFavorite(recipe.id)"
+                <button mat-icon-button class="heart" type="button" [disabled]="favorites.busy(recipe.id)"
+                  (click)="favorites.toggle(recipe.id)" [attr.aria-pressed]="isFavorite(recipe.id)"
                   [attr.aria-label]="isFavorite(recipe.id) ? 'Премахни от любими' : 'Добави в любими'">
                   <mat-icon fontSet="material-symbols-outlined">favorite</mat-icon>
                 </button>
