@@ -47,7 +47,7 @@
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.0.0",
     "@typescript-eslint/parser": "^8.48.1",
-    "eslint": "^9.39.1",
+    "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.1.8",
     "firebase-tools": "^16.0.1",
     "jsdom": "^27.2.0",
