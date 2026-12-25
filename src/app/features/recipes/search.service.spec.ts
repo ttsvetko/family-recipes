@@ -45,6 +45,14 @@ describe('SearchService', () => {
     expect(search.searchLoadedRecipes(recipes, { query: 'СЛАДКО' }).map((recipe) => recipe.id)).toEqual(['cake']);
   });
 
+  it('combines difficulty with category and keeps unrated recipes only without a level', () => {
+    const easy: Recipe = { ...recipes[0]!, difficulty: 'Лесна' };
+    const catalog = [easy, recipes[1]!];
+    expect(search.searchLoadedRecipes(catalog, { difficulty: 'Лесна' })).toEqual([easy]);
+    expect(search.searchLoadedRecipes(catalog, { difficulty: 'Лесна', category: 'desserts' })).toEqual([]);
+    expect(search.searchLoadedRecipes(catalog, { difficulty: '' })).toHaveLength(2);
+  });
+
   it('combines category, tag and total-time filters', () => {
     expect(search.searchLoadedRecipes(recipes, { category: 'soups', tag: 'традиционно', maxMinutes: 55 })).toHaveLength(1);
     expect(search.searchLoadedRecipes(recipes, { category: 'soups', maxMinutes: 40 })).toHaveLength(0);

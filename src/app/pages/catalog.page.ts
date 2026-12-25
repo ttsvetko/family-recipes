@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Component, Injectable, afterRenderEffect, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Recipe, RecipeCategory } from '../domain/recipes/recipe.model';
+import { Recipe, RecipeCategory, recipeSchema } from '../domain/recipes/recipe.model';
 import { RecipeService } from '../data-access/recipes/recipe.service';
 import { RecipeSort, SearchService } from '../features/recipes/search.service';
 import { AuthService } from '../core/auth/auth.service';
@@ -53,6 +53,8 @@ export class CatalogPage implements OnInit {
   readonly isPartial = signal(false);
   readonly query = signal('');
   readonly category = signal<RecipeCategory | ''>('');
+  readonly difficulties = recipeSchema.shape.difficulty.unwrap().options;
+  readonly difficulty = signal<NonNullable<Recipe['difficulty']> | ''>('');
   readonly tag = signal('');
   readonly maxMinutes = signal<number | null>(null);
   readonly sort = signal<RecipeSort>('newest');
@@ -60,6 +62,7 @@ export class CatalogPage implements OnInit {
     scope: this.scope === 'all' ? null : this.scope,
     q: this.query() || null,
     category: this.category() || null,
+    difficulty: this.difficulty() || null,
     tag: this.tag() || null,
     minutes: this.maxMinutes()?.toString() ?? null,
     sort: this.sort() === 'newest' ? null : this.sort(),
@@ -69,7 +72,7 @@ export class CatalogPage implements OnInit {
     if (!uid && this.scope !== 'all') return [];
     const matches = this.searchService.searchLoadedRecipes(this.recipes(), {
       authorUid: this.scope === 'mine' ? uid : undefined,
-      query: this.query(), category: this.category(), tag: this.tag(), maxMinutes: this.maxMinutes(), sort: this.sort(),
+      query: this.query(), category: this.category(), difficulty: this.difficulty(), tag: this.tag(), maxMinutes: this.maxMinutes(), sort: this.sort(),
     });
     return this.scope === 'favorites' && uid ? matches.filter((recipe) => this.favoriteIds().has(recipe.id)) : matches;
   });
@@ -105,6 +108,7 @@ export class CatalogPage implements OnInit {
       this.visibleCount.set(12);
       this.query.set(params.get('q') ?? '');
       this.category.set(this.categories.find(option => option.value === params.get('category'))?.value ?? '');
+      this.difficulty.set(this.difficulties.find(value => value === params.get('difficulty')) ?? '');
       this.tag.set(params.get('tag') ?? '');
       const minutes = Number(params.get('minutes'));
       this.maxMinutes.set(Number.isFinite(minutes) && minutes > 0 ? minutes : null);
@@ -121,6 +125,7 @@ export class CatalogPage implements OnInit {
   setQuery(value: string): void { this.query.set(value); this.syncFilters(); }
   setCategory(value: RecipeCategory | ''): void { this.category.set(value); this.syncFilters(); }
   clearCategoryFilter(): void { this.setCategory(''); }
+  setDifficulty(value: NonNullable<Recipe['difficulty']> | ''): void { this.difficulty.set(value); this.syncFilters(); }
   setTag(value: string): void { this.tag.set(value); this.syncFilters(); }
   setSort(value: RecipeSort): void { this.sort.set(value); this.syncFilters(); }
   setMaxMinutes(value: number | string | null): void {
@@ -132,6 +137,7 @@ export class CatalogPage implements OnInit {
   clearFilters(): void {
     this.query.set('');
     this.category.set('');
+    this.difficulty.set('');
     this.tag.set('');
     this.maxMinutes.set(null);
     this.sort.set('newest');

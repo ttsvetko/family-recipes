@@ -8,6 +8,7 @@ export interface RecipeFilters {
   authorUid?: string;
   query?: string;
   category?: Recipe['category'] | '';
+  difficulty?: Recipe['difficulty'] | '';
   tag?: string;
   maxMinutes?: number | null;
   sort?: RecipeSort;
@@ -22,6 +23,7 @@ export class SearchService {
     const result = recipes.filter((recipe) => {
       if (filters.authorUid && recipe.authorUid !== filters.authorUid) return false;
       if (filters.category && recipe.category !== filters.category) return false;
+      if (filters.difficulty && recipe.difficulty !== filters.difficulty) return false;
       if (tag && !recipe.tags.some((item) => normalizeSearchText(item) === tag)) return false;
       if (filters.maxMinutes) {
         const totalMinutes = (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0);

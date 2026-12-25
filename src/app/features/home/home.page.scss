@@ -1,4 +1,4 @@
-.shortcuts {display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(.3rem,1vw,.8rem);margin:1rem 0 1.6rem;max-width:36rem}
+.shortcuts {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(.3rem,1vw,.8rem);margin:1rem 0 1.6rem;max-width:36rem}
 .shortcuts > * {display:grid;justify-items:center;align-content:center;gap:.35rem;text-decoration:none;background:var(--card);border:0;border-radius:1.1rem;box-shadow:0 3px 12px #48240114;min-height:4.7rem;color:var(--ink);font:700 clamp(.69rem,2.7vw,.88rem) 'Manrope Variable';cursor:pointer;padding:0}
 .shortcuts mat-icon {color:var(--action)}
 .shortcuts [aria-pressed=true] {background:var(--action);color:var(--mat-sys-on-primary)}
@@ -6,11 +6,10 @@
 .section-title {display:flex;justify-content:space-between;align-items:center;gap:.5rem}
 h2{font-weight:800;letter-spacing:-.03em}
 .shortcuts {margin-bottom:1.3rem}
-.shortcuts > * {font-size:clamp(.7rem,3vw,.9rem)}
+.shortcuts > * {font-size:clamp(.68rem,3.2vw,.9rem)}
 .shortcuts > :first-child {background:linear-gradient(145deg,#ffa231,#ff6d17);color:#281101}
 .shortcuts > :first-child mat-icon {color:inherit;font-variation-settings:'FILL' 1}
 .shortcuts > [aria-pressed=true] {outline:3px solid var(--action);outline-offset:2px}
 .shortcuts > :nth-child(2) mat-icon {color:light-dark(#db3022,#ff9687)}
 .shortcuts > :nth-child(3) mat-icon {color:light-dark(#44820c,#aada49);font-variation-settings:'FILL' 1}
-.shortcuts > :last-child mat-icon {color:light-dark(#b65700,#ffc56a)}
 .section-title h2 {font-size:clamp(1.15rem,4vw,1.5rem);margin:.65rem 0}

@@ -68,9 +68,21 @@ try {
  }
  await page.goto(base);
  await page.locator('.shortcuts button').click();
- await page.waitForURL(/minutes=30/);
+ await page.waitForURL(url=>url.searchParams.get('difficulty')==='Лесна');
+ await page.locator('.recipe-card').first().waitFor();
+ assert.deepEqual(await page.locator('.recipe-card .labels > span').allTextContents(),Array(4).fill('Лесна'));
+ await page.reload();
+ await page.locator('.shortcuts button[aria-pressed=true]').waitFor();
  await page.locator('.shortcuts button').click();
  await page.waitForURL(base);
+ await page.getByRole('button',{name:'Филтри',exact:true}).click();
+ await page.getByRole('combobox',{name:'Трудност'}).click();
+ await page.getByRole('option',{name:'Трудна'}).click();
+ await page.waitForURL(url=>url.searchParams.get('difficulty')==='Трудна');
+ assert.deepEqual(await page.locator('.recipe-card .labels > span').allTextContents(),['Трудна','Трудна']);
+ await page.getByRole('button',{name:'Премахни филтъра за трудност'}).click();
+ await page.waitForURL(base);
+ await page.getByRole('button',{name:'Филтри',exact:true}).click();
  const link=page.locator('.recipe-link').nth(5);
  await link.scrollIntoViewIfNeeded();
  const href=await link.getAttribute('href');
