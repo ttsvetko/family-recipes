@@ -1,6 +1,6 @@
 <main class="page recipe-detail">
   <div class="detail-actions">
-    <a mat-button [routerLink]="returnPath" [queryParams]="returnParams"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">arrow_back</mat-icon>Към каталога</a>
+    <a mat-icon-button aria-label="Към каталога" [routerLink]="returnPath" [queryParams]="returnParams"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">arrow_back</mat-icon></a>
     @if (recipe(); as item) {
       @if (auth.isAuthorized()) {
         <button mat-icon-button class="heart" [disabled]="favorites.busy(item.id)" [attr.aria-pressed]="favorites.ids().has(item.id)" [attr.aria-label]="favorites.ids().has(item.id) ? 'Премахни от любими' : 'Добави в любими'" (click)="favorites.toggle(item.id)">
@@ -18,29 +18,25 @@
   @else if (error()) { <mat-card class="state-card" role="alert"><mat-card-content>{{ error() }}</mat-card-content></mat-card> }
   @else if (recipe(); as item) {
     <article class="recipe-article">
-      <mat-card class="recipe-hero" appearance="raised">
+      <mat-card class="recipe-hero">
         <app-recipe-cover [category]="item.category" [path]="item.imagePath" [alt]="item.imageAlt || item.title"/>
         <mat-card-content>
           <h1 mat-card-title><strong>{{ item.title }}</strong></h1>
           @if (item.description) { <p><small>{{ item.description }}</small></p> }
-          <mat-chip-set aria-label="Категория, време и порции">
-            <mat-chip>
-              <mat-icon matChipLeadingIcon fontSet="material-symbols-outlined" aria-hidden="true">{{ categoryIcons[item.category] }}</mat-icon>
-              <a matChipAction [routerLink]="['/']" [queryParams]="{ category: item.category }" [attr.aria-label]="'Покажи рецепти от категория ' + categoryLabels[item.category]">{{ categoryLabels[item.category] }}</a>
-            </mat-chip>
-            @if (item.prepMinutes || item.cookMinutes) { <mat-chip><mat-icon matChipLeadingIcon fontSet="material-symbols-outlined" aria-hidden="true">schedule</mat-icon>{{ (item.prepMinutes ?? 0) + (item.cookMinutes ?? 0) }} мин.</mat-chip> }
-            @if (item.baseServings) {
-              <mat-chip><mat-icon matChipLeadingIcon fontSet="material-symbols-outlined" aria-hidden="true">restaurant</mat-icon>{{ item.baseServings }} порции</mat-chip>
+          <div class="facts">
+            @if (item.prepMinutes || item.cookMinutes) {
+              <span><mat-icon fontSet="material-symbols-outlined">schedule</mat-icon>{{ (item.prepMinutes ?? 0) + (item.cookMinutes ?? 0) }} мин.</span>
             }
-            @if (item.difficulty) { <mat-chip>{{item.difficulty}}</mat-chip> }
-          </mat-chip-set>
+            @if (item.baseServings) {
+              <span><mat-icon fontSet="material-symbols-outlined">restaurant</mat-icon>{{ item.baseServings }} порции</span>
+            }
+            @if (item.difficulty) { <span>{{item.difficulty}}</span> }
+            <a [routerLink]="['/']" [queryParams]="{ category: item.category }">{{categoryLabels[item.category]}}</a>
+          </div>
         </mat-card-content>
       </mat-card>
 
-      @if (item.instructions.length) {
-        <a mat-flat-button [routerLink]="['/recipes',item.id,'cook']" queryParamsHandling="preserve">Режим готвене</a>
-      }
-      <mat-tab-group mat-stretch-tabs="true" class="recipe-sections" dynamicHeight>
+      <mat-tab-group [disablePagination]="true" mat-stretch-tabs="true" class="recipe-sections" dynamicHeight>
         <mat-tab label="Продукти">
         <mat-card appearance="outlined">
           <mat-card-content>
@@ -56,9 +52,7 @@
           </mat-card-content>
           <mat-card-actions>
             <button mat-button type="button" (click)="copyIngredients(item)"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">content_copy</mat-icon>Копирай</button>
-            <button mat-flat-button color="primary" type="button" (click)="addSelectedIngredients(item)"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">add_shopping_cart</mat-icon>Добави избраните</button>
           </mat-card-actions>
-          @if (copyMessage()) { <mat-card-content><p role="status">{{ copyMessage() }}</p></mat-card-content> }
         </mat-card>
 
         </mat-tab>
@@ -78,6 +72,13 @@
         </mat-tab>
         <mat-tab label="Бележки"><p class="notes">{{ item.notes || 'Няма добавени бележки.' }}</p></mat-tab>
       </mat-tab-group>
+      <div class="recipe-actions">
+        <button mat-stroked-button [disabled]="!item.ingredients.length" (click)="addSelectedIngredients(item)"><mat-icon fontSet="material-symbols-outlined">add_shopping_cart</mat-icon>В списъка</button>
+        @if (item.instructions.length) {
+          <a mat-flat-button [routerLink]="['/recipes',item.id,'cook']" queryParamsHandling="preserve"><span class="play" aria-hidden="true">▷</span>Готви</a>
+        }
+      </div>
+      @if (copyMessage()) { <button type="button" class="feedback" (click)="copyMessage.set('')"><span role="status">{{ copyMessage() }}</span> ×</button> }
     </article>
   }
 </main>

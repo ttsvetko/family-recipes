@@ -22,6 +22,9 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 export class MainLayoutComponent {
   readonly activeOptions = { paths:'exact', queryParams:'ignored', fragment:'ignored', matrixParams:'ignored' } as const;
   readonly router = inject(Router);
+  get detail() {
+    return /^\/recipes\/[^/?#]+(?:[?#]|$)/.test(this.router.url);
+  }
   get editing() {
     return /^\/(new|import|recipes\/[^/]+\/edit)(?:[?#]|$)/.test(this.router.url);
   }

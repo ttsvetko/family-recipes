@@ -31,3 +31,12 @@ html[data-theme='dark'] { color-scheme: dark; }
     inactive-label-text-color: var(--ink),
   ));
 }
+.recipe-sections {
+  @include mat.tabs-overrides((active-indicator-height:0px,divider-height:0px,label-text-size:.8rem));
+}
+.recipe-sections [role=tablist] {background:var(--mat-sys-surface-container);border-radius:2rem}
+.recipe-sections [role=tab] {min-width:0;padding:0 .25rem;border-radius:2rem}
+.recipe-sections [role=tab][aria-selected=true] {
+  background:linear-gradient(135deg,#ffa02e,#ff701c);
+  @include mat.tabs-overrides((active-label-text-color:#241402,active-hover-label-text-color:#241402,active-focus-label-text-color:#241402));
+}

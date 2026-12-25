@@ -1,4 +1,4 @@
-<mat-toolbar class="app-toolbar">
+<mat-toolbar class="app-toolbar" [class.hidden]="isMobile() && detail">
   <button mat-icon-button class="menu-button" type="button" (click)="toggleMenu()" [attr.aria-label]="menuOpen() ? 'Скрий менюто' : 'Отвори менюто'" aria-controls="main-drawer" [attr.aria-expanded]="menuOpen()"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">menu</mat-icon></button>
   <a class="site-name" routerLink="/"><img src="icons/app-192.png" width="30" height="30" alt="" />Рецепти</a>
   <span class="toolbar-spacer"></span>
@@ -40,7 +40,7 @@
   </mat-sidenav>
   <mat-sidenav-content><router-outlet (activate)="scrollToTop()" /></mat-sidenav-content>
 </mat-sidenav-container>
-@if (!editing && isMobile() && !menuOpen()) {
+@if (!editing && !detail && isMobile() && !menuOpen()) {
   <nav class="bottom-nav" aria-label="Бърз достъп">
     @for (link of primary; track link.path) {
       <div class="destination">

@@ -77,6 +77,13 @@ try {
  await page.locator('button[type=submit]').click();
  await page.getByRole('heading',{name:'Редактирана супа'}).waitFor();
  await page.locator('.recipe-hero img[src*="9199"]').waitFor();
+ if(process.env.RECIPE_CAPTURES){
+   await page.setViewportSize({width:375,height:812});
+   await page.locator('.recipe-hero img').evaluate(image=>image.decode());
+   await page.waitForFunction(()=>document.querySelector('mat-sidenav').getBoundingClientRect().right<=1 && document.querySelector('.recipe-hero').getBoundingClientRect().left<=1);
+   await page.screenshot({path:process.env.RECIPE_CAPTURES+'/detail-photo.png'});
+   await page.setViewportSize({width:1280,height:720});
+ }
  await page.locator('.heart').click();
  await page.locator('.heart[aria-pressed=true]').waitFor();
  await page.goto(origin+'/favorites');
