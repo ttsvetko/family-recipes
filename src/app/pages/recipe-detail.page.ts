@@ -115,7 +115,7 @@ export class RecipeDetailPage implements OnInit {
       name: ingredient.name,
       amount: this.ingredientQuantity(ingredient, recipe),
     })));
-    this.copyMessage.set('Избраните съставки са добавени към списъка.');
+    this.copyMessage.set(this.shoppingList.warning() || 'Избраните съставки са добавени към списъка.');
   }
 
   private async loadRecipe(): Promise<void> {

@@ -1,19 +1,21 @@
 <main class="page shopping-page">
   <section class="shopping-content" aria-labelledby="shopping-heading">
     <h1 id="shopping-heading">Списък с покупки</h1>
-    <form class="add-item" (submit)="$event.preventDefault(); addItem(product, amount, unit)">
+    <form class="add-item" [formGroup]="entry" (ngSubmit)="addItem(product)">
       <mat-form-field class="product" appearance="outline" subscriptSizing="dynamic">
         <mat-label>Продукт</mat-label>
-        <input matInput #product required pattern=".*\S.*" />
+        <input matInput #product formControlName="product" required pattern=".*\S.*" />
       </mat-form-field>
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Количество</mat-label><input matInput #amount placeholder="2" />
+        <mat-label>Количество</mat-label><input matInput formControlName="amount" placeholder="2" />
       </mat-form-field>
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Мярка</mat-label><input matInput #unit placeholder="кг" />
+        <mat-label>Мярка</mat-label><input matInput formControlName="unit" placeholder="кг" />
       </mat-form-field>
       <button mat-flat-button type="submit"><mat-icon fontSet="material-symbols-outlined">add</mat-icon>Добави</button>
     </form>
+    @if (failed()) { <p role="alert">Копирането не успя.</p> }
+    @if (list.warning()) { <p role="alert">{{list.warning()}}</p> }
     @if (copied()) { <mat-card appearance="outlined" role="status"><mat-card-content><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">check_circle</mat-icon>Списъкът е копиран.</mat-card-content></mat-card> }
   @if (items().length === 0) {
     <mat-card appearance="outlined" class="empty-card"><mat-card-content><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">shopping_basket</mat-icon><p>Списъкът е празен. Добавете продукт по-горе или изберете съставки от рецепта.</p><a mat-flat-button color="primary" routerLink="/">Разгледай рецептите</a></mat-card-content></mat-card>

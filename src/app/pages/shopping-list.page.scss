@@ -11,3 +11,4 @@ mat-form-field,mat-checkbox { min-width:0; }
   form { grid-template-columns:2fr 1fr 1fr auto; }
   .product,form button { grid-column:auto; }
 }
+form {background:var(--card);border-radius:var(--radius-card);padding:1rem} li {min-height:3.5rem}

@@ -15,6 +15,8 @@ export type ShoppingItem = z.infer<typeof shoppingItemSchema>;
 @Injectable({ providedIn: 'root' })
 export class ShoppingListService {
   private readonly storageKey = 'family-recipes.shopping-list.v1';
+  readonly warning = signal('');
+  private unreadable = false;
   readonly items = signal<ShoppingItem[]>(this.load());
 
   add(recipeId: string, recipeTitle: string, ingredients: Array<Pick<ShoppingItem, 'name' | 'amount'>>): void {
@@ -52,19 +54,28 @@ export class ShoppingListService {
   }
 
   private load(): ShoppingItem[] {
-    if (typeof localStorage === 'undefined') return [];
+
     try {
       const raw: unknown = JSON.parse(localStorage.getItem(this.storageKey) ?? '[]');
       const parsed = z.array(shoppingItemSchema).safeParse(raw);
-      return parsed.success ? parsed.data : [];
+      if (parsed.success) return parsed.data;
+      this.unreadable = true;
+      this.warning.set('Запазеният списък е нечетим. Промените остават само тук.');
+      return [];
     } catch {
+      this.unreadable = true;
+      this.warning.set('Списъкът е достъпен само за тази сесия.');
       return [];
     }
   }
 
   private commit(items: ShoppingItem[]): void {
     this.items.set(items);
-    if (typeof localStorage !== 'undefined') localStorage.setItem(this.storageKey, JSON.stringify(items));
+    if (this.unreadable) return;
+    try {
+      localStorage.setItem(this.storageKey, JSON.stringify(items));
+      this.warning.set('');
+    } catch { this.warning.set('Промените не са запазени на устройството.'); }
   }
 
   private createId(): string {
