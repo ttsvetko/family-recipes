@@ -49,7 +49,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'id', 'title', 'normalizedTitle', 'description', 'category', 'tags', 'prepMinutes',
           'difficulty', 'cookMinutes', 'baseServings', 'ingredients', 'instructions', 'notes', 'imagePath',
-          'imageAlt', 'aiImported', 'authorUid', 'authorName', 'createdAt', 'updatedAt', 'schemaVersion'
+          'imageCardPath', 'imageThumbPath', 'imageAlt', 'aiImported', 'authorUid', 'authorName', 'createdAt', 'updatedAt', 'schemaVersion'
         ])
         && data.id == recipeId
         && data.title is string && data.title.size() > 0 && data.title.size() <= 160
@@ -68,6 +68,8 @@ service cloud.firestore {
         && (!('cookMinutes' in data) || (data.cookMinutes is int && data.cookMinutes > 0 && data.cookMinutes <= 1440))
         && (!('notes' in data) || (data.notes is string && data.notes.size() <= 4000))
         && (!('imagePath' in data) || (data.imagePath is string && data.imagePath.size() <= 500))
+        && (!('imageCardPath' in data) || (data.imageCardPath is string && data.imageCardPath.size() <= 500))
+        && (!('imageThumbPath' in data) || (data.imageThumbPath is string && data.imageThumbPath.size() <= 500))
         && (!('imageAlt' in data) || (data.imageAlt is string && data.imageAlt.size() <= 250))
         && (!('authorName' in data) || (data.authorName is string && data.authorName.size() <= 120));
     }

@@ -3,7 +3,8 @@
   <a class="recipe-link" [attr.data-recipe]="recipe.id" (click)="opened.emit()"  [routerLink]="['/recipes', recipe.id]" [queryParams]="params()">
     <div class="thumbnail" #thumbnail>
       @defer (on viewport(thumbnail)) {
-        <app-recipe-cover [category]="recipe.category" [path]="recipe.imagePath" [alt]="recipe.imageAlt || ''"/>
+        <app-recipe-cover [category]="recipe.category" [path]="recipe.imagePath"
+          [cardPath]="recipe.imageCardPath" [thumbPath]="recipe.imageThumbPath" [alt]="recipe.imageAlt || ''"/>
       }
     </div>
     <mat-card-content class="recipe-card-content">

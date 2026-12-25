@@ -20,7 +20,7 @@ service firebase.storage {
         );
       }
       function validImageName() {
-        return fileName.matches('main(-[a-zA-Z0-9-]+)?\\.(webp|jpg|png)');
+        return fileName.matches('(main|card|thumb)(-[a-zA-Z0-9-]+)?\\.(webp|jpg|png)');
       }
       allow read: if validImageName();
       allow create, update: if canWriteImage()

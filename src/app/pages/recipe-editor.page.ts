@@ -17,7 +17,7 @@ import { ImportPermissionService } from '../core/auth/import-permission.service'
 import { AuthService } from '../core/auth/auth.service';
 import { categoryOptions } from '../domain/recipes/categories';
 import { RecipeDraft, RecipeService } from '../data-access/recipes/recipe.service';
-import { ImageService, ProcessedImage } from '../data-access/images/image.service';
+import { ImageService, ImagePaths, ProcessedImage } from '../data-access/images/image.service';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -47,7 +47,7 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
   private readonly draftRecipeId = this.route.snapshot.paramMap.get('id');
   private readonly pendingDraft = signal<ImportDraft | null>(null);
   readonly availableDraft = computed(() => this.ownsDraft() ? this.pendingDraft() : null);
-  private existingImagePath: string | undefined;
+  private existingImages: ImagePaths | undefined;
 
   readonly importPermission = inject(ImportPermissionService);
   readonly importMode = this.route.snapshot.data['aiImport'] === true;
@@ -223,8 +223,8 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
       await this.recipes.delete(id);
       this.form.markAsPristine();
       this.drafts.remove();
-      if (this.existingImagePath?.startsWith('recipe-images/' + id + '/')) {
-        try { await this.images.delete(this.existingImagePath); }
+      if (this.existingImages) {
+        try { await this.images.delete(id,this.existingImages); }
         catch { this.message.set('Рецептата е изтрита, но снимката остана в хранилището.'); this.loaded.set(false); return; }
       }
       this.saving.set(false);
@@ -340,10 +340,10 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
       };
 
       const id = this.recipeId();
-      const result = await saveRecipe(this.recipes,this.images,id,draft,authorUid,this.processedImage()?.blob,this.existingImagePath);
+      const result = await saveRecipe(this.recipes,this.images,id,draft,authorUid,this.processedImage() ?? undefined,this.existingImages);
       const targetId = result.id;
       this.recipeId.set(targetId);
-      if (result.uploaded) this.existingImagePath = result.uploaded;
+      if (result.uploaded) this.existingImages = result.uploaded;
       if (result.cleanupFailed) {
         this.original = JSON.stringify(this.form.getRawValue());
         this.fieldsChanged.set(false);
@@ -392,9 +392,11 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
         baseServings: recipe.baseServings ?? null,
         notes: recipe.notes ?? '',
       });
-      this.existingImagePath = recipe.imagePath;
+      this.existingImages = recipe.imagePath ? {
+        imagePath: recipe.imagePath, imageCardPath: recipe.imageCardPath, imageThumbPath: recipe.imageThumbPath,
+      } : undefined;
       if (recipe.imagePath) {
-        try { this.imagePreview.set(await this.images.downloadUrl(recipe.imagePath)); } catch { /* Editing stays available without a preview. */ }
+        try { this.imagePreview.set(await this.images.downloadUrl(recipe.imageCardPath ?? recipe.imagePath)); } catch { /* Editing stays available without a preview. */ }
       }
       this.ingredients.clear();
       recipe.ingredients.forEach((ingredient) => this.ingredients.push(this.factory.createIngredientGroup(ingredient)));

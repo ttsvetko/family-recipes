@@ -1,5 +1,6 @@
 @if (url(); as src) {
-  <img [src]="src" [alt]="alt()" loading="lazy" (error)="url.set('')" />
+  <img [src]="src" [alt]="alt()" [attr.loading]="priority() ? 'eager' : 'lazy'"
+    [attr.fetchpriority]="priority() ? 'high' : 'auto'" (error)="failed()" />
 } @else {
   <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">{{ icons[category()] }}</mat-icon>
 }

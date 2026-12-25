@@ -204,6 +204,7 @@ describe('Firestore recipe rules', () => {
     }));
     await assertSucceeds(updateDoc(doc(db, 'recipes/recipe-1'), {
       title: 'Боб чорба по семейна рецепта',
+      imageCardPath: 'recipe-images/recipe-1/card-id.webp', imageThumbPath: 'recipe-images/recipe-1/thumb-id.webp',
       updatedAt: serverTimestamp(),
     }));
     await assertSucceeds(deleteDoc(doc(db, 'recipes/recipe-1')));
@@ -211,7 +212,7 @@ describe('Firestore recipe rules', () => {
 });
 
 describe('Storage recipe image rules', () => {
-  it.each([['main.webp', 'image/webp'], ['main.jpg', 'image/jpeg'], ['main-next.png', 'image/png']])(
+  it.each([['main.webp', 'image/webp'], ['main.jpg', 'image/jpeg'], ['main-next.png', 'image/png'], ['card-id.webp','image/webp'], ['thumb-id.webp','image/webp']])(
     'allows family image writes for %s', async (name, contentType) => {
     const storage = familyContext().storage();
     const imageRef = ref(storage, `recipe-images/recipe-1/${name}`);
