@@ -1,0 +1,26 @@
+<main [style.--photo]="recipe() ? 'url(food/' + recipe()?.category + '.webp)' : 'none'">
+  <header><a [routerLink]="['/recipes',id]" queryParamsHandling="preserve">← Изход</a>
+    <button (click)="fullscreen()">Цял екран</button></header>
+  @if (recipe(); as item) {
+    <h1>{{item.title}}</h1>
+    <progress [value]="index()+1" [max]="item.instructions.length" aria-label="Напредък"></progress>
+    <section aria-live="polite">
+      Стъпка {{ index()+1 }} от {{ item.instructions.length }}
+      <p>{{item.instructions[index()].instruction}}</p>
+    </section>
+    <div>
+      <button [disabled]="!index()" (click)="index.set(index()-1); save()">Назад</button>
+      @if (index()+1 < item.instructions.length) {
+        <button (click)="index.set(index()+1); save()">Следваща →</button>
+      } @else { <a [routerLink]="['/recipes',id]" queryParamsHandling="preserve">Готово</a> }
+    </div>
+    <div>
+      <label>Секунди <input type="number" #duration min="1" max="86400" [disabled]="!!clock.deadline" [value]="clock.duration" (change)="clock.reset(duration.valueAsNumber); duration.value = clock.duration.toString(); save()"></label>
+      <strong role="timer">{{display()}}</strong>
+      <button [disabled]="!clock.remaining" (click)="clock.deadline ? clock.pause() : clock.start(); save()">{{clock.deadline ? 'Пауза' : 'Старт'}}</button>
+      <button (click)="clock.reset(); save()">Нулирай</button>
+    </div>
+    @if (!clock.remaining) { <b role="status">Времето изтече</b> }
+    @if (!awake()) { <small>Екранът може да се заключи.</small> }
+  } @else { <p role="status">{{message()}}</p> }
+</main>

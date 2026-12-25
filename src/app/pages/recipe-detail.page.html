@@ -32,6 +32,9 @@
         </mat-card-content>
       </mat-card>
 
+      @if (item.instructions.length) {
+        <a mat-flat-button [routerLink]="['/recipes',item.id,'cook']" queryParamsHandling="preserve">Режим готвене</a>
+      }
       <mat-tab-group mat-stretch-tabs="true" class="recipe-sections" dynamicHeight>
         <mat-tab label="Продукти">
         <mat-card appearance="outlined">
@@ -57,28 +60,7 @@
         <mat-tab label="Стъпки">
         @if (item.instructions.length > 0) {
         <mat-card appearance="outlined">
-          <mat-card-header><button mat-stroked-button type="button" (click)="toggleCookingMode()"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">{{ cookingMode() ? 'close_fullscreen' : 'fullscreen' }}</mat-icon>{{ cookingMode() ? 'Изход' : 'Режим готвене' }}</button></mat-card-header>
           <mat-card-content>
-            <dialog #cookingDialog class="cooking-dialog" (close)="closeCookingMode()">
-              <header class="cooking-header">
-                <h2>{{ item.title }}</h2>
-                <button mat-stroked-button type="button" (click)="closeCookingMode()">Изход</button>
-              </header>
-              @let step = item.instructions[stepIndex()];
-              @if (step) {
-                <section class="cooking-step" aria-live="polite">
-                  <div class="cooking-step-count">Стъпка {{ stepIndex() + 1 }} от {{ item.instructions.length }}</div>
-                  <mat-progress-bar mode="determinate" [value]="(stepIndex() + 1) / item.instructions.length * 100"></mat-progress-bar>
-                  <div class="cooking-instruction">{{ step.instruction }}</div>
-                </section>
-                <mat-checkbox [checked]="completedSteps().has(step.id)" (change)="toggleStep(step.id)">Готово</mat-checkbox>
-                <div class="step-navigation">
-                  <button mat-button type="button" [disabled]="stepIndex() === 0" (click)="stepIndex.update((value) => value - 1)"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">arrow_back</mat-icon>Предишна</button>
-                  <button mat-flat-button color="primary" type="button" [disabled]="stepIndex() >= item.instructions.length - 1" (click)="stepIndex.update((value) => value + 1)">Следваща<mat-icon fontSet="material-symbols-outlined" aria-hidden="true">arrow_forward</mat-icon></button>
-                </div>
-              }
-              @if (!wakeLockAvailable) { <p>Този браузър не поддържа поддържане на екрана включен.</p> }
-            </dialog>
               <ol class="steps-list">
                 @for (step of item.instructions; track step.id) {
                   <li><mat-checkbox [checked]="completedSteps().has(step.id)" (change)="toggleStep(step.id)">{{ step.instruction }}</mat-checkbox></li>

@@ -48,6 +48,8 @@ export const routes: Routes = [
   },
   { path: 'new', canDeactivate: [confirmLeave], canActivate: [lazyAllowedUserGuard], loadComponent: () => import('./pages/recipe-editor.page').then((m) => m.RecipeEditorPage) },
   { path: 'recipes/:id/edit', canDeactivate: [confirmLeave], canActivate: [lazyAllowedUserGuard], loadComponent: () => import('./pages/recipe-editor.page').then((m) => m.RecipeEditorPage) },
+  { path: 'recipes/:id/cook', canDeactivate: [(page: import('./features/cooking/cooking.page').CookingPage) => page.canLeave()],
+    loadComponent: () => import('./features/cooking/cooking.page').then(m => m.CookingPage) },
   { path: 'recipes/:id', loadComponent: () => import('./pages/recipe-detail.page').then((m) => m.RecipeDetailPage) },
   { path: 'admin/backup', canActivate: [lazyAuthGuard, lazyAllowedUserGuard], loadComponent: () => import('./pages/placeholder.page').then((m) => m.PlaceholderPage) },
   { path: '**', redirectTo: '' },

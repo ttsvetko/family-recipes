@@ -1,5 +1,5 @@
 import { categoryIcons, categoryLabels } from '../domain/recipes/categories';
-import { Component, ElementRef, inject, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Ingredient, Recipe, formatQuantity, scaleAmount } from '../domain/recipes/recipe.model';
 import { RecipeService } from '../data-access/recipes/recipe.service';
@@ -24,7 +24,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
   templateUrl: './recipe-detail.page.html',
   styleUrl: './recipe-detail.page.scss',
 })
-export class RecipeDetailPage implements OnInit, OnDestroy {
+export class RecipeDetailPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly recipes = inject(RecipeService);
   private readonly shoppingList = inject(ShoppingListService);
@@ -55,19 +55,13 @@ export class RecipeDetailPage implements OnInit, OnDestroy {
     } catch { this.snack.open('Любимите не могат да се заредят.', 'Затвори'); }
   }
   readonly auth = inject(AuthService);
-  private wakeLock: WakeLockSentinel | null = null;
-  private readonly cookingDialog = viewChild<ElementRef<HTMLDialogElement>>('cookingDialog');
-
   readonly recipe = signal<Recipe | null>(null);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly servings = signal(1);
   readonly checkedIngredients = signal(new Set<string>());
   readonly completedSteps = signal(new Set<string>());
-  readonly cookingMode = signal(false);
-  readonly stepIndex = signal(0);
   readonly copyMessage = signal('');
-  readonly wakeLockAvailable = typeof navigator !== 'undefined' && 'wakeLock' in navigator;
   readonly returnParams = this.route.snapshot.queryParams;
   readonly returnPath = this.returnParams['scope'] === 'mine' ? '/mine' : this.returnParams['scope'] === 'favorites' ? '/favorites' : '/';
   readonly categoryLabels = categoryLabels;
@@ -75,10 +69,6 @@ export class RecipeDetailPage implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     void this.loadRecipe();
-  }
-
-  ngOnDestroy(): void {
-    this.closeCookingMode();
   }
 
   setServings(event: Event): void {
@@ -128,34 +118,6 @@ export class RecipeDetailPage implements OnInit, OnDestroy {
     this.copyMessage.set('Избраните съставки са добавени към списъка.');
   }
 
-  async toggleCookingMode(): Promise<void> {
-    if (this.cookingMode()) {
-      this.closeCookingMode();
-      return;
-    }
-    const dialog = this.cookingDialog()?.nativeElement;
-    if (!this.recipe()?.instructions.length || !dialog) return;
-    this.stepIndex.set(0);
-    this.cookingMode.set(true);
-    dialog.showModal();
-    // Request fullscreen during the click gesture; the dialog also fills the viewport without it.
-    if (dialog.requestFullscreen) {
-      void dialog.requestFullscreen().catch(() => { /* Keep the viewport-sized dialog. */ });
-    }
-    await this.requestWakeLock();
-    if (!this.cookingMode()) await this.releaseWakeLock();
-  }
-
-  closeCookingMode(): void {
-    this.cookingMode.set(false);
-    const dialog = this.cookingDialog()?.nativeElement;
-    if (dialog?.open) dialog.close();
-    if (dialog && document.fullscreenElement === dialog) {
-      void document.exitFullscreen().catch(() => { /* The browser may already have exited. */ });
-    }
-    void this.releaseWakeLock();
-  }
-
   private async loadRecipe(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('id');
     if (!id) {
@@ -178,19 +140,7 @@ export class RecipeDetailPage implements OnInit, OnDestroy {
     }
   }
 
-  private async requestWakeLock(): Promise<void> {
-    if (!('wakeLock' in navigator)) return;
-    try {
-      this.wakeLock = await navigator.wakeLock.request('screen');
-    } catch {
-      this.wakeLock = null;
-    }
-  }
 
-  private async releaseWakeLock(): Promise<void> {
-    if (this.wakeLock) await this.wakeLock.release();
-    this.wakeLock = null;
-  }
 }
 
 function toggleSetValue(current: Set<string>, value: string): Set<string> {
