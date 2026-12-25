@@ -29,13 +29,18 @@ export class ImageService {
       if (!context) throw new Error('Браузърът не може да обработи изображението.');
       context.drawImage(image, 0, 0, width, height);
 
-      const blob = await new Promise<Blob>((resolve, reject) => {
-        canvas.toBlob((result) => {
-          if (!result) reject(new Error('Изображението не може да се преобразува.'));
-          else resolve(result);
-        }, 'image/webp', 0.8);
-      });
-      if (blob.type !== 'image/webp') throw new Error('Този браузър не поддържа WebP конвертиране.');
+      const encode = (type: string) =>
+        new Promise<Blob | null>(resolve => canvas.toBlob(resolve, type, 0.8));
+      let blob = await encode('image/webp');
+      if (blob?.type !== 'image/webp') {
+        // Browsers without WebP encoding normally return PNG. Keep transparency for graphics.
+        if (file.type === 'image/jpeg') {
+          blob = await encode('image/jpeg') ?? blob;
+        } else if (!blob) {
+          blob = await encode('image/png');
+        }
+      }
+      if (!blob || !allowedTypes.has(blob.type)) throw new Error('Изображението не може да се преобразува.');
       if (blob.size >= maxImageSize) throw new Error('Оптимизираното изображение трябва да е под 5 MB.');
       return { blob, width, height, originalSize: file.size, optimizedSize: blob.size };
     } finally {
@@ -48,8 +53,10 @@ export class ImageService {
     const storage = getFirebaseStorage();
     if (!storage) throw new Error('Firebase Storage не е конфигуриран за тази среда.');
     const suffix = replacingExisting ? `-${crypto.randomUUID()}` : '';
-    const imageRef = ref(storage, `recipe-images/${recipeId}/main${suffix}.webp`);
-    await uploadBytes(imageRef, image, { contentType: 'image/webp' });
+    if (!allowedTypes.has(image.type)) throw new Error('Неподдържан формат на изображението.');
+    const extension = image.type === 'image/jpeg' ? 'jpg' : image.type.slice(6);
+    const imageRef = ref(storage, `recipe-images/${recipeId}/main${suffix}.${extension}`);
+    await uploadBytes(imageRef, image, { contentType: image.type });
     return imageRef.fullPath;
   }
 

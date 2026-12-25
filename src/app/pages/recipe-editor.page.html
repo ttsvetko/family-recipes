@@ -49,7 +49,7 @@
             <img class="image-preview" [src]="preview" [alt]="form.controls.title.value || 'Преглед на снимката'" />
           }
           @if (processedImage(); as image) {
-            <p class="image-size">{{ image.width }}×{{ image.height }} px · {{ formatBytes(image.originalSize) }} → {{ formatBytes(image.optimizedSize) }} WebP</p>
+            <p class="image-size">{{ image.width }}×{{ image.height }} px · {{ formatBytes(image.originalSize) }} → {{ formatBytes(image.optimizedSize) }} {{ image.blob.type === 'image/webp' ? 'WebP' : image.blob.type.slice(6).toUpperCase() }}</p>
           }
           @if (imageMessage()) { <p class="message" role="alert">{{ imageMessage() }}</p> }
           <input hidden #photo type="file" accept="image/webp,image/jpeg,image/png" (change)="selectImage($event)" />

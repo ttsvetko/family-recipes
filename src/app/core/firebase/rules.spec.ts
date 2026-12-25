@@ -211,10 +211,11 @@ describe('Firestore recipe rules', () => {
 });
 
 describe('Storage recipe image rules', () => {
-  it('allows family image writes with supported content types', async () => {
+  it.each([['main.webp', 'image/webp'], ['main.jpg', 'image/jpeg'], ['main-next.png', 'image/png']])(
+    'allows family image writes for %s', async (name, contentType) => {
     const storage = familyContext().storage();
-    const imageRef = ref(storage, 'recipe-images/recipe-1/main.webp');
-    await assertSucceeds(uploadBytes(imageRef, new Uint8Array([1, 2, 3]), { contentType: 'image/webp' }));
+    const imageRef = ref(storage, `recipe-images/recipe-1/${name}`);
+    await assertSucceeds(uploadBytes(imageRef, new Uint8Array([1, 2, 3]), { contentType }));
     await assertSucceeds(deleteObject(imageRef));
   });
 

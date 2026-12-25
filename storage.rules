@@ -19,12 +19,15 @@ service firebase.storage {
           || firestore.get(/databases/(default)/documents/recipes/$(recipeId)).data.authorUid == request.auth.uid
         );
       }
-      allow read: if fileName.matches('main(-[a-zA-Z0-9-]+)?\\.webp');
+      function validImageName() {
+        return fileName.matches('main(-[a-zA-Z0-9-]+)?\\.(webp|jpg|png)');
+      }
+      allow read: if validImageName();
       allow create, update: if canWriteImage()
-        && fileName.matches('main(-[a-zA-Z0-9-]+)?\\.webp')
+        && validImageName()
         && request.resource.size < 5 * 1024 * 1024
         && request.resource.contentType in ['image/webp', 'image/jpeg', 'image/png'];
-      allow delete: if canWriteImage() && fileName.matches('main(-[a-zA-Z0-9-]+)?\\.webp');
+      allow delete: if canWriteImage() && validImageName();
     }
   }
 }
