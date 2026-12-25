@@ -86,6 +86,19 @@ try {
  }
  await page.locator('.heart').click();
  await page.locator('.heart[aria-pressed=true]').waitFor();
+ if(process.env.RECIPE_CAPTURES){
+   await page.setViewportSize({width:320,height:740});
+   for(const scope of ['mine','favorites']){
+     await page.goto(origin+'/'+scope);
+     await page.locator('.recipe-card').first().waitFor();
+     await page.evaluate(()=>document.fonts.ready);
+     await page.screenshot({path:process.env.RECIPE_CAPTURES+'/'+scope+'.png'});
+     await page.getByLabel('Търсене на рецепта или съставка').fill('несъществуваща');
+     await page.locator('.empty-catalog').waitFor();
+     await page.screenshot({path:process.env.RECIPE_CAPTURES+'/'+scope+'-empty.png',fullPage:true});
+   }
+   await page.setViewportSize({width:1280,height:720});
+ }
  await page.goto(origin+'/favorites');
  await page.getByText('Редактирана супа',{exact:true}).click();
  await page.getByLabel('Редактирай',{exact:true}).click();

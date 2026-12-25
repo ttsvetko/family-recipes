@@ -1,8 +1,11 @@
 <main class="page">
   @if (demoMode) { <p class="demo-notice" role="status">Демо · примерни рецепти</p> }
-  <section class="catalog" aria-label="Каталог с рецепти">
+  <section class="catalog" [attr.data-scope]="scope" aria-label="Каталог с рецепти">
     @if (scope === 'all') {
       <img class="basil" src="dishes/basil.webp" alt="" />
+    }
+    @else {
+      <span class="collection-art" aria-hidden="true"></span>
     }
     <h1>{{ scope === 'favorites' ? 'Любими рецепти' : scope === 'mine' ? 'Моите рецепти' : 'Какво ще готвим днес?' }}</h1>
     <div class="search-row">

@@ -65,3 +65,39 @@ h2 {font-weight:800;letter-spacing:-.03em}
   transform:rotate(12deg);
   vertical-align:bottom;
 }
+
+.catalog[data-scope="favorites"] {
+  --collection-art:var(--cherries);
+  --accent:#ff5776;
+}
+.catalog[data-scope="mine"] {
+  --collection-art:var(--bowl);
+  --accent:#ffa025;
+}
+.collection-art {
+  position:absolute;
+  right:1%;
+  top:.75rem;
+  width:min(28%,10rem);
+  height:clamp(5rem,24vw,9rem);
+  background:var(--collection-art) center / contain no-repeat,
+    var(--twinkle) left 12% / 19% auto no-repeat;
+  pointer-events:none;
+}
+.catalog h1::after {border-color:var(--accent,var(--brand))}
+.catalog > h2::before {
+  content:'';
+  float:right;
+  width:1.55em;
+  height:1.25em;
+  background:var(--twinkle) center / contain no-repeat;
+}
+.catalog:has(.recipe-grid,.empty-catalog)::after {
+  content:'';
+  display:block;
+  height:3rem;
+  margin-top:1rem;
+  background:var(--squiggle) calc(50% - 3.4rem) center / 2.8rem auto no-repeat,
+    var(--collection-art,var(--citrus)) center / 2.6rem auto no-repeat,
+    var(--squiggle) calc(50% + 3.4rem) center / 2.8rem auto no-repeat;
+}
