@@ -65,3 +65,8 @@ export function formatQuantity(amount: number, unit: string): string {
   if (['бр.', 'яйца'].includes(normalizedUnit)) return `${fractionText(amount)} ${unit}`;
   return `${Number(amount.toFixed(2))}${unit ? ` ${unit}` : ''}`;
 }
+
+export type RecipeDraft = Omit<
+  Recipe,
+  'id' | 'normalizedTitle' | 'authorUid' | 'createdAt' | 'updatedAt' | 'schemaVersion'
+>;

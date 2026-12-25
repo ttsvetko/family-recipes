@@ -6,6 +6,7 @@ import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatDialogModule, MatButtonModule],
+  styleUrl: './confirmation-dialog.component.scss',
   templateUrl: './confirmation-dialog.component.html',
 })
 export class ConfirmationDialogComponent {

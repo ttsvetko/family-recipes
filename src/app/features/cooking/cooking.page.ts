@@ -4,7 +4,7 @@ import { RecipeService } from '../../data-access/recipes/recipe.service';
 import type { Recipe } from '../../domain/recipes/recipe.model';
 import { RecipeCoverComponent } from '../../shared/recipes/recipe-cover/recipe-cover.component';
 import { StepProgress } from './step-progress';
-import { Countdown } from './countdown';
+import { CookingSession } from './cooking-session';
 
 @Component({
   standalone: true, imports:[RouterLink,RecipeCoverComponent], changeDetection: ChangeDetectionStrategy.OnPush,
@@ -16,10 +16,10 @@ export class CookingPage {
   readonly recipe = signal<Recipe|null>(null);
   readonly message = signal('Зареждане…');
   readonly index = signal(0);
-  readonly clock = new Countdown();
+  private readonly session = new CookingSession(this.id);
+  readonly clock = this.session.clock;
   readonly display = signal(this.clock.display);
   readonly awake = signal(false);
-  private readonly key = 'family-recipes.cooking.' + this.id;
   private lock?: WakeLockSentinel;
   private active = true;
   private pending = false;
@@ -35,18 +35,7 @@ export class CookingPage {
       if (!this.active) return;
       if (!recipe?.instructions.length) { this.message.set('Няма достъпни стъпки.'); return; }
       this.recipe.set(recipe);
-      try {
-        const state = JSON.parse(sessionStorage.getItem(this.key) ?? 'null');
-        if (state) {
-          const index = recipe.instructions.findIndex(step => step.id === state.step);
-          if (index >= 0) this.index.set(index);
-          this.clock.reset(state.duration);
-          if (Number.isFinite(state.remaining) && state.remaining >= 0 && state.remaining <= this.clock.duration*1000)
-            this.clock.remaining = state.remaining;
-          if (Number.isFinite(state.deadline) && state.deadline > 0 && state.deadline <= Date.now()+86400000)
-            this.clock.deadline = state.deadline;
-        }
-      } catch { /* Session storage is optional. */ }
+      this.index.set(this.session.restore(recipe.instructions));
       void this.visible();
     }).catch(() => this.message.set('Рецептата не може да се зареди.'));
   }
@@ -60,7 +49,7 @@ export class CookingPage {
     this.tick();
     const step = this.recipe()?.instructions[this.index()]?.id;
     if (!step) return;
-    try { sessionStorage.setItem(this.key, JSON.stringify({...this.clock,step})); } catch { /* memory only */ }
+    this.session.save(step);
   }
 
   canLeave() {

@@ -20,6 +20,7 @@ jobs:
           java-version: '25'
       - run: npm ci
       - run: npm run lint
+      - run: node tools/architecture.mjs
       - run: npm run typecheck
       - run: npm test
       - run: npm run test:rules

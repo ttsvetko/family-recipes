@@ -1,3 +1,4 @@
+import {menuExpanded,rememberMenu} from '../../core/preferences/menu-preference';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -44,7 +45,7 @@ export class MainLayoutComponent {
   readonly signingOut = signal(false);
   readonly signOutError = signal('');
   readonly isMobile = signal(window.matchMedia('(max-width: 760px)').matches);
-  readonly desktopMenuOpen = signal(this.loadMenuPreference());
+  readonly desktopMenuOpen = signal(menuExpanded());
   readonly mobileMenuOpen = signal(false);
   readonly menuOpen = computed(() => this.isMobile() ? this.mobileMenuOpen() : this.desktopMenuOpen());
 
@@ -69,8 +70,7 @@ export class MainLayoutComponent {
       this.mobileMenuOpen.update(open => !open);
     } else {
       this.desktopMenuOpen.update(open => !open);
-      try { localStorage.setItem('family-recipes.menu-open', String(this.desktopMenuOpen())); }
-      catch { /* Keep the preference for this session when storage is unavailable. */ }
+      rememberMenu(this.desktopMenuOpen());
     }
   }
 
@@ -80,11 +80,6 @@ export class MainLayoutComponent {
 
   onMenuOpenedChange(open: boolean): void {
     if (this.isMobile()) this.mobileMenuOpen.set(open);
-  }
-
-  private loadMenuPreference(): boolean {
-    try { return localStorage.getItem('family-recipes.menu-open') !== 'false'; }
-    catch { return true; }
   }
 
   async signOut(): Promise<void> {

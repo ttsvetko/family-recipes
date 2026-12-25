@@ -1,6 +1,6 @@
 import { serverTimestamp } from 'firebase/firestore';
 import { normalizeSearchText, recipeSchema } from '../../domain/recipes/recipe.model';
-import type { RecipeDraft } from './recipe.service';
+import type { RecipeDraft } from '../../domain/recipes/recipe.model';
 
 export function createRecipeDocument(draft: RecipeDraft, authorUid: string, id: string) {
   return recipeSchema.parse(stripUndefined({

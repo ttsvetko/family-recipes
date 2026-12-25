@@ -21,10 +21,8 @@ import { Recipe, normalizeSearchText, recipeSchema } from '../../domain/recipes/
 import { getFirebaseFirestore } from '../../core/firebase/firestore.client';
 import { environment } from '../../../environments/environment';
 
-export type RecipeDraft = Omit<
-  Recipe,
-  'id' | 'normalizedTitle' | 'authorUid' | 'createdAt' | 'updatedAt' | 'schemaVersion'
->;
+import type {RecipeDraft} from '../../domain/recipes/recipe.model';
+export type {RecipeDraft} from '../../domain/recipes/recipe.model';
 
 export interface RecipePage {
   recipes: Recipe[];
