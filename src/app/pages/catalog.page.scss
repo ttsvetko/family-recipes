@@ -55,7 +55,7 @@ h2 {font-weight:800;letter-spacing:-.03em}
 @media (max-width:390px) {
   .recipe-grid {grid-template-columns:minmax(0,1fr);gap:.55rem}
 }
-.catalog > h2:not(.collection-count)::after {
+.catalog > h2::after {
   content:'';
   display:inline-block;
   width:1.55em;
@@ -91,7 +91,7 @@ h2 {font-weight:800;letter-spacing:-.03em}
   color:var(--muted);
   margin:0;
 }
-.catalog > h2:not(.collection-count)::before {
+.catalog > h2::before {
   content:'';
   float:right;
   width:1.55em;
