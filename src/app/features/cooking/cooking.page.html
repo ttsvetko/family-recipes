@@ -1,30 +1,58 @@
 <main tabindex="-1" #screen>
-  <header><a [routerLink]="['/recipes',id]" queryParamsHandling="preserve">← Изход</a>
-    <button (click)="fullscreen()">Цял екран</button></header>
+  <header>
+    <a [routerLink]="['/recipes',id]" queryParamsHandling="preserve">← Изход</a>
+    <button (click)="fullscreen()">Цял екран</button>
+  </header>
   @if (recipe(); as item) {
-    <app-recipe-cover [category]="item.category" [path]="item.imagePath" alt="" />
-    <h1>{{item.title}}</h1>
+    <h1>{{ item.title }}</h1>
     <progress [value]="index()+1" [max]="item.instructions.length" aria-label="Напредък"></progress>
-    <section aria-live="polite">
-      Стъпка {{ index()+1 }} от {{ item.instructions.length }}
-      <p>{{item.instructions[index()]?.instruction}}</p>
-      @if (item.instructions[index()]; as step) {
+    @if (item.instructions[index()]; as step) {
+      <section class="step" aria-live="polite">
+        <h2>Стъпка {{ index()+1 }} от {{ item.instructions.length }}</h2>
+        <p>{{ step.instruction }}</p>
         <label><input type="checkbox" [checked]="progress.completed().has(step.id)" (change)="progress.toggle(step.id)"> Изпълнена стъпка</label>
-      }
-    </section>
-    <div>
+      </section>
+    }
+    <nav aria-label="Стъпки">
       <button [disabled]="!index()" (click)="index.set(index()-1); save()">Назад</button>
       @if (index()+1 < item.instructions.length) {
-        <button (click)="index.set(index()+1); save()">Следваща →</button>
-      } @else { <a [routerLink]="['/recipes',id]" queryParamsHandling="preserve">Готово</a> }
-    </div>
-    <div>
-      <label>Секунди <input type="number" #duration min="1" max="86400" [disabled]="!!clock.deadline" [value]="clock.duration" (change)="clock.reset(duration.valueAsNumber); duration.value = clock.duration.toString(); save()"></label>
-      <strong role="timer">{{display()}}</strong>
-      <button [disabled]="!clock.remaining" (click)="clock.deadline ? clock.pause() : clock.start(); save()">{{clock.deadline ? 'Пауза' : 'Старт'}}</button>
-      <button (click)="clock.reset(); save()">Нулирай</button>
-    </div>
-    @if (!clock.remaining) { <b role="status">Времето изтече</b> }
-    @if (!awake()) { <small>Екранът може да се заключи.</small> }
-  } @else { <p role="status">{{message()}}</p> }
+        <button class="primary" (click)="index.set(index()+1); save()">Следваща →</button>
+      } @else {
+        <a class="primary" [routerLink]="['/recipes',id]" queryParamsHandling="preserve">Готово</a>
+      }
+    </nav>
+    <section class="timer" aria-label="Таймер" [class.finished]="!clock.remaining && !editing()">
+      @if (editing()) {
+        <form (submit)="$event.preventDefault(); setTime(minutes.valueAsNumber, seconds.valueAsNumber)" novalidate>
+          <div class="row">
+            <label>Минути<input type="number" inputmode="numeric" min="0" max="1440" #minutes [value]="(clock.duration - clock.duration % 60) / 60" (focus)="minutes.select()"></label>
+            <label>Секунди<input type="number" inputmode="numeric" min="0" max="59" #seconds [value]="clock.duration % 60" (focus)="seconds.select()"></label>
+          </div>
+          @if (invalid()) { <small role="alert">Задай от 1 секунда до 24 часа. Секундите са от 0 до 59.</small> }
+          <div class="row">
+            @for (preset of [1, 5, 10, 15]; track preset) {
+              <button type="button" (click)="setTime(preset, 0)">{{ preset }} мин</button>
+            }
+          </div>
+          <div class="row">
+            <button type="button" (click)="editing.set(false)">Отказ</button>
+            <button class="primary" type="submit">Задай</button>
+          </div>
+        </form>
+      } @else {
+        @if (!clock.remaining) { <b role="status">Времето изтече!</b> }
+        <div class="row">
+          <strong role="timer" aria-label="Оставащо време">{{ display() }}</strong>
+          @if (!clock.deadline) {
+            <button class="change" (click)="editing.set(true); invalid.set(false)">Промени</button>
+          }
+        </div>
+        <div class="row">
+          <button class="primary" (click)="toggleTimer()">{{ clock.deadline ? 'Пауза' : !clock.remaining ? 'Отново' : 'Старт' }}</button>
+          <button (click)="clock.reset(); save()">Нулирай</button>
+        </div>
+      }
+      <small>Остави този екран отворен за сигнала. @if (!awake()) { Екранът може да се заключи. }</small>
+    </section>
+  } @else { <p role="status">{{ message() }}</p> }
 </main>

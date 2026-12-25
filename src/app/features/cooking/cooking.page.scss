@@ -1,13 +1,35 @@
-main {position:fixed;inset:0;z-index:10;overflow:auto;display:flex;flex-direction:column;gap:1rem;padding: max(1rem,env(safe-area-inset-top)) max(1rem,calc(50vw - 28rem)) max(1rem,env(safe-area-inset-bottom));isolation:isolate;background:#23180f;color:white}
-header,div {display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.7rem}
+main {
+  position:fixed;inset:0;z-index:10;overflow:auto;display:flex;flex-direction:column;
+  gap:clamp(.65rem,2vh,1.25rem);
+  padding:max(1rem,env(safe-area-inset-top)) max(1rem,calc(50vw - 24rem)) max(1rem,env(safe-area-inset-bottom));
+  background:var(--paper);color:var(--ink);overflow-wrap:anywhere;
+}
+header,nav,.row {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.6rem}
 header {justify-content:space-between}
-progress {accent-color:#ff9862;width:100%}
-section {margin-top:auto;background:#20150fd9;border:1px solid #ffffff70;padding:1.25rem;border-radius:1.5rem}
-p {font-size:clamp(1.35rem,4vw,2rem);line-height:1.45;margin:.5rem 0}
-a,button,input {background:#fff4e4;color:#25251f;font:inherit;font-weight:bold;border:0;border-radius:2rem;padding:.7rem 1rem;cursor:pointer;text-decoration:none}
-button:disabled {opacity:.55}
-div button:nth-child(2),div button:nth-child(3){background:#ff9862}
-strong {font-size:1.8rem;font-variant-numeric:tabular-nums}
-small,b {text-align:center}
-app-recipe-cover {position:fixed;inset:0;z-index:-1;aspect-ratio:auto;filter:brightness(.38)}
-input[type=checkbox]{width:1.2rem;height:1.2rem;accent-color:#ff9862;vertical-align:middle}
+h1,h2,p {margin:0}
+h1 {font-size:clamp(1.05rem,3vw,1.4rem);text-align:center;letter-spacing:-.03em}
+progress {appearance:none;border:0;border-radius:1rem;width:100%;height:.5rem;flex:none;overflow:hidden;background:var(--mat-sys-surface-container-highest)}
+progress::-webkit-progress-bar {background:transparent}
+progress::-webkit-progress-value {background:var(--brand);border-radius:1rem}
+progress::-moz-progress-bar {background:var(--brand)}
+section {background:var(--card);border-radius:1.6rem;box-shadow:0 3px 16px #3818070f;padding:clamp(1rem,4vw,1.6rem)}
+.step {flex:1;display:flex;flex-direction:column;gap:1rem}
+h2 {color:var(--action);font-size:1rem}
+h2::after {content:'';display:inline-block;width:3rem;height:.8rem;margin-left:.75rem;background:var(--squiggle) center/contain no-repeat}
+p {margin-block:auto;font-size:clamp(1.4rem,5vw,2.1rem);font-weight:700;line-height:1.4;white-space:pre-line}
+a,button,input {background:var(--mat-sys-surface-container);color:var(--ink);font:inherit;font-weight:750;border:0;border-radius:2rem;padding:.7rem 1rem;cursor:pointer;text-decoration:none}
+button:disabled {opacity:.5}
+.primary {background:linear-gradient(145deg,#ffa231,#ff6d17);color:#281101}
+nav > * {flex:1;text-align:center;padding:.85rem .5rem}
+label {display:flex;align-items:center;gap:.5rem}
+input[type=checkbox]{width:1.3rem;height:1.3rem;accent-color:var(--action)}
+.timer,form {display:grid;gap:.65rem;text-align:center}
+.timer {padding:1rem}
+.timer button {min-width:6.5rem}
+.timer .change {color:var(--action);background:none;text-decoration:underline;text-underline-offset:.2em}
+strong {font-size:clamp(2rem,8vw,2.7rem);font-variant-numeric:tabular-nums;line-height:1.2}
+small {color:var(--muted)}
+.finished {box-shadow:inset 0 0 0 2px var(--brand);background:color-mix(in srgb,var(--brand) 12%,var(--card))}
+form label {flex-direction:column;font-size:.9rem}
+input[type=number] {font-size:1.35rem;text-align:center;width:6.5rem;box-sizing:border-box;cursor:text}
+.timer form button {min-width:0;padding:.75rem .6rem;font-size:.9rem}

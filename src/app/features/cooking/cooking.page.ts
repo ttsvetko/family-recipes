@@ -2,12 +2,12 @@ import { viewChild, ElementRef, Component, inject, signal, HostListener, ChangeD
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { RecipeService } from '../../data-access/recipes/recipe.service';
 import type { Recipe } from '../../domain/recipes/recipe.model';
-import { RecipeCoverComponent } from '../../shared/recipes/recipe-cover/recipe-cover.component';
+import { TimerAlert } from './timer-alert';
 import { StepProgress } from './step-progress';
 import { CookingSession } from './cooking-session';
 
 @Component({
-  standalone: true, imports:[RouterLink,RecipeCoverComponent], changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: true, imports:[RouterLink], changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl:'./cooking.page.html', styleUrl:'./cooking.page.scss'
 })
 export class CookingPage {
@@ -19,6 +19,9 @@ export class CookingPage {
   private readonly session = new CookingSession(this.id);
   readonly clock = this.session.clock;
   readonly display = signal(this.clock.display);
+  readonly editing = signal(false);
+  readonly invalid = signal(false);
+  private readonly alert = new TimerAlert();
   readonly awake = signal(false);
   private lock?: WakeLockSentinel;
   private active = true;
@@ -36,12 +39,40 @@ export class CookingPage {
       if (!recipe?.instructions.length) { this.message.set('Няма достъпни стъпки.'); return; }
       this.recipe.set(recipe);
       this.index.set(this.session.restore(recipe.instructions));
+      this.display.set(this.clock.display);
       void this.visible();
     }).catch(() => this.message.set('Рецептата не може да се зареди.'));
   }
 
+  toggleTimer() {
+    if (this.clock.deadline) {
+      this.tick();
+      this.clock.pause();
+    } else {
+      if (!this.clock.remaining) this.clock.reset();
+      this.alert.prepare();
+      this.clock.start();
+    }
+    this.save();
+  }
+
+  setTime(minutes: number, seconds: number) {
+    const total = minutes * 60 + seconds;
+    if (!Number.isInteger(minutes) || !Number.isInteger(seconds) || minutes < 0 ||
+        seconds < 0 || seconds > 59 || total < 1 || total > 86400) {
+      this.invalid.set(true);
+      return;
+    }
+    this.clock.reset(total);
+    this.editing.set(false);
+    this.invalid.set(false);
+    this.save();
+  }
+
   tick() {
+    const running = !!this.clock.deadline;
     this.clock.tick();
+    if (running && !this.clock.remaining) this.alert.finish();
     this.display.set(this.clock.display);
   }
 
@@ -59,6 +90,7 @@ export class CookingPage {
   @HostListener('document:visibilitychange')
   async visible() {
     this.tick();
+    this.alert.notifyIfVisible();
     if (!this.active || document.hidden || this.pending || this.lock || !navigator.wakeLock) return;
     this.pending = true;
     try {
@@ -79,6 +111,7 @@ export class CookingPage {
   ngOnDestroy() {
     this.active = false;
     clearInterval(this.interval);
+    this.alert.close();
     this.clock.pause();
     this.save();
     void this.lock?.release().catch(() => {});
