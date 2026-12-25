@@ -1,5 +1,7 @@
 @if (url(); as src) {
-  <img [src]="src" [alt]="alt()" loading="lazy" (error)="url.set(null)" />
+  <img [src]="src" [alt]="alt()" loading="lazy" (error)="url.set('')" />
+} @else if (fallback() !== category()) {
+  <img [src]="'food/' + category() + '.webp'" alt="" loading="lazy" (error)="fallback.set(category())">
 } @else {
   <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">{{ icons[category()] }}</mat-icon>
 }

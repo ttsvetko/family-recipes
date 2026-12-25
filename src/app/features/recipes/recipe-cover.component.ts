@@ -11,6 +11,7 @@ import { RecipeCategory, categoryIcons } from '../../domain/recipes/categories';
   styleUrl: './recipe-cover.component.scss'
 })
 export class RecipeCoverComponent {
+  readonly fallback = signal<RecipeCategory | null>(null);
   readonly icons = categoryIcons;
   readonly category = input.required<RecipeCategory>();
   readonly path = input<string>();

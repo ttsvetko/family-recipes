@@ -1,9 +1,9 @@
-<div class="categories">
-  @for (option of options; track option.value) {
+<div class="categories" [class.preview]="preview()">
+  @for (option of (preview() ? options.slice(0,3) : options); track option.value) {
     <mat-card>
       <a routerLink="/" [queryParams]="{ category: option.value }">
         <div class="thumbnail">
-          <div class="category-photo" [style.background-position]="position(option.value)"></div>
+          <img [src]="'food/' + option.value + '.webp'" alt="" loading="lazy">
         </div>
         <strong>{{ option.label }}</strong>
       </a>
