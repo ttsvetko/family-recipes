@@ -1,1 +1,52 @@
-main.page {width:min(36rem,100% - 2rem);margin:2rem auto} mat-card {border-radius:var(--radius-card);background:var(--card)} img {border-radius:26%;margin-block:1rem}
+@use 'illustrated-page';
+
+.intro {
+  text-align: center;
+  text-wrap: pretty;
+  margin-bottom: 1.5rem;
+}
+
+.public-info, .member-info {
+  display: grid;
+  align-items: center;
+  grid-template-columns: clamp(2.5rem, 12vw, 4.5rem) 1fr;
+  gap: clamp(.6rem, 3vw, 1rem);
+  margin: .75rem 0;
+  padding: clamp(.65rem, 3vw, 1rem);
+  border-radius: 1.5rem 1rem 1.75rem 1rem;
+  background: color-mix(in srgb, var(--tint) 10%, var(--card));
+
+  &::before {
+    content: '';
+    aspect-ratio: 1;
+    background: var(--drawing) center / contain no-repeat;
+  }
+}
+
+.public-info {
+  --drawing: var(--bowl);
+  --tint: var(--brand);
+}
+
+.member-info {
+  --drawing: var(--cherries);
+  --tint: #ff5776;
+  border-radius: 1rem 1.75rem 1rem 1.5rem;
+}
+
+.access {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .75rem;
+  margin-top: 1.5rem;
+
+  &::before, &::after {
+    content: '';
+    width: 2.75rem;
+    height: 1rem;
+    background: var(--squiggle) center / contain no-repeat;
+  }
+
+  a { flex-shrink: 0; }
+}

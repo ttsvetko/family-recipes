@@ -1,0 +1,41 @@
+main.page {width:min(36rem,100% - 2rem);margin:2rem auto}
+mat-card {border-radius:var(--radius-card);background:var(--card)}
+
+.page-art {
+  display: grid;
+  place-items: center;
+  width: 9rem;
+  height: 5rem;
+  margin: .5rem auto 1rem;
+  background:
+    var(--sprig) left bottom / 2.25rem auto no-repeat,
+    var(--twinkle) right top / 2rem auto no-repeat;
+
+  img {
+    border-radius: 26%;
+    transform: rotate(-6deg);
+  }
+}
+
+mat-card-content {
+  padding: clamp(1rem, 5vw, 2rem);
+  color: var(--ink);
+  line-height: 1.55;
+}
+
+h1 {
+  text-align: center;
+  font-weight: 800;
+  letter-spacing: -.04em;
+
+  &::after {
+    content: '';
+    display: block;
+    margin: .4rem auto 0;
+    width: var(--underline-width, 7rem);
+    height: .55rem;
+    border-top: 4px solid var(--brand);
+    border-radius: 50%;
+    transform: rotate(-3deg);
+  }
+}
