@@ -35,6 +35,10 @@ export class RecipeDetailPage implements OnInit {
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly servings = signal(1);
+  readonly presets = [
+    {factor: 0.5, label: '½×'}, {factor: 1, label: '1×'},
+    {factor: 2, label: '2×'}, {factor: 3, label: '3×'},
+  ];
   readonly checkedIngredients = signal(new Set<string>());
   private readonly progress = new StepProgress(this.route.snapshot.paramMap.get('id')!);
   readonly completedSteps = this.progress.completed;
@@ -49,8 +53,9 @@ export class RecipeDetailPage implements OnInit {
   }
 
   setServings(event: Event): void {
-    const value = Number((event.target as HTMLInputElement).value);
-    if (Number.isFinite(value) && value > 0) this.servings.set(Math.min(100, Math.round(value)));
+    const input = event.target as HTMLInputElement;
+    if (input.validity.valid && input.valueAsNumber > 0) this.servings.set(input.valueAsNumber);
+    input.value = String(this.servings());
   }
 
   ingredientQuantity(ingredient: Ingredient, recipe: Recipe): string {
@@ -58,8 +63,8 @@ export class RecipeDetailPage implements OnInit {
       const text = ingredient.quantityText?.trim() ?? '';
       return /^не е посочено[.!]?$/iu.test(text) ? '' : text;
     }
-    const amount = ingredient.scalable && recipe.baseServings !== undefined
-      ? scaleAmount(ingredient.amount, recipe.baseServings, this.servings())
+    const amount = ingredient.scalable
+      ? scaleAmount(ingredient.amount, recipe.baseServings ?? 1, this.servings())
       : ingredient.amount;
     return formatQuantity(amount, ingredient.unit);
   }

@@ -28,7 +28,7 @@
               <span><mat-icon fontSet="material-symbols-outlined">schedule</mat-icon>{{ (item.prepMinutes ?? 0) + (item.cookMinutes ?? 0) }} мин.</span>
             }
             @if (item.baseServings) {
-              <span><mat-icon fontSet="material-symbols-outlined">restaurant</mat-icon>{{ item.baseServings }} порции</span>
+              <span><mat-icon fontSet="material-symbols-outlined">restaurant</mat-icon>{{ servings() }} {{ servings() === 1 ? 'порция' : 'порции' }}</span>
             }
             @if (item.difficulty) { <span>{{item.difficulty}}</span> }
             <a [routerLink]="['/']" [queryParams]="{ category: item.category }">{{categoryLabels[item.category]}}</a>
@@ -41,8 +41,15 @@
         <mat-card appearance="outlined">
           <mat-card-content>
             @if (item.baseServings) {
-              <mat-form-field class="servings" appearance="outline"><mat-label>Порции</mat-label><input matInput type="number" min="1" max="100" [value]="servings()" (change)="setServings($event)" /></mat-form-field>
+              <mat-form-field class="servings" appearance="outline"><mat-label>Порции</mat-label><input matInput type="number" min="0" step="any" [max]="item.baseServings * 3 > 100 ? item.baseServings * 3 : 100" [value]="servings()" (change)="setServings($event)" /></mat-form-field>
             }
+            <div class="presets" role="group" aria-label="Количество спрямо оригиналната рецепта">
+              @for (preset of presets; track preset.factor) {
+                <button mat-stroked-button type="button"
+                  [attr.aria-pressed]="servings() === (item.baseServings ?? 1) * preset.factor"
+                  (click)="servings.set((item.baseServings ?? 1) * preset.factor)">{{preset.label}}</button>
+              }
+            </div>
             <p class="selection" role="status">Избрани продукти · {{ checkedIngredients().size }} от {{ item.ingredients.length }}</p>
             <ul class="ingredients-list">
               @for (ingredient of item.ingredients; track ingredient.id) {

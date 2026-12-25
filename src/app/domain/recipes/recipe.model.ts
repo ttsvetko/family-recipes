@@ -59,7 +59,7 @@ function fractionText(value: number, denominator = 4): string {
 export function formatQuantity(amount: number, unit: string): string {
   if (!Number.isFinite(amount) || amount < 0) throw new RangeError('Количеството трябва да е неотрицателно число.');
   const normalizedUnit = unit.trim().toLocaleLowerCase('bg');
-  if (['г', 'гр', 'мл'].includes(normalizedUnit)) return `${Math.round(amount)}${unit ? ` ${unit}` : ''}`;
+  if (['г', 'гр', 'мл'].includes(normalizedUnit)) return `${amount < 10 ? Number(amount.toFixed(2)) : Math.round(amount)}${unit ? ` ${unit}` : ''}`;
   if (['кг', 'л'].includes(normalizedUnit)) return `${Number(amount.toFixed(2))} ${unit}`;
   if (['ч.л.', 'с.л.'].includes(normalizedUnit)) return `${fractionText(amount)} ${unit}`;
   if (['бр.', 'яйца'].includes(normalizedUnit)) return `${fractionText(amount)} ${unit}`;

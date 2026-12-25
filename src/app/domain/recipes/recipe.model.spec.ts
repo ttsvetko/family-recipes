@@ -17,6 +17,7 @@ describe('recipe helpers', () => {
   it('formats common fractional quantities', () => {
     expect(formatQuantity(1.5, 'бр.')).toBe('1½ бр.');
     expect(formatQuantity(2.25, 'с.л.')).toBe('2¼ с.л.');
+    expect(formatQuantity(scaleAmount(1, 3, 1.5), 'г')).toBe('0.5 г');
     expect(formatQuantity(100.4, 'г')).toBe('100 г');
   });
 });

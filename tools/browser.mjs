@@ -54,6 +54,15 @@ try {
    if(process.env.RECIPE_CAPTURES) await page.screenshot({path:process.env.RECIPE_CAPTURES+'/'+(path.replaceAll('/','-')||'home')+'.png'});
    const issues=(await new AxeBuilder({page}).analyze()).violations.filter(v=>['serious','critical'].includes(v.impact));
    for(const v of issues) failures.push([path,v.id,v.nodes[0].target,v.nodes[0].failureSummary]);
+   if(path==='recipes/mock-tarator'){
+     for(const [label,servings,grams] of [['½×',2,400],['2×',8,1600],['3×',12,2400],['1×',4,800]]){
+       await page.locator('.presets').getByText(label,{exact:true}).click();
+       await page.locator('.presets [aria-pressed=true]').filter({hasText:label}).waitFor();
+       assert.equal(await page.locator('.servings input').inputValue(),String(servings));
+       assert.equal(await page.locator('.ingredients-list strong').first().innerText(),grams+' г');
+       assert.equal(await page.locator('.ingredients-list strong').nth(6).innerText(),'на вкус');
+     }
+   }
    if(path.endsWith('cook')){
      await page.getByLabel('Изпълнена стъпка').check();
      await page.getByText('Старт',{exact:true}).click();
