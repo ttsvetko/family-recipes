@@ -7,18 +7,15 @@ export interface PasteIngredient {
 
 export function parseIngredientLine(line: string): PasteIngredient {
   const text = line.trim();
-  const amountAndUnit = text.match(/^(\d+(?:[.,]\d+)?)\s*([^\s]*)\s+(.+)$/u);
-  if (amountAndUnit) {
-    return {
-      amount: Number(amountAndUnit[1]?.replace(',', '.')),
-      unit: amountAndUnit[2] ?? '',
-      name: amountAndUnit[3]?.trim() ?? '',
-      quantityText: '',
-    };
-  }
-  const amountOnly = text.match(/^(\d+(?:[.,]\d+)?)\s+(.+)$/u);
-  if (amountOnly) {
-    return { amount: Number(amountOnly[1]?.replace(',', '.')), unit: '', name: amountOnly[2]?.trim() ?? '', quantityText: '' };
-  }
-  return { amount: null, unit: '', name: text, quantityText: '' };
+  const match = text.match(/^(\d+(?:[.,]\d+)?)(\s*)(\S+)(?:\s+(.+))?$/u);
+  if (!match || !match[1] || !match[3]) return {amount:null,unit:'',name:text,quantityText:''};
+  const number=match[1], gap=match[2], unit=match[3], rest=match[4];
+  const recognized = /^(?:г|гр|кг|мг|мл|л|бр|ч\.л|с\.л|ч\.ч|щипк[аи]|връзк[аи]|скилидк[аи]|пакет(?:а)?|чаш[аи])\.?$/iu.test(unit);
+  if (!gap && (!recognized || !rest)) return {amount:null,unit:'',name:text,quantityText:''};
+  return {
+    amount: Number(number.replace(',', '.')),
+    unit: recognized && rest ? unit : '',
+    name: recognized && rest ? rest : text.slice(number.length).trim(),
+    quantityText: '',
+  };
 }
