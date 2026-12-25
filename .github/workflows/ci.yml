@@ -1,5 +1,6 @@
 name: CI
 on:
+  workflow_call:
   pull_request:
   push:
     branches: [main]
@@ -23,3 +24,6 @@ jobs:
       - run: npm test
       - run: npm run test:rules
       - run: npm run build
+      - run: node tools/check-build.mjs
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run test:browser

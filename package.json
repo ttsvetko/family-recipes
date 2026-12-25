@@ -13,6 +13,7 @@
     "build:demo": "vite build --mode demo --outDir dist-demo",
     "build": "vite build",
     "preview": "vite preview",
+    "test:browser": "npm run build:demo -- --base /family-recipes/ && node tools/browser.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:rules": "firebase emulators:exec --project demo-family-recipes --only firestore,storage \"npm run test:rules:unit\"",

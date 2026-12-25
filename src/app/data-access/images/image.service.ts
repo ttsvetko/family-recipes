@@ -36,7 +36,7 @@ export class ImageService {
         }, 'image/webp', 0.8);
       });
       if (blob.type !== 'image/webp') throw new Error('Този браузър не поддържа WebP конвертиране.');
-      if (blob.size > maxImageSize) throw new Error('Оптимизираното изображение надвишава 5 MB.');
+      if (blob.size >= maxImageSize) throw new Error('Оптимизираното изображение трябва да е под 5 MB.');
       return { blob, width, height, originalSize: file.size, optimizedSize: blob.size };
     } finally {
       image.close();
