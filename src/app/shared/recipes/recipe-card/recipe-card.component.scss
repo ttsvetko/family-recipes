@@ -40,3 +40,11 @@ h3 { font:var(--mat-sys-title-medium); font-weight:700; margin:0; }
 }
 
 .labels {display:flex;align-items:center;gap:.3rem .6rem;flex-wrap:wrap;font-size:.8rem}
+@media (max-width:390px) {
+  .recipe-link {grid-template-columns:26% minmax(0,1fr);grid-template-rows:auto}
+  .recipe-card .thumbnail {aspect-ratio:auto}
+  .recipe-card .recipe-card-content {padding:.5rem .65rem;gap:.18rem;align-content:center}
+  .recipe-card h3 {overflow-wrap:anywhere;font-size:.95rem}
+  .recipe-card:has(.heart) .recipe-card-content {padding-inline-end:3.25rem}
+  .recipe-card:has(.heart) h3 {padding:0}
+}
