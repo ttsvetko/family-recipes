@@ -12,3 +12,14 @@ mat-form-field,mat-checkbox { min-width:0; }
   .product,form button { grid-column:auto; }
 }
 form {background:var(--card);border-radius:var(--radius-card);padding:1rem} li {min-height:3.5rem}
+h1::after {
+  content:'';
+  display:inline-block;
+  width:1.65em;
+  height:1em;
+  margin-left:.4em;
+  background:var(--citrus) center / contain no-repeat;
+  transform:rotate(-23deg);
+  vertical-align:middle;
+}
+h1 {font-size:clamp(1.35rem,6.6vw,2rem)}

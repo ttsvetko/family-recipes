@@ -55,3 +55,13 @@ h2 {font-weight:800;letter-spacing:-.03em}
 @media (max-width:390px) {
   .recipe-grid {grid-template-columns:minmax(0,1fr);gap:.55rem}
 }
+.catalog > h2::after {
+  content:'';
+  display:inline-block;
+  width:1.55em;
+  height:1.1em;
+  margin-left:.35em;
+  background:var(--sprig) center / contain no-repeat;
+  transform:rotate(12deg);
+  vertical-align:bottom;
+}

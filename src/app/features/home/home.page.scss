@@ -13,3 +13,12 @@ h2{font-weight:800;letter-spacing:-.03em}
 .shortcuts > :nth-child(2) mat-icon {color:light-dark(#db3022,#ff9687)}
 .shortcuts > :nth-child(3) mat-icon {color:light-dark(#44820c,#aada49);font-variation-settings:'FILL' 1}
 .section-title h2 {font-size:clamp(1.15rem,4vw,1.5rem);margin:.65rem 0}
+.section-title h2::after {
+  content:'';
+  display:inline-block;
+  margin-left:.5rem;
+  width:2.1em;
+  height:.55em;
+  background:var(--squiggle) center / contain no-repeat;
+  transform:rotate(-8deg);
+}

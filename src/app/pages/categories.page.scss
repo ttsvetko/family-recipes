@@ -1,3 +1,29 @@
 main {width:min(100% - 2rem,65rem);margin:1rem auto;position:relative}
 h1 {text-align:center;letter-spacing:-.04em;font-weight:800;font-size:1.55rem;margin:1.5rem 0}
-h1::after {content:'';position:absolute;right:0;top:-1rem;width:18%;max-width:7rem;height:3.5rem;background:linear-gradient(145deg,#c1d344,#efe897);border-radius:80% 20% 60% 25%;transform:rotate(-12deg)}
+h1::before, h1::after {
+  content:'';
+  position:absolute;
+  top:-.45rem;
+  width:min(19%,5rem);
+  height:3rem;
+  pointer-events:none;
+}
+h1::before {
+  left:0;
+  background:var(--citrus) center / contain no-repeat;
+  transform:rotate(22deg);
+}
+h1::after {
+  right:0;
+  background:var(--sprig) center / contain no-repeat;
+  transform:rotate(-18deg);
+}
+main::after {
+  content:'';
+  display:block;
+  height:3.75rem;
+  background:var(--squiggle) 50% 20% / 3rem auto no-repeat,
+    radial-gradient(ellipse 52% 100% at 25% 120%,color-mix(in srgb,var(--brand) 25%,transparent) 98%,transparent),
+    radial-gradient(ellipse 45% 90% at 82% 110%,#a7c92c40 98%,transparent);
+  border-radius:0 0 2rem 2rem;
+}

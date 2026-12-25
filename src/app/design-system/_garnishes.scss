@@ -1,0 +1,6 @@
+// Small decorative drawings stay in the stylesheet for offline use.
+:root {
+  --sprig: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 64'%3E%3Cpath fill='%239ac836' d='M41 53Q5 57 3 19Q38 18 41 53'/%3E%3Cpath fill='%23679917' d='M41 53Q10 49 3 19Z'/%3E%3Cpath fill='%23b5db3c' d='M43 40Q41 5 85 3Q79 43 43 40'/%3E%3Cpath fill='%237ab11e' d='M43 40Q78 40 85 3Z'/%3E%3Cpath fill='none' stroke='%23679917' stroke-width='2.5' stroke-linecap='round' d='M39 62Q43 30 67 18M40 55Q33 41 18 32'/%3E%3C/svg%3E");
+  --citrus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 52'%3E%3Cpath fill='%23ff8b12' d='M2 5a43 43 0 0 0 86 0Z'/%3E%3Cpath fill='%23fff3c6' d='M7 5a38 38 0 0 0 76 0Z'/%3E%3Cpath fill='%23ffbe25' stroke='%23fff3c6' stroke-width='3' stroke-linejoin='round' d='M45 6H10a35 35 0 0 0 70 0ZM45 6L17 27M45 6L34 39M45 6L56 39M45 6L73 27'/%3E%3C/svg%3E");
+  --squiggle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 14'%3E%3Cpath stroke='%23ff7826' stroke-width='4' fill='none' stroke-linecap='round' d='M3 10Q10 -2 17 7T31 7T45 7Q51 15 57 4'/%3E%3C/svg%3E");
+}

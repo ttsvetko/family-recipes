@@ -40,3 +40,13 @@ label:not(:has(:checked)) + label:not(:has(:checked))::before {
 }
 @media (forced-colors:active) {label:has(:checked) {border:2px solid Highlight}}
 button {margin-top:2rem;padding:1rem;border-radius:2rem;border:none;background:var(--action);color:var(--mat-sys-on-primary);font:inherit;cursor:pointer}
+h1::after {
+  content:'';
+  display:inline-block;
+  margin-left:.5em;
+  width:1.7em;
+  height:1.2em;
+  vertical-align:middle;
+  background:var(--sprig) center / contain no-repeat;
+  transform:rotate(16deg);
+}
