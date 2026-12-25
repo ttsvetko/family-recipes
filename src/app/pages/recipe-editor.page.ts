@@ -1,3 +1,4 @@
+import {saveRecipe} from '../features/recipe-editor/save-recipe';
 import { RecipeFormFactory, createId } from '../features/recipe-editor/recipe-form';
 import { ConfirmationDialogComponent } from '../design-system/components/confirmation-dialog/confirmation-dialog.component';
 import { localDraftSchema, type LocalDraft as ImportDraft } from '../domain/recipes/local-draft';
@@ -136,6 +137,7 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
   readonly pasteText = signal('');
   readonly pastePreview = signal<PasteIngredient[]>([]);
   readonly processedImage = signal<ProcessedImage | null>(null);
+  private original = '';
   private readonly fieldsChanged = signal(false);
   readonly hasEdits = computed(() => this.loaded() && (this.fieldsChanged() || !!this.processedImage()));
   readonly imagePreview = signal<string | null>(null);
@@ -158,9 +160,9 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
       void this.loadRecipe(id).then(() => {
         if (!this.loaded() || this.destroyRef.destroyed) return;
         // FormGroup.dirty stays true even after the user restores the original values.
-        const original = JSON.stringify(this.form.getRawValue());
+        this.original = JSON.stringify(this.form.getRawValue());
         this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-          const changed = JSON.stringify(this.form.getRawValue()) !== original;
+          const changed = JSON.stringify(this.form.getRawValue()) !== this.original;
           if (!changed && this.fieldsChanged()) this.drafts.remove();
           this.fieldsChanged.set(changed);
         });
@@ -309,7 +311,7 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
     this.message.set('');
     try {
       const raw = this.form.getRawValue();
-      let draft: RecipeDraft = {
+      const draft: RecipeDraft = {
         ...(this.importedBy() ? { aiImported: true } : {}),
         title: (raw.title ?? '').trim(),
         description: (raw.description ?? '').trim() || undefined,
@@ -338,34 +340,18 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
       };
 
       const id = this.recipeId();
-      let targetId = id;
-      let uploadedPath: string | null = null;
-      let documentSaved = false;
-      try {
-        const image = this.processedImage();
-        if (image) {
-          targetId ??= this.recipes.newId();
-          uploadedPath = await this.images.upload(targetId, image.blob, !!this.existingImagePath);
-          draft = { ...draft, imagePath: uploadedPath, imageAlt: draft.title };
-        }
-        if (id) await this.recipes.update(id, draft);
-        else targetId = await this.recipes.createWithId(draft, authorUid, targetId ?? undefined);
-        documentSaved = true;
-        this.recipeId.set(targetId);
-
-        if (id && uploadedPath && this.existingImagePath?.startsWith('recipe-images/' + id + '/') && uploadedPath !== this.existingImagePath) {
-          try {
-            await this.images.delete(this.existingImagePath);
-          } catch {
-            this.message.set('Рецептата е запазена, но старата снимка не можа да се изтрие.');
-            return;
-          }
-        }
-      } catch (error: unknown) {
-        if (uploadedPath && !documentSaved) {
-          try { await this.images.delete(uploadedPath); } catch { /* Leave cleanup failure for maintenance. */ }
-        }
-        throw error;
+      const result = await saveRecipe(this.recipes,this.images,id,draft,authorUid,this.processedImage()?.blob,this.existingImagePath);
+      const targetId = result.id;
+      this.recipeId.set(targetId);
+      if (result.uploaded) this.existingImagePath = result.uploaded;
+      if (result.cleanupFailed) {
+        this.original = JSON.stringify(this.form.getRawValue());
+        this.fieldsChanged.set(false);
+        this.form.markAsPristine();
+        this.drafts.remove();
+        this.processedImage.set(null);
+        this.message.set('Рецептата е запазена, но старата снимка не можа да се изтрие.');
+        return;
       }
       if (this.activeIndex !== null && this.session && targetId) {
         this.session.update(this.activeIndex, { saved: { id: targetId, title: draft.title } });
