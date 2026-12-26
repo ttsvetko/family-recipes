@@ -75,6 +75,8 @@ export class ImportSession {
           this.update(index, { saved: { id, title: draft.title } });
         } catch (error) {
           this.update(index, { ...row, error: importFailure(error) });
+          if(error && typeof error==='object' && 'code' in error &&
+            (error.code==='permission-denied' || error.code==='unauthenticated')) break;
         }
       }
     } finally {
