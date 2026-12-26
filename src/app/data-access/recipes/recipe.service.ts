@@ -1,4 +1,4 @@
-import { createRecipeDocument, stripUndefined } from './recipe-document';
+import { readRecipeDocument, createRecipeDocument, stripUndefined } from './recipe-document';
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
@@ -29,6 +29,7 @@ export type {RecipeDraft} from '../../domain/recipes/recipe.model';
 
 export interface RecipePage {
   recipes: Recipe[];
+  skipped?: number;
   cursor?: QueryDocumentSnapshot<DocumentData>;
 }
 
@@ -62,8 +63,14 @@ export class RecipeService {
     const snapshot = await getDocs(query(collection(db, 'recipes'), orderBy('createdAt', 'desc'),
       ...(previous?.cursor ? [startAfter(previous.cursor)] : []), limit(size + 1)));
     const batch = snapshot.docs.slice(0, size);
+    const valid:Recipe[]=[];
+    for (const entry of batch) {
+      const recipe=readRecipeDocument(entry.data(),entry.id);
+      if(recipe) valid.push(recipe);
+    }
     const page = {
-      recipes: [...(previous?.recipes ?? []), ...batch.map(entry => recipeSchema.parse(entry.data()))],
+      skipped:(previous?.skipped ?? 0)+batch.length-valid.length,
+      recipes: [...(previous?.recipes ?? []), ...valid],
       cursor: snapshot.size > size ? batch.at(-1) : undefined,
     };
     this.cached = {page, expires: Date.now() + 60_000};
@@ -75,7 +82,10 @@ export class RecipeService {
     const firestore = getFirebaseFirestore();
     if (!firestore) return null;
     const snapshot = await getDoc(doc(firestore, 'recipes', id));
-    return snapshot.exists() ? recipeSchema.parse(snapshot.data()) : null;
+    if(!snapshot.exists())return null;
+    const recipe=readRecipeDocument(snapshot.data(),id);
+    if(!recipe)throw Error('Рецептата е повредена или е от неподдържана версия.');
+    return recipe;
   }
 
   async create(draft: RecipeDraft, authorUid: string): Promise<string> {

@@ -25,3 +25,10 @@ export function stripUndefined(value: unknown): unknown {
       .map(([key, entry]) => [key, stripUndefined(entry)]),
   );
 }
+
+// Unknown versions stay untouched until a reader for that schema is available.
+export function readRecipeDocument(value: unknown, id?: string) {
+  const result = recipeSchema.safeParse(value);
+  if (!result.success || result.data.schemaVersion !== 1 || (id && result.data.id !== id)) return null;
+  return result.data;
+}

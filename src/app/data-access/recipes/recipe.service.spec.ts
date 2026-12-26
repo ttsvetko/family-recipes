@@ -54,3 +54,13 @@ it('loads only one initial batch and can find an ingredient beyond recipe 1000',
   );
   expect(await service.listCatalog()).toBe(page);
 });
+
+it('skips corrupt rows while advancing past the full raw batch',async()=>{
+  const docs=Array.from({length:25},(_,index)=>({index,data:()=>({schemaVersion:2})}));
+  read.mockResolvedValueOnce({docs,size:25}).mockResolvedValueOnce({docs:docs.slice(24),size:1});
+  const service=runInInjectionContext(Injector.create({providers:[{provide:HttpClient,useValue:{}}]}),()=>new RecipeService());
+  const page=await service.listCatalog();
+  expect(page.skipped).toBe(24);
+  expect(page.cursor).toBe(docs[23]);
+  expect((await service.listCatalog(page)).skipped).toBe(25);
+});
