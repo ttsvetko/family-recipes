@@ -32,4 +32,8 @@
     }
     @if (installation.error()) { <p role="alert">Инсталирането не успя.</p> }
   }
+  @if (version) { <p>Версия <code>{{ version }}</code></p> }
+  @if (updates.waiting() && updates.deferred()) {
+    <button (click)="updates.deferred.set(false)">Покажи обновяването</button>
+  }
 </main>

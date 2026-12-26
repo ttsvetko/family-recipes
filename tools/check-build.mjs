@@ -6,6 +6,8 @@ import sharp from 'sharp';
 const html=readFileSync('dist/index.html','utf8');
 const base=html.match(/<base href="([^"]+)"/)[1];
 const worker=readFileSync('dist/sw.js','utf8');
+const version=html.match(/<meta name="app-version" content="([a-f0-9]{16})">/)?.[1];
+assert(version && worker.includes(version), "HTML and worker versions must match");
 let initial=0;
 for(const [,file] of html.matchAll(/(?:src|href)="([^"]+)"/g)){
   assert(file.startsWith(base),file);

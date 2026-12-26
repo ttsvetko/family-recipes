@@ -195,6 +195,13 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
     if (preview?.startsWith('blob:')) URL.revokeObjectURL(preview);
   }
 
+  @HostListener('window:before-app-update', ['$event'])
+  protectEdits(event: Event): void {
+    if (this.session || this.saving() || this.processing() || this.processedImage() || this.hasUnsavedChanges()) {
+      event.preventDefault();
+    }
+  }
+
   @HostListener('window:beforeunload', ['$event'])
   warnBeforeLeaving(event: BeforeUnloadEvent): void {
     if (this.session?.busy()) {

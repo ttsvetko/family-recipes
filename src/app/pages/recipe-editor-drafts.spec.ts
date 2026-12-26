@@ -107,3 +107,20 @@ it('allows admin edits and keeps drafts separate from the author', async () => {
   expect((await openEditor('soup', 'alice')).availableDraft()).toBeNull();
   expect((await openEditor('soup', 'admin', 'alice')).availableDraft()?.title).toBe('Admin draft');
 });
+
+it('blocks an app update during editing and saving', async () => {
+  vi.useFakeTimers();
+  const editor = await openEditor('soup');
+  const blocked = () => {
+    const event = new Event('before-app-update', {cancelable:true});
+    editor.protectEdits(event);
+    return event.defaultPrevented;
+  };
+  expect(blocked()).toBe(false);
+  editor.saving.set(true);
+  expect(blocked()).toBe(true);
+  editor.saving.set(false);
+  editor.form.controls.title.markAsDirty();
+  editor.form.controls.title.setValue('Soup with rice');
+  expect(blocked()).toBe(true);
+});

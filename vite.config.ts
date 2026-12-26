@@ -14,10 +14,14 @@ export default defineConfig(({ mode }) => ({
       const assets = Object.keys(bundle).filter(file => /\.(js|css|woff2)$/.test(file)).sort();
       const worker = readFileSync('public/sw.js', 'utf8');
       const hash = createHash('sha256').update(worker).update(assets.join('|'));
-      for (const file of ['index.html','public/icons/app-192.png','public/icons/symbols.ttf','public/manifest.webmanifest','public/offline.html']) {
+      const index = join(options.dir, 'index.html');
+      const html = readFileSync(index, 'utf8');
+      hash.update(html);
+      for (const file of ['public/icons/app-32.png','public/icons/app-180.png','public/icons/app-192.png','public/icons/symbols.ttf','public/manifest.webmanifest','public/offline.html']) {
         hash.update(readFileSync(file));
       }
       const version = hash.digest('hex').slice(0,16);
+      writeFileSync(index, html.replace('</head>', `<meta name="app-version" content="${version}"></head>`));
       writeFileSync(join(options.dir,'sw.js'),worker.replace('/* assets */',JSON.stringify(assets).slice(1,-1)).replace('development',version));
     },
   }],

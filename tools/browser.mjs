@@ -10,11 +10,19 @@ assert(js.includes('demo-family-recipes') && !js.includes('family-recipes-8bbd3'
 const origin='http://127.0.0.1:4189';
 const base=origin+'/family-recipes/';
 let previous = false;
+let upgrade = false;
+let unavailable = false;
 const server=await preview({plugins:[{
   name:'worker-upgrade-test',
   configurePreviewServer(server){
     server.middlewares.use((request,response,next)=>{
+      if(unavailable){response.writeHead(503); response.end(); return;}
       if(request.url==='/outside-scope'){response.setHeader('content-type','text/html');response.end('<title>Upgrade</title>');return;}
+      if(upgrade && request.url.endsWith('/sw.js')){
+        response.setHeader('content-type','application/javascript');
+        response.end(readFileSync('dist-demo/sw.js','utf8').replace(/'[0-9a-f]{16}'/,"'next'"));
+        return;
+      }
       if(!previous || !request.url.endsWith('/sw.js')) return next();
       response.setHeader('content-type','application/javascript');
       response.setHeader('cache-control','no-store');
@@ -31,6 +39,9 @@ try {
  page.setDefaultTimeout(12000);
  const failures=[];
  page.on('pageerror',err=>failures.push(err.message));
+ const updatesOnly=process.argv.includes('--updates');
+ if(updatesOnly) await page.goto(base);
+ else {
  for(const path of ['', 'categories','recipes/mock-tarator','recipes/mock-tarator/cook','shopping','settings','login','about']){
    await page.goto(base+path);
    await page.locator(path===''?'.recipe-card':path.endsWith('cook')?'progress':'main h1').first().waitFor();
@@ -156,7 +167,8 @@ try {
    if(process.env.RECIPE_CAPTURES) await page.screenshot({path:process.env.RECIPE_CAPTURES+'/rail-'+colorScheme+'.png',clip:{x:0,y:0,width:260,height:540}});
  }
  await page.setViewportSize({width:375,height:812});
- if(engine==='chromium'){
+ }
+ if(engine==='chromium' || updatesOnly){
  await page.evaluate(async () => {
    await navigator.serviceWorker.register('sw.js');
    await navigator.serviceWorker.ready;
@@ -164,16 +176,46 @@ try {
  await page.reload();
  page.on('requestfailed',r=>console.log(r.url(),r.failure()));
  page.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,200))});
- await context.setOffline(true);
+ await page.locator('main').first().waitFor();
+ await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+ // Firefox automation can stop navigation before the worker gets the request.
+ if(engine==='firefox') unavailable=true;
+ else await context.setOffline(true);
  await page.goto(base+'shopping');
 
  await page.locator('.product input').fill('Моркови');
  await page.locator('form button').click();
  await page.reload();
  await page.getByText('Моркови',{exact:true}).waitFor();
- await context.setOffline(false);
+ unavailable=false;
+ if(engine!=='firefox') await context.setOffline(false);
  const before=await page.evaluate(()=>localStorage.getItem('family-recipes.shopping-list.v1'));
  assert(before?.includes('Моркови'));
+ const other=await context.newPage();
+ other.setDefaultTimeout(10000);
+ await other.goto(base+'shopping');
+ const product=other.locator('.product input');
+ await product.fill('Лук');
+ upgrade=true;
+ await page.evaluate(async()=> (await navigator.serviceWorker.ready).update());
+ const apply=page.getByRole('button',{name:'Обнови',exact:true});
+ await page.getByText('По-късно',{exact:true}).click();
+ assert.equal(await apply.count(),0);
+ await page.goto(base+'settings');
+ await page.getByText('По-късно',{exact:true}).click();
+ await page.getByText('Покажи обновяването',{exact:true}).click();
+ await page.locator('main code').waitFor();
+ assert.match(await page.locator('main code').innerText(),/^[a-f0-9]{16}$/);
+ await apply.click();
+ await page.locator('aside [role=alert]').waitFor();
+ assert.equal(await product.inputValue(),'Лук');
+ await product.fill('');
+ await Promise.all([page.waitForEvent('load'), other.waitForEvent('load'), apply.click()]);
+ await other.getByText('Моркови',{exact:true}).waitFor();
+ assert.equal(await other.evaluate(()=>localStorage.getItem('family-recipes.shopping-list.v1')),before);
+ await other.close();
+ await page.waitForFunction(async()=> (await caches.keys()).some(name=>name.endsWith(':next')));
+ upgrade=false;
  for(const rollback of [true,false]){
    previous=rollback;
    await page.evaluate(async () => {

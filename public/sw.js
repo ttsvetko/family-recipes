@@ -32,3 +32,45 @@ self.addEventListener('fetch', event => {
     return response;
   })());
 });
+
+// A waiting worker cannot see the previous worker's clients by default.
+async function appWindows() {
+  const windows = await self.clients.matchAll({type:'window', includeUncontrolled:true});
+  return windows.filter(client => client.url.startsWith(self.registration.scope));
+}
+
+function prepare(client) {
+  return new Promise(resolve => {
+    const {port1, port2} = new MessageChannel();
+    const finish = ready => {
+      clearTimeout(timer);
+      port1.close();
+      resolve(ready);
+    };
+    const timer = setTimeout(() => finish(false), 3500);
+    port1.onmessage = event => finish(event.data === true);
+    client.postMessage({type:'PREPARE_UPDATE'}, [port2]);
+  });
+}
+
+async function coordinateUpdate() {
+  const windows = await appWindows();
+  try {
+    const votes = await Promise.all(windows.map(prepare));
+    const current = await appWindows();
+    if (votes.every(Boolean) && current.every(tab => windows.some(old => old.id === tab.id))) {
+      await self.skipWaiting();
+      return;
+    }
+  } catch {
+    // A client may have closed while being contacted.
+  }
+  for (const tab of windows) tab.postMessage({type:'UPDATE_BLOCKED'});
+}
+
+let pending;
+self.addEventListener('message', event => {
+  if (event.data?.type !== 'APPLY_UPDATE' || !event.source?.url.startsWith(self.registration.scope)) return;
+  pending ??= coordinateUpdate().finally(() => { pending = undefined; });
+  event.waitUntil(pending);
+});

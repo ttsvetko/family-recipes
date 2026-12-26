@@ -1,1 +1,10 @@
 <router-outlet />
+@if (updates.waiting() && !updates.deferred()) {
+  <aside aria-label="Обновяване">
+    <strong role="status">Налична е нова версия</strong>
+    <p>При обновяване всички отворени раздели на приложението ще се презаредят.</p>
+    @if (updates.error()) { <p role="alert">{{ updates.error() }}</p> }
+    <button [disabled]="updates.busy()" (click)="updates.deferred.set(true)">По-късно</button>
+    <button [disabled]="updates.busy()" (click)="updates.apply()">{{ updates.busy() ? 'Проверка…' : 'Обнови' }}</button>
+  </aside>
+}

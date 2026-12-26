@@ -1,5 +1,5 @@
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
@@ -22,6 +22,11 @@ export class ShoppingListPage {
   readonly items = this.list.items;
   readonly hasChecked = computed(() => this.items().some((item) => item.checked));
   readonly failed = signal(false);
+  @HostListener('window:before-app-update', ['$event'])
+  protectEntry(event: Event): void {
+    if (Object.values(this.entry.getRawValue()).some(Boolean)) event.preventDefault();
+  }
+
   readonly entry = inject(FormBuilder).nonNullable.group({
     product:['', [Validators.required, Validators.pattern(/\S/)]], amount:[''], unit:['']
   });

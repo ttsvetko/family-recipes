@@ -83,6 +83,11 @@ export class CookingPage {
     this.session.save(step);
   }
 
+  @HostListener('window:before-app-update', ['$event'])
+  protectTimer(event: Event): void {
+    if (this.clock.deadline) event.preventDefault();
+  }
+
   canLeave() {
     return !this.clock.deadline || confirm('Таймерът ще бъде поставен на пауза. Изход?');
   }
