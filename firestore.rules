@@ -51,6 +51,11 @@ service cloud.firestore {
       allow get: if isAllowedFamilyUser() && canImportAi(resource.data);
     }
 
+    function validPhoto(path, id, variant) {
+      return path is string && path.size() <= 500 && id.matches('[a-zA-Z0-9_-]+')
+        && path.matches('recipe-images/' + id + '/' + variant + '(-[a-zA-Z0-9-]+)?[.](webp|jpg|png)');
+    }
+
     function validRecipe(data, recipeId) {
       return data.keys().hasAll([
           'id', 'title', 'normalizedTitle', 'category', 'tags',
@@ -72,22 +77,38 @@ service cloud.firestore {
         && data.instructions is list && data.instructions.size() <= 100
         && data.authorUid is string && data.authorUid.size() > 0
         && data.createdAt is timestamp && data.updatedAt is timestamp
-        && data.schemaVersion is int && data.schemaVersion > 0
+        && data.schemaVersion is int && data.schemaVersion == 1
         && (!('description' in data) || (data.description is string && data.description.size() <= 2000))
         && (!('prepMinutes' in data) || (data.prepMinutes is int && data.prepMinutes > 0 && data.prepMinutes <= 1440))
         && (!('cookMinutes' in data) || (data.cookMinutes is int && data.cookMinutes > 0 && data.cookMinutes <= 1440))
         && (!('notes' in data) || (data.notes is string && data.notes.size() <= 4000))
-        && (!('imagePath' in data) || (data.imagePath is string && data.imagePath.size() <= 500))
-        && (!('imageCardPath' in data) || (data.imageCardPath is string && data.imageCardPath.size() <= 500))
-        && (!('imageThumbPath' in data) || (data.imageThumbPath is string && data.imageThumbPath.size() <= 500))
+        && (!('imagePath' in data) || (validPhoto(data.imagePath, recipeId, 'main')))
+        && (!('imageCardPath' in data) || (validPhoto(data.imageCardPath, recipeId, 'card')))
+        && (!('imageThumbPath' in data) || (validPhoto(data.imageThumbPath, recipeId, 'thumb')))
         && (!('imageAlt' in data) || (data.imageAlt is string && data.imageAlt.size() <= 250))
         && (!('authorName' in data) || (data.authorName is string && data.authorName.size() <= 120));
+    }
+
+    function available(id) {
+      let path = /databases/$(database)/documents/imageReservations/$(id);
+      return !exists(path) || get(path).data.uid == request.auth.uid
+        || get(path).data.started + duration.value(15, 'm') <= request.time;
+    }
+
+    match /imageReservations/{id} {
+      allow create, update: if isAllowedFamilyUser()
+        && request.resource.data.keys().hasOnly(['uid','started'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.started == request.time
+        && (exists(/databases/$(database)/documents/recipes/$(id))
+          ? get(/databases/$(database)/documents/recipes/$(id)).data.authorUid == request.auth.uid
+          : available(id));
     }
 
     match /recipes/{recipeId} {
       allow read: if true;
       allow create: if isAllowedFamilyUser()
-        && validRecipe(request.resource.data, recipeId)
+        && available(recipeId) && validRecipe(request.resource.data, recipeId)
         && (!('aiImported' in request.resource.data)
           || (request.resource.data.aiImported == true && canImportAi(get(/databases/$(database)/documents/config/aiImport).data)))
         && request.resource.data.authorUid == request.auth.uid
@@ -104,7 +125,14 @@ service cloud.firestore {
     }
 
     match /users/{userId}/favorites/{recipeId} {
-      allow read, write: if isAllowedFamilyUser() && request.auth.uid == userId;
+      function owner() {
+        return isAllowedFamilyUser() && request.auth.uid == userId;
+      }
+      allow read, delete: if owner();
+      allow create, update: if owner()
+        && request.resource.data.keys().hasOnly(['recipeId','createdAt'])
+        && request.resource.data.recipeId == recipeId
+        && request.resource.data.createdAt is int && request.resource.data.createdAt > 0;
     }
 
     match /config/{document=**} {

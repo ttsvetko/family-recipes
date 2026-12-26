@@ -1,3 +1,4 @@
+import {recordIssue} from './diagnostics';
 import { Injectable, signal } from '@angular/core';
 import { environment } from '../../environments/environment';
 
@@ -44,7 +45,7 @@ export class UpdateService {
 
   constructor() {
     if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
-    const start = () => this.start().catch(error => console.error(error));
+    const start = () => this.start().catch(error => {recordIssue('обновяване'); console.error(error);});
     if (document.readyState === 'complete') void start();
     else window.addEventListener('load', start, {once:true});
   }
@@ -100,7 +101,7 @@ export class UpdateService {
       inspect();
       if (document.hidden || !navigator.onLine || Date.now() - checked < 300_000) return;
       checked = Date.now();
-      void registration.update().catch(() => { checked = 0; });
+      void registration.update().catch(() => { checked = 0; recordIssue('обновяване'); });
     };
     document.addEventListener('visibilitychange', check);
     window.addEventListener('online', check);

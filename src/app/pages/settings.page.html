@@ -36,4 +36,8 @@
   @if (updates.waiting() && updates.deferred()) {
     <button (click)="updates.deferred.set(false)">Покажи обновяването</button>
   }
+  <details #diagnostics>
+    <summary>Диагностика и архиви</summary>
+    @defer (on interaction(diagnostics)) { <app-diagnostics /> }
+  </details>
 </main>

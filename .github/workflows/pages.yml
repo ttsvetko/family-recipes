@@ -14,27 +14,8 @@ concurrency:
 jobs:
   verify:
     uses: ./.github/workflows/ci.yml
-  build:
-    needs: verify
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm install --global npm@12.2.2
-      - run: npm ci
-      - run: npm run build -- --base "/${{ github.event.repository.name }}/"
-      - run: node tools/check-build.mjs
-      - name: Serve Angular routes on direct navigation
-        run: cp dist/index.html dist/404.html
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: dist
-
   deploy:
-    needs: build
+    needs: verify
     runs-on: ubuntu-latest
     permissions:
       pages: write

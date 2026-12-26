@@ -87,16 +87,19 @@ describe('ImportSession', () => {
 });
 
 describe('import write failures', () => {
-  it('retains the specific cause when every write is denied', async () => {
+  it('stops after a permission error and leaves later items pending', async () => {
     const session = new ImportSession('one');
     session.start(batch);
+    let attempts=0;
     await session.importRemaining(async () => {
+      attempts++;
       throw Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' });
     }, () => true, () => 'id');
     const restored = new ImportSession('one');
+    expect(attempts).toBe(1);
     expect(restored.saved()).toBe(0);
     expect(restored.rows().map(row => row.error)).toEqual([
-      expect.stringContaining('permission-denied'), expect.stringContaining('permission-denied'),
+      expect.stringContaining('permission-denied'), undefined,
     ]);
   });
 

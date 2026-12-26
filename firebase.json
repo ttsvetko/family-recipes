@@ -1,5 +1,7 @@
 {
+  "functions": { "source": "functions", "runtime": "nodejs22", "ignore": ["node_modules", ".git", "*.test.js", "emulator-test.js", "seed.js", "audit.js", "*.log"] },
   "firestore": {
+    "location": "eur3",
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
   },

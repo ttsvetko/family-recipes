@@ -2,18 +2,20 @@ import type { RecipeDraft, RecipeService } from '../../data-access/recipes/recip
 import type { ImageService, ImagePaths, ProcessedImage } from '../../data-access/images/image.service';
 
 export async function saveRecipe(
-  recipes: Pick<RecipeService, 'newId' | 'createWithId' | 'update'>,
+  recipes: Pick<RecipeService, 'reserveImages' | 'newId' | 'createWithId' | 'update'>,
   images: Pick<ImageService, 'upload' | 'delete'>,
   id: string | null,
   draft: RecipeDraft,
   uid: string,
   image?: ProcessedImage,
   previous?: ImagePaths,
+  admin = false,
 ) {
   let target = id;
   let uploaded: ImagePaths | undefined;
   if (image) {
     target ??= recipes.newId();
+    if (!admin) await recipes.reserveImages(target,uid);
     uploaded = await images.upload(target, image);
     draft = { ...draft, ...uploaded, imageAlt: draft.title };
   }

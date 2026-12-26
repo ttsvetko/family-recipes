@@ -50,6 +50,7 @@ export class CatalogPage implements OnInit {
   readonly configured = signal(this.recipeService.isConfigured);
   readonly error = signal<string | null>(null);
   private page?: RecipePage;
+  readonly skipped = signal(0);
   readonly isPartial = signal(false);
   readonly fetching = signal(false);
   readonly query = signal('');
@@ -170,6 +171,7 @@ export class CatalogPage implements OnInit {
     try {
       const page = await withTimeout(this.recipeService.listCatalog(this.page), 15000);
       this.page = page;
+      this.skipped.set(page.skipped ?? 0);
       this.recipes.set(page.recipes);
       this.isPartial.set(!!page.cursor);
       this.configured.set(this.recipeService.isConfigured);

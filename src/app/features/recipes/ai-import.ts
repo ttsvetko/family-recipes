@@ -25,6 +25,8 @@ const recipe = recipeSchema.pick({
 export const aiImportSchema = z.strictObject({
   formatVersion: z.literal(1), recipes: z.array(recipe), warnings,
 });
+export const importByteLimit = 2 * 1024 * 1024;
+export const newBatchSchema = aiImportSchema.extend({recipes:aiImportSchema.shape.recipes.max(100)});
 export type ImportRecipe = z.infer<typeof recipe>;
 
 export function canImportAi(config: Record<string, unknown> | undefined, uid: string): boolean {

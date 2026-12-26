@@ -2,39 +2,68 @@ name: CI
 on:
   workflow_call:
   pull_request:
-  push:
-    branches: [main]
+
+permissions:
+  contents: read
+
 jobs:
   verify:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [build, firebase, browser]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
       - run: npm install --global npm@12.2.2
-      - uses: actions/setup-java@v5
+      - run: npm ci
+      - if: matrix.suite == 'build'
+        env:
+          VITE_APP_CHECK_PROD_KEY: ${{ vars.VITE_APP_CHECK_PROD_KEY }}
+        run: |
+          npm run lint
+          node tools/architecture.mjs
+          npm run typecheck
+          npm test
+          npm run build:dev
+          npm run build -- --base "/${{ github.event.repository.name }}/"
+          node tools/check-build.mjs
+          cp dist/index.html dist/404.html
+      - if: matrix.suite == 'build' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - if: matrix.suite == 'firebase'
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '25'
-      - run: npm ci
-      - run: npm run lint
-      - run: node tools/architecture.mjs
-      - run: npm run typecheck
-      - run: npm test
-      - name: Cache Firebase emulators
+      - if: matrix.suite == 'firebase'
         uses: actions/cache@v5
         with:
           path: ~/.cache/firebase/emulators
           key: firebase-emulators-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-      - name: Configure Java for the Firebase Storage emulator
+      - if: matrix.suite == 'firebase'
         run: echo "$GITHUB_WORKSPACE/.github/firebase-bin" >> "$GITHUB_PATH"
-      - run: npm run test:rules
-      - run: npm run build
-      - run: node tools/check-build.mjs
-      - run: npx playwright install --with-deps chromium firefox webkit
-      - run: npm run test:browser
-      - run: node tools/browser.mjs firefox
-      - run: node tools/browser.mjs webkit
-      - run: npm run test:family
+      - if: matrix.suite == 'firebase'
+        run: |
+          npm ci --prefix functions
+          node functions/archive.test.js
+          npm run test:rules
+          npm run test:backup
+          npx playwright install --with-deps chromium
+          npm run test:family
+      - if: matrix.suite == 'browser'
+        run: |
+          npx playwright install --with-deps chromium firefox webkit
+          npm run test:browser
+          node tools/browser.mjs firefox
+          node tools/browser.mjs firefox --updates
+          node tools/browser.mjs webkit

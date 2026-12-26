@@ -5,7 +5,7 @@ const old={imagePath:'recipe-images/a/main.webp'};
 const fresh={imagePath:'recipe-images/a/main-next.webp',imageCardPath:'recipe-images/a/card-next.webp'};
 const draft={title:'Хляб',category:'other' as const,ingredients:[],instructions:[],tags:[]};
 function fixture(){
-  const recipes={newId:()=> 'a',createWithId:vi.fn(async()=> 'a'),update:vi.fn(async()=>{})};
+  const recipes={reserveImages:vi.fn(),newId:()=> 'a',createWithId:vi.fn(async()=> 'a'),update:vi.fn(async()=>{})};
   const images={upload:vi.fn(async()=>fresh),delete:vi.fn(async()=>{})};
   return {recipes,images,save:()=>saveRecipe(recipes,images,'a',draft,'uid',{blob:new Blob(),width:1,height:1,originalSize:1,optimizedSize:1},old)};
 }

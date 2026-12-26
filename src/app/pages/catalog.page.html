@@ -69,6 +69,7 @@
     </p>
   }
   @if (loading() || fetching()) { <p class="catalog-message" role="status">Зареждане на рецепти…</p> }
+    @if (skipped()) { <p role="status">Пропуснати невалидни рецепти: {{skipped()}}</p> }
     @if (error(); as message) { <div class="catalog-message error" role="alert"><p>{{ message }}</p><button mat-button type="button" (click)="loadRecipes()">Опитай отново</button></div> }
     @if (!loading() && (!error() || recipes().length) && (!needsMore() || (sort() === 'newest' && results().length)) && (scope !== 'favorites' || favorites.ready())) {
       @if (!configured()) {

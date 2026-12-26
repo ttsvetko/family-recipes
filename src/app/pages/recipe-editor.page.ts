@@ -1,3 +1,4 @@
+import {recordIssue} from '../core/diagnostics';
 import {saveRecipe} from '../features/recipe-editor/save-recipe';
 import { RecipeFormFactory, createId } from '../features/recipe-editor/recipe-form';
 import { ConfirmationDialogComponent } from '../design-system/components/confirmation-dialog/confirmation-dialog.component';
@@ -240,6 +241,7 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
     if (!confirmed || !this.canDelete()) return;
     this.saving.set(true);
     try {
+      if (this.existingImages && !this.permissions.isAdmin()) await this.recipes.reserveImages(id,this.draftOwner!);
       await this.recipes.delete(id);
       this.form.markAsPristine();
       this.drafts.remove();
@@ -360,7 +362,7 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
       };
 
       const id = this.recipeId();
-      const result = await saveRecipe(this.recipes,this.images,id,draft,authorUid,this.processedImage() ?? undefined,this.existingImages);
+      const result = await saveRecipe(this.recipes,this.images,id,draft,authorUid,this.processedImage() ?? undefined,this.existingImages,this.permissions.isAdmin());
       const targetId = result.id;
       this.recipeId.set(targetId);
       if (result.uploaded) this.existingImages = result.uploaded;
@@ -383,6 +385,7 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
       this.saving.set(false);
       await this.router.navigate(['/recipes', targetId]);
     } catch (error: unknown) {
+      recordIssue('запис');
       this.message.set(error instanceof Error ? error.message : 'Рецептата не можа да се запази.');
     } finally {
       this.saving.set(false);
@@ -392,7 +395,7 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
   private async loadRecipe(id: string): Promise<void> {
     this.loading.set(true);
     try {
-      const recipe = await this.recipes.getById(id);
+      const recipe = await this.recipes.getById(id,true);
       if (!recipe) {
         this.message.set('Рецептата не е намерена.');
         return;

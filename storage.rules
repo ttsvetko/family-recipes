@@ -17,12 +17,12 @@ service firebase.storage {
     }
 
     match /recipe-images/{recipeId}/{fileName} {
-      // Upload precedes creation and cleanup follows deletion of the recipe.
       function canWriteImage() {
-        return allowedUser() && (
-          isAdmin() || !firestore.exists(/databases/(default)/documents/recipes/$(recipeId))
-          || firestore.get(/databases/(default)/documents/recipes/$(recipeId)).data.authorUid == request.auth.uid
-        );
+        let path = /databases/(default)/documents/imageReservations/$(recipeId);
+        return allowedUser() && (isAdmin() || (firestore.exists(path) &&
+          firestore.get(path).data.uid == request.auth.uid
+          && firestore.get(path).data.started + duration.value(15, 'm') > request.time
+        ));
       }
       function validImageName() {
         return fileName.matches('(main|card|thumb)(-[a-zA-Z0-9-]+)?\\.(webp|jpg|png)');
@@ -30,7 +30,7 @@ service firebase.storage {
       allow read: if validImageName();
       allow create, update: if canWriteImage()
         && validImageName()
-        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.size > 0 && request.resource.size < 5 * 1024 * 1024
         && request.resource.contentType in ['image/webp', 'image/jpeg', 'image/png'];
       allow delete: if canWriteImage() && validImageName();
     }

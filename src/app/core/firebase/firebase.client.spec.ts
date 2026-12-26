@@ -50,3 +50,16 @@ describe('Firebase isolation', () => {
     expect(client.getFirebaseAuth()).toBeNull();
   });
 });
+
+it('connects local authentication to the emulator once',async()=>{
+  vi.resetModules();
+  mocks.environment.useMockData=false;
+  mocks.environment.useFirebaseEmulators=true;
+  const {connectAuthEmulator}=await import('firebase/auth');
+  try{
+    const client=await import('./firebase.client');
+    client.getFirebaseAuth();
+    client.getFirebaseAuth();
+    expect(connectAuthEmulator).toHaveBeenCalledExactlyOnceWith(expect.anything(),'http://127.0.0.1:9099',{disableWarnings:true});
+  }finally{mocks.environment.useFirebaseEmulators=false;}
+});

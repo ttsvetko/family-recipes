@@ -225,6 +225,7 @@ describe('Firestore recipe rules', () => {
     const photo = 'recipe-images/recipe-1/main.webp';
     const upload = (context: ReturnType<typeof familyContext>) =>
       uploadBytes(ref(context.storage(), photo), new Uint8Array([1]), {contentType:'image/webp'});
+    await setDoc(doc(target.firestore,'imageReservations/recipe-1'), {uid:'family-member',started:serverTimestamp()});
     await assertSucceeds(upload(owner));
     await assertFails(upload(other));
     await assertFails(deleteObject(ref(other.storage(), photo)));
@@ -255,6 +256,7 @@ describe('Firestore recipe rules', () => {
 describe('Storage recipe image rules', () => {
   it.each([['main.webp', 'image/webp'], ['main.jpg', 'image/jpeg'], ['main-next.png', 'image/png'], ['card-id.webp','image/webp'], ['thumb-id.webp','image/webp']])(
     'allows family image writes for %s', async (name, contentType) => {
+    await setDoc(doc(familyContext().firestore(),'imageReservations/recipe-1'),{uid:'family-member',started:serverTimestamp()});
     const storage = familyContext().storage();
     const imageRef = ref(storage, `recipe-images/recipe-1/${name}`);
     await assertSucceeds(uploadBytes(imageRef, new Uint8Array([1, 2, 3]), { contentType }));
@@ -262,6 +264,7 @@ describe('Storage recipe image rules', () => {
   });
 
   it('rejects unsupported types, oversized files and non-family writes', async () => {
+    await setDoc(doc(familyContext().firestore(),'imageReservations/recipe-1'),{uid:'family-member',started:serverTimestamp()});
     const storage = familyContext().storage();
     const imageRef = ref(storage, 'recipe-images/recipe-1/main.webp');
     await assertFails(uploadBytes(imageRef, new Uint8Array([1]), { contentType: 'application/pdf' }));
@@ -296,4 +299,29 @@ it('accepts one fixed owner notification per verified Google applicant', async (
   await assertFails(setDoc(ref,data));
   await assertFails(getDoc(doc(familyContext().firestore(),'betaRequests/guest')));
   await assertFails(getDoc(doc(db,'mailRecipients/owner')));
+});
+
+it('rejects invalid versions, cross-recipe paths and malformed favorites', async()=>{
+  const db=familyContext().firestore();
+  const target=doc(db,'recipes/recipe-1');
+  for(const fields of [{schemaVersion:2},{imagePath:'recipe-images/other/main.webp'},{imagePath:'recipe-images/recipe-1/thumb.webp'}]){
+    await assertFails(setDoc(target,{...recipe(),...fields}));
+  }
+  const favorite=doc(db,'users/family-member/favorites/a');
+  await assertFails(setDoc(favorite,{recipeId:'b',createdAt:1}));
+  await assertFails(setDoc(favorite,{recipeId:'a',createdAt:1,extra:true}));
+});
+
+it('requires a current reservation and prevents another account taking it',async()=>{
+  const member=familyContext(), other=familyContext('other');
+  const db=member.firestore(), second=other.firestore();
+  const path='imageReservations/recipe-1';
+  const image=ref(member.storage(),'recipe-images/recipe-1/main.webp');
+  const upload=()=>uploadBytes(image,new Uint8Array([1]),{contentType:'image/webp'});
+  await assertFails(upload());
+  await assertSucceeds(setDoc(doc(db,path),{uid:'family-member',started:serverTimestamp()}));
+  await assertFails(setDoc(doc(second,path),{uid:'other',started:serverTimestamp()}));
+  await assertFails(setDoc(doc(second,'recipes/recipe-1'),recipe('other')));
+  await testEnv.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),path),{uid:'family-member',started:new Date(0)}));
+  await assertFails(upload());
 });

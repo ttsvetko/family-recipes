@@ -1,3 +1,4 @@
+@if (testMode) { <div class="test-env">{{testMode}}</div> }
 <router-outlet />
 @if (updates.waiting() && !updates.deferred()) {
   <aside aria-label="Обновяване">

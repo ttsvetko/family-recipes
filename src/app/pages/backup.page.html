@@ -1,0 +1,34 @@
+<main>
+  <h1>Архиви</h1>
+  <p>Архивите съдържат лични данни. Пазете изтеглените копия на защитено място.</p>
+  <p role="status">{{busy() ? 'Обработка…' : message()}}</p>
+  @if(failures()){<p role="alert">Неуспешни операции за последните 30 дни: {{failures()}}</p>}
+  @if(download()){<a [href]="download()">Изтегли защитеното копие до 5 минути</a>}
+  <fieldset [disabled]="busy()">
+    <button (click)="run('create')">Създай архив</button>
+    <button (click)="run('list')">Обнови историята</button>
+    <button (click)="run('orphans')">Провери за неизползвани снимки</button>
+    @for(path of orphans();track path){<p>{{path}}</p>}
+    @if(preview();as report){
+      <section>
+        <h2>Преглед преди възстановяване</h2>
+        <p>{{id}}</p>
+        <p>Липсващи: {{report.missing.length}} · Идентични: {{report.identical}}</p>
+        @for(path of report.missing;track path){<div>{{path}}</div>}
+        <p>Изберете само конфликтите и правата, които да се възстановят.</p>
+        @for(path of report.conflicts.concat(report.permissions);track path){
+          <label><input type="checkbox" #choice (change)="choice.checked ? selected.add(path) : selected.delete(path)">{{path}}</label>
+        }
+        <button (click)="run('restore',id)">Възстанови</button>
+      </section>
+    }
+    @for(item of archives();track item.id){
+      <section>
+        <h2>{{item.created | date:'dd.MM.yyyy HH:mm'}}</h2>
+        <p>{{item.kind}} · {{item.counts['recipes']}} рецепти · {{item.counts['images']}} снимки · {{item.size/1048576 | number:'1.1-2'}} MB</p>
+        <button (click)="run('preview',item.id)">Провери архив и прегледай</button>
+        <button (click)="run('download',item.id)">Изтегли архив</button>
+      </section>
+    } @empty { @if(!busy() && !message()){<p>Няма записани архиви.</p>} }
+  </fieldset>
+</main>

@@ -1,3 +1,4 @@
+import {recordIssue} from '../../core/diagnostics';
 import { computed, signal } from '@angular/core';
 import { z } from 'zod';
 import type { RecipeDraft } from '../../data-access/recipes/recipe.service';
@@ -34,6 +35,7 @@ export class ImportSession {
       const raw = localStorage.getItem(this.key);
       if (raw) this.state.set(progressSchema.parse(JSON.parse(raw)));
     } catch {
+      recordIssue('локално съхранение');
       this.storageError.set('Локалният импорт не може да бъде прочетен.');
     }
   }
@@ -74,7 +76,10 @@ export class ImportSession {
           const id = await create(draft);
           this.update(index, { saved: { id, title: draft.title } });
         } catch (error) {
+          recordIssue('импорт');
           this.update(index, { ...row, error: importFailure(error) });
+          if(error && typeof error==='object' && 'code' in error &&
+            (error.code==='permission-denied' || error.code==='unauthenticated')) break;
         }
       }
     } finally {
@@ -94,6 +99,7 @@ export class ImportSession {
       else localStorage.removeItem(this.key);
       this.storageError.set('');
     } catch {
+      recordIssue('локално съхранение');
       this.storageError.set('Промените не са запазени на устройството. При презареждане може да загубиш прогреса си.');
     }
   }

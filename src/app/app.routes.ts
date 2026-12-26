@@ -53,7 +53,7 @@ const standardRoutes: Routes = [
     const injector = inject(Injector);
     const { adminGuard } = await import('./core/auth/auth.guards');
     return evaluateLazyGuard(adminGuard, injector, route, state);
-  }], loadComponent: () => import('./pages/placeholder.page').then((m) => m.PlaceholderPage) },
+  }], loadComponent: () => import('./pages/backup.page').then((m) => m.BackupPage) },
   { path: '**', redirectTo: '' },
 ];
 
