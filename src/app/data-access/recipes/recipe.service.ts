@@ -1,3 +1,4 @@
+import { recordIssue } from '../../core/diagnostics';
 import { readRecipeDocument, createRecipeDocument, stripUndefined } from './recipe-document';
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
@@ -79,7 +80,7 @@ export class RecipeService {
         this.cached={page,expires:Date.now()+60_000};
       }
       return page;
-    }).finally(()=>requests.delete(previous));
+    }).catch(error=>{recordIssue('каталог');throw error;}).finally(()=>requests.delete(previous));
     requests.set(previous,request);
     return request;
   }
@@ -97,6 +98,7 @@ export class RecipeService {
     for (const entry of batch) {
       const recipe=readRecipeDocument(entry.data(),entry.id);
       if(recipe) valid.push(recipe);
+      else recordIssue('невалидна рецепта');
     }
     const page = {
       skipped:(previous?.skipped ?? 0)+batch.length-valid.length,

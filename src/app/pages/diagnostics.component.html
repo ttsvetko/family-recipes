@@ -1,0 +1,10 @@
+<p>Мрежа · {{online() ? 'онлайн' : 'офлайн'}}</p>
+<p>Service worker · {{worker}} {{updates.waiting() ? '· чака обновяване' : ''}}</p>
+<p>Използвано място · {{space()}}</p>
+<p>LCP (ms) · {{vitals().LCP ?? '—'}} · CLS · {{vitals().CLS ?? '—'}} · INP (ms) · {{vitals().INP ?? '—'}}</p>
+<h3>Последни проблеми в този раздел</h3>
+@for(event of events();track $index){
+  <p>{{event.time}} · {{event.operation}}</p>
+} @empty { <p>Няма регистрирани проблеми.</p> }
+<button (click)="copy()">Копирай обезличен отчет</button>
+<p role="status">{{status()}}</p>

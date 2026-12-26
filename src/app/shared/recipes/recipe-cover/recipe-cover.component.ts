@@ -1,3 +1,4 @@
+import {recordIssue} from '../../../core/diagnostics';
 import { Component, computed, DestroyRef, effect, inject, input, signal } from '@angular/core';
 import { ImageService } from '../../../data-access/images/image.service';
 import { MatIconModule } from '@angular/material/icon';
@@ -36,6 +37,7 @@ export class RecipeCoverComponent {
     }
     const path = this.selected();
     if (!path) return;
+    recordIssue('снимка');
     this.images.invalidate(path);
     this.url.set('');
     this.unavailable.update((paths) => [...paths, path]);

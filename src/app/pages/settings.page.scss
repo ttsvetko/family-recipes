@@ -50,3 +50,4 @@ h1::after {
   background:var(--sprig) center / contain no-repeat;
   transform:rotate(16deg);
 }
+details {margin-top:1rem} summary {cursor:pointer;padding:1rem 0;font-weight:700}

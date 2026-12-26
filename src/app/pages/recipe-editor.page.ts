@@ -1,3 +1,4 @@
+import {recordIssue} from '../core/diagnostics';
 import {saveRecipe} from '../features/recipe-editor/save-recipe';
 import { RecipeFormFactory, createId } from '../features/recipe-editor/recipe-form';
 import { ConfirmationDialogComponent } from '../design-system/components/confirmation-dialog/confirmation-dialog.component';
@@ -382,6 +383,7 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
       this.saving.set(false);
       await this.router.navigate(['/recipes', targetId]);
     } catch (error: unknown) {
+      recordIssue('запис');
       this.message.set(error instanceof Error ? error.message : 'Рецептата не можа да се запази.');
     } finally {
       this.saving.set(false);
