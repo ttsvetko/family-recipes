@@ -15,6 +15,7 @@ self.addEventListener('activate', event => {
     .map(key => caches.delete(key)))));
 });
 
+let imageWrites=Promise.resolve();
 self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
@@ -28,7 +29,18 @@ self.addEventListener('fetch', event => {
     const cached = await cache.match(request, {ignoreVary: !optional});
     if (cached) return cached;
     const response = await fetch(request);
-    if (response.ok && optional) await cache.put(request, response.clone()).catch(() => {});
+    if (response.ok && optional && response.headers.get('content-type')?.startsWith('image/')) {
+      const copy=response.clone();
+      imageWrites=imageWrites.then(async()=>{
+        await cache.put(request,copy);
+        const pictures=(await cache.keys()).filter(key=>{
+          const path=new URL(key.url).pathname;
+          return ['food/','dishes/'].some(dir=>path.startsWith(ROOT+dir));
+        });
+        for(const oldest of pictures.slice(0,Math.max(0,pictures.length-150))) await cache.delete(oldest);
+      }).catch(()=>{});
+      await imageWrites;
+    }
     return response;
   })());
 });
