@@ -9,6 +9,8 @@
   },
   "scripts": {
     "dev": "vite",
+    "emulators": "firebase emulators:start --only auth,firestore,storage --project demo-family-recipes",
+    "seed": "node tools/seed.mjs",
     "dev:demo": "vite --mode demo --host 127.0.0.1 --port 5174 --strictPort",
     "build:demo": "vite build --mode demo --outDir dist-demo",
     "build": "vite build",
@@ -50,6 +52,7 @@
     "@typescript-eslint/parser": "^8.48.1",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.1.8",
+    "firebase-admin": "^14.7.0",
     "firebase-tools": "^16.0.1",
     "jsdom": "^27.2.0",
     "prettier": "^3.7.4",
