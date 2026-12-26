@@ -82,7 +82,7 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
     const warning = 'Включени са и черновите и рецептите с предупреждения, дори ако липсват стъпки. Вече записаните ще бъдат пропуснати.';
     if (!remaining || !window.confirm(`Да запазя оставащите рецепти в каталога (брой: ${remaining})?\n\n${warning}`)) return;
     await session.importRemaining(
-      draft => this.recipes.create({ ...draft, authorName: user.displayName ?? undefined }, user.uid),
+      draft => this.recipes.create(draft, user.uid),
       () => !this.destroyRef.destroyed && this.canImport(),
       createId,
     );
@@ -356,7 +356,6 @@ export class RecipeEditorPage implements OnInit, OnDestroy {
           .filter((step) => (step.instruction ?? '').trim())
           .map((step, index) => ({ id: step.id || createId(), order: index + 1, instruction: (step.instruction ?? '').trim() })),
         notes: (raw.notes ?? '').trim() || undefined,
-        authorName: this.auth.currentUser()?.displayName ?? undefined,
       };
 
       const id = this.recipeId();

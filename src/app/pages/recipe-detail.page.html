@@ -26,6 +26,29 @@
         <mat-card-content>
           <h1 mat-card-title><strong>{{ item.title }}</strong></h1>
           @if (permissions.authorLabel(item); as label) { <p><small>{{ label }}</small></p> }
+          @if (permissions.isAdmin()) {
+            @if (!choosingAuthor()) {
+              <button mat-button [disabled]="authorBusy()" (click)="chooseAuthor()">Смени автора</button>
+            } @else {
+              @if (candidates().length) {
+                <mat-form-field>
+                  <mat-label>Нов автор</mat-label>
+                  <select matNativeControl #author (change)="selectedAuthor.set(author.value)" [disabled]="authorBusy()" required>
+                    <option value="">Изберете име</option>
+                    @for (candidate of candidates(); track candidate.uid) {
+                      <option [value]="candidate.uid">{{ candidate.label }}</option>
+                    }
+                  </select>
+                </mat-form-field>
+                <p>Новият автор ще може да редактира и изтрива рецептата.</p>
+                <button mat-flat-button [disabled]="authorBusy() || !selectedAuthor()" (click)="changeAuthor(selectedAuthor())">Потвърди</button>
+              } @else {
+                <p>Няма други потребители със записано име.</p>
+              }
+              <button mat-button [disabled]="authorBusy()" (click)="choosingAuthor.set(false); authorError.set('')">Отказ</button>
+            }
+            @if (authorError()) { <p role="alert">{{ authorError() }}</p> }
+          }
           @if (item.description) { <p><small>{{ item.description }}</small></p> }
           <div class="facts">
             @if (item.prepMinutes || item.cookMinutes) {

@@ -4,7 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import {
   collection,
-  deleteDoc,
+  deleteDoc, deleteField, updateDoc,
   doc,
   getDoc,
   getDocs,
@@ -109,11 +109,17 @@ export class RecipeService {
     const next = recipeSchema.parse(stripUndefined({
       ...current,
       ...updates,
-      authorName: current.authorName,
       normalizedTitle: normalizeSearchText(updates.title ?? current.title),
       updatedAt: serverTimestamp(),
     }));
     await setDoc(recipeRef, next);
+    this.cached = undefined;
+  }
+
+  async transferAuthor(id: string, authorUid: string): Promise<void> {
+    const db = getFirebaseFirestore();
+    if (!db) throw new Error('Firebase не е конфигуриран.');
+    await updateDoc(doc(db, 'recipes', id), { authorUid, authorName: deleteField(), updatedAt: serverTimestamp() });
     this.cached = undefined;
   }
 

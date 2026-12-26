@@ -28,6 +28,7 @@ it('loads only one initial batch and can find an ingredient beyond recipe 1000',
       createdAt: new Date(),
       updatedAt: new Date(),
       authorUid: 'member',
+      authorName: 'Старо име',
       schemaVersion: 1,
       instructions: [],
       ingredients:
@@ -45,6 +46,7 @@ it('loads only one initial batch and can find an ingredient beyond recipe 1000',
   let page = await service.listCatalog();
   expect(read).toHaveBeenCalledOnce();
   expect(page.recipes).toHaveLength(24);
+  expect(page.recipes[0]).not.toHaveProperty('authorName');
   while (page.cursor && read.mock.calls.length < 20) page = await service.listCatalog(page);
   expect(page.recipes.map((r) => r.id)).toEqual(docs.map((d) => String(d.index)));
   expect(new SearchService().searchLoadedRecipes(page.recipes, { query: 'праз' })[0]?.id).toBe(

@@ -40,7 +40,6 @@ const makeRecipe = (
   instructions: instructions.map((instruction, index) => ({ id: `${id}-step-${index + 1}`, order: index + 1, instruction })),
   ...(notes ? { notes } : {}),
   authorUid: 'mock-home-cook',
-  authorName: 'Семейна кухня',
   createdAt: timestamp,
   updatedAt: timestamp,
   schemaVersion: 1,

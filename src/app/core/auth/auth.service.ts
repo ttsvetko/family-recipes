@@ -1,3 +1,4 @@
+import type { AuthorProfile } from './family-access';
 import { computed, Injectable, signal } from '@angular/core';
 import {
   GoogleAuthProvider,
@@ -16,6 +17,7 @@ export class AuthService {
   private pendingCheck?: Promise<void>;
   private authGeneration = 0;
 
+  readonly profiles = signal<AuthorProfile[]>([]);
   readonly adminUid = signal<string | null>(null);
   readonly currentUser = signal<User | null>(null);
   readonly isAuthenticated = computed(() => this.currentUser() !== null);
@@ -42,6 +44,7 @@ export class AuthService {
       },
       (error: unknown) => {
         this.authGeneration++;
+        this.profiles.set([]);
         this.adminUid.set(null);
         this.currentUser.set(null);
         this.isAuthorized.set(false);
@@ -84,6 +87,7 @@ export class AuthService {
 
   async signOut(): Promise<void> {
     this.authGeneration++;
+    this.profiles.set([]);
     this.adminUid.set(null);
     if (this.auth) await signOut(this.auth);
     this.currentUser.set(null);
@@ -94,8 +98,29 @@ export class AuthService {
     await this.checkAccess(this.currentUser());
   }
 
+  async refreshProfiles(): Promise<void> {
+    const generation = this.authGeneration;
+    if (!this.adminUid()) return;
+    const { listProfiles } = await import('./family-access');
+    const profiles = await listProfiles();
+    if (generation === this.authGeneration) this.profiles.set(profiles);
+  }
+
+  private async syncProfile(user: User, admin: boolean): Promise<void> {
+    const name = user.providerData?.find(provider => provider.providerId === 'google.com')?.displayName
+      || user.displayName;
+    if (name?.trim() && user.email) {
+      const { saveProfile } = await import('./family-access');
+      await saveProfile(user.uid, name, user.email).catch(() => {
+        console.warn('Името на потребителя не беше записано.');
+      });
+    }
+    if (admin) await this.refreshProfiles();
+  }
+
   private async checkAccess(user: User | null): Promise<void> {
     const generation = ++this.authGeneration;
+    this.profiles.set([]);
     this.adminUid.set(null);
     this.currentUser.set(user);
     this.isAuthorized.set(false);
@@ -113,6 +138,7 @@ export class AuthService {
         if (generation === this.authGeneration) {
           this.adminUid.set(admin ? user.uid : null);
           this.isAuthorized.set(true);
+          void this.syncProfile(user, admin).catch(() => console.warn('Списъкът с автори не беше зареден.'));
         }
       }
     } catch (error: unknown) {

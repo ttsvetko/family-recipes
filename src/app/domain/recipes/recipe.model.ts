@@ -32,7 +32,7 @@ export const recipeSchema = z.object({
   imageCardPath: z.string().max(500).optional(), imageThumbPath: z.string().max(500).optional(),
   notes: z.string().max(4000).optional(), imagePath: z.string().max(500).optional(), imageAlt: z.string().max(250).optional(),
   aiImported: z.literal(true).optional(),
-  authorUid: z.string().min(1), authorName: z.string().max(120).optional(), createdAt: z.unknown(), updatedAt: z.unknown(), schemaVersion: z.number().int().positive(),
+  authorUid: z.string().min(1), createdAt: z.unknown(), updatedAt: z.unknown(), schemaVersion: z.number().int().positive(),
 });
 export type Recipe = z.infer<typeof recipeSchema>;
 

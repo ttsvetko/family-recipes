@@ -25,6 +25,26 @@ service cloud.firestore {
       allow get: if isAllowedFamilyUser() && request.auth.uid == uid && isAdmin();
     }
 
+    match /users/{uid} {
+      allow read: if isAllowedFamilyUser() && isAdmin();
+      allow create, update: if isAllowedFamilyUser() && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.resource.data.keys().hasOnly(['name', 'email'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.name == request.auth.token.name
+        && request.resource.data.name is string && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 256;
+    }
+
+    function validTransfer(data) {
+      let uid = data.authorUid;
+      return isAdmin() && uid != resource.data.authorUid && uid.matches('[^/]+')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['authorUid', 'authorName', 'updatedAt'])
+        && get(/databases/$(database)/documents/config/authorizedUsers).data.emails.hasAny([
+          get(/databases/$(database)/documents/users/$(uid)).data.email
+        ]);
+    }
+
     function canImportAi(config) {
       let ids = config.get('userIds', config.get('ownerUid', []));
       return (ids is list && ids.hasAny([request.auth.uid]))
@@ -59,7 +79,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'id', 'title', 'normalizedTitle', 'description', 'category', 'tags', 'prepMinutes',
           'difficulty', 'cookMinutes', 'baseServings', 'ingredients', 'instructions', 'notes', 'imagePath',
-          'imageCardPath', 'imageThumbPath', 'imageAlt', 'aiImported', 'authorUid', 'authorName', 'createdAt', 'updatedAt', 'schemaVersion'
+          'imageCardPath', 'imageThumbPath', 'imageAlt', 'aiImported', 'authorUid', 'createdAt', 'updatedAt', 'schemaVersion'
         ])
         && data.id == recipeId
         && data.title is string && data.title.size() > 0 && data.title.size() <= 160
@@ -80,8 +100,7 @@ service cloud.firestore {
         && (!('imagePath' in data) || (data.imagePath is string && data.imagePath.size() <= 500))
         && (!('imageCardPath' in data) || (data.imageCardPath is string && data.imageCardPath.size() <= 500))
         && (!('imageThumbPath' in data) || (data.imageThumbPath is string && data.imageThumbPath.size() <= 500))
-        && (!('imageAlt' in data) || (data.imageAlt is string && data.imageAlt.size() <= 250))
-        && (!('authorName' in data) || (data.authorName is string && data.authorName.size() <= 120));
+        && (!('imageAlt' in data) || (data.imageAlt is string && data.imageAlt.size() <= 250));
     }
 
     match /recipes/{recipeId} {
@@ -96,8 +115,8 @@ service cloud.firestore {
       allow update: if isAllowedFamilyUser()
         && (resource.data.authorUid == request.auth.uid || isAdmin())
         && validRecipe(request.resource.data, recipeId)
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['aiImported', 'authorName'])
-        && request.resource.data.authorUid == resource.data.authorUid
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['aiImported', 'authorUid'])
+          || validTransfer(request.resource.data))
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.updatedAt == request.time;
       allow delete: if isAllowedFamilyUser() && (resource.data.authorUid == request.auth.uid || isAdmin());

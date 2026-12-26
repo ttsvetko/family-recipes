@@ -37,7 +37,7 @@ Firestore Rules проверяват типовете на полетата, р�
 
 При вход приложението проверява дали сървърът разрешава четене на `users/{uid}/permissions/admin`. Не е нужно да създавате този документ. При отказ или неуспешна проверка на ролята одобреният потребител запазва обичайните си права.
 
-При първо внедряване публикувайте и двата набора правила с `npx firebase deploy --only firestore:rules,storage --project family-recipes-8bbd3` преди приложението. Съществуващите рецепти не изискват миграция.
+При първо внедряване публикувайте и двата набора правила с `npx firebase deploy --only firestore:rules,storage --project family-recipes-8bbd3` преди приложението. За стари рецепти с поле `authorName` изпълнете миграцията по-долу.
 
 ## Офлайн и PWA
 
@@ -80,3 +80,36 @@ HTTP 503). След възстановяване на връзката тест�
 3. Инсталирайте [Trigger Email from Firestore](https://firebase.google.com/docs/extensions/official/firestore-send-email) в същия проект и база. Задайте SMTP и адрес на подателя, Email documents collection = `betaRequests`, Users collection = `mailRecipients`. Оставете автоматичното изтриване на заявки изключено. Проверете условията за таксуване преди инсталиране.
 4. Публикувайте правилата с `firebase deploy --only firestore:rules --project family-recipes-8bbd3`. Тествайте с неодобрен Google профил. Проверете документа `betaRequests/{uid}` и полето `delivery.state` за резултата от доставката. Без разширението заявките само се записват.
 5. За одобрение добавете имейла с малки букви към съществуващия масив `config/authorizedUsers.emails`. Потребителят може да влезе отново. Заявката сама по себе си не дава права. Запазеният документ предотвратява повторно изпращане от същия профил.
+
+### Попълване на липсващи автори от Google
+
+В Google Cloud Shell отворете проекта и качете файла `tools/backfill-authors.cjs` в домашната директория. Използвайте акаунт с права да чете Firebase Authentication и Firestore и да създава и актуализира документи във Firestore. Скриптът използва Application Default Credentials. Ролята на админ в приложението сама по себе си не дава тези права.
+
+```bash
+cd ~
+deps=$(mktemp -d)
+npm install --prefix "$deps" firebase-admin@14.7.0
+export NODE_PATH="$deps/node_modules"
+node backfill-authors.cjs family-recipes-8bbd3 --preview
+```
+
+За проверка само на профилите изпълнете `node backfill-authors.cjs family-recipes-8bbd3 --profiles`. Полето `incomplete` показва колко документа имат нужда от корекция, а `reasons` показва причините за пропуснатите профили. След запис `verified` отчита повторно прочетените и потвърдени промени.
+
+Проверете броя на липсващите профили в `missing`. За запис изпълнете в същия терминал
+
+```bash
+node backfill-authors.cjs family-recipes-8bbd3 --apply
+```
+
+Скриптът проверява имейлите от `config/authorizedUsers.emails` и създава липсващите `users/{uid}`, попълва липсващи имена и синхронизира имейлите с Authentication. Пропуска блокирани, непотвърдени и липсващи акаунти, както и профили без Google или без име. Режимът `--apply` не променя рецепти. Любимите остават в `users/{uid}/favorites/{recipeId}` и са достъпни само за собственика. Може да се повтори безопасно. След публикуване на правилата и приложението отворете отново „Смени автора“.
+
+### Премахване на имената от публичните рецепти
+
+След попълване на профилите и публикуване на новите правила и приложение проверете броя `withAuthorName` от `--preview`. Старите имена остават публично четими до премахването им. Следната команда изтрива само полето `authorName` от всички рецепти, включително тези без съответстващ профил. Запазва `authorUid`. Админите виждат „Неизвестен автор“ при липсващ профил.
+
+```bash
+node backfill-authors.cjs family-recipes-8bbd3 --remove-recipe-names
+node backfill-authors.cjs family-recipes-8bbd3 --preview
+```
+
+След успешна миграция `withAuthorName` трябва да е 0. Всеки преглед и всяко почистване прочита всички рецепти.

@@ -1,4 +1,4 @@
-import { collection, doc, getDocFromServer, getDocsFromServer, limit, query } from 'firebase/firestore';
+import { collection, setDoc, doc, getDocFromServer, getDocsFromServer, limit, query } from 'firebase/firestore';
 import { getFirebaseFirestore } from '../firebase/firestore.client';
 
 export async function verifyFamilyAccess(uid: string): Promise<boolean> {
@@ -18,4 +18,25 @@ export async function verifyFamilyAccess(uid: string): Promise<boolean> {
   } finally {
     clearTimeout(timer);
   }
+}
+
+export interface AuthorProfile {
+  uid: string;
+  name: string;
+  email: string;
+}
+
+export async function saveProfile(uid: string, name: string, email: string): Promise<void> {
+  const db = getFirebaseFirestore();
+  if (db) await setDoc(doc(db, 'users', uid), { name, email });
+}
+
+export async function listProfiles(): Promise<AuthorProfile[]> {
+  const db = getFirebaseFirestore();
+  if (!db) throw new Error('Firebase не е конфигуриран.');
+  const result = await getDocsFromServer(collection(db, 'users'));
+  return result.docs.map(entry => ({
+    uid: entry.id, name: String(entry.get('name') ?? '').trim(), email: String(entry.get('email') ?? ''),
+  })).filter(profile => profile.email && profile.name && profile.name !== profile.uid)
+    .sort((a, b) => a.name.localeCompare(b.name, 'bg'));
 }

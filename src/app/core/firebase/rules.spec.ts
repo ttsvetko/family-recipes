@@ -9,6 +9,7 @@ import {
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
+  collection, deleteField, getDocs,
   deleteDoc,
   doc,
   getDoc,
@@ -137,7 +138,7 @@ describe('Firestore recipe rules', () => {
     });
     const draft = prepareImport(item, undefined, () => 'ingredient-1');
     if (!draft) throw new Error('Invalid import fixture');
-    const data = createRecipeDocument({ ...draft, authorName: 'Алекс' }, uid, 'recipe-1');
+    const data = createRecipeDocument(draft, uid, 'recipe-1');
     expect(data).not.toHaveProperty('baseServings');
     await assertSucceeds(setDoc(doc(db, 'recipes/recipe-1'), data));
   });
@@ -171,6 +172,37 @@ describe('Firestore recipe rules', () => {
     await assertFails(setDoc(doc(outsiderDb, 'recipes/recipe-1'), recipe('outsider')));
   });
 
+  it('restricts Google profiles and transfers ownership only to allowed members', async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await updateDoc(doc(context.firestore(), 'config/authorizedUsers'), { adminUids: ['admin'] });
+    });
+    const profile = { name: 'Ива', email: allowedEmail };
+    const member = testEnv.authenticatedContext('iva', {
+      ...profile, email_verified: true, firebase: { sign_in_provider: 'google.com', identities: {} },
+    }).firestore();
+    const admin = familyContext('admin').firestore();
+    const owner = familyContext().firestore();
+    const path = 'recipes/recipe-1';
+    await assertFails(setDoc(doc(member, 'users/other'), profile));
+    await assertFails(setDoc(doc(member, 'users/iva'), {...profile, name: 'Друг'}));
+    await assertSucceeds(setDoc(doc(member, 'users/iva'), profile));
+    await assertFails(getDocs(collection(owner, 'users')));
+    await assertSucceeds(getDocs(collection(admin, 'users')));
+    await assertFails(getDoc(doc(testEnv.unauthenticatedContext().firestore(), 'users/iva')));
+    await assertFails(setDoc(doc(owner, path), {...recipe(), authorName: 'Ани'}));
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), path), {...recipe(), authorName: 'Ани'});
+    });
+    const transfer = {authorUid: 'iva', authorName: deleteField(), updatedAt: serverTimestamp()};
+    await assertFails(updateDoc(doc(owner, path), transfer));
+    await assertFails(updateDoc(doc(admin, path), {...transfer, authorUid: 'missing'}));
+    await assertFails(updateDoc(doc(admin, path), {...transfer, authorName: 'Друг'}));
+    await assertSucceeds(updateDoc(doc(admin, path), transfer));
+    const edit = {title: 'Супа', updatedAt: serverTimestamp()};
+    await assertFails(updateDoc(doc(owner, path), edit));
+    await assertSucceeds(updateDoc(doc(member, path), edit));
+  });
+
   it('enforces admin access, attribution, private data and revocation', async () => {
     const configure = (adminUids: string[]) => testEnv.withSecurityRulesDisabled(async context => {
       await updateDoc(doc(context.firestore(), 'config/authorizedUsers'), { adminUids });
@@ -191,7 +223,7 @@ describe('Firestore recipe rules', () => {
     await assertFails(getDoc(doc(db, 'users/family-member/favorites/recipe-1')));
     await assertFails(setDoc(target, recipe()));
     await assertFails(setDoc(target, {...recipe('admin'), aiImported: true}));
-    await assertSucceeds(setDoc(doc(owner, target.path), {...recipe(), authorName: 'Ани'}));
+    await assertSucceeds(setDoc(doc(owner, target.path), recipe()));
     const change = {title: 'Ново име', updatedAt: serverTimestamp()};
     await assertSucceeds(updateDoc(target, change));
     for (const field of [{authorName: 'Друг'}, {authorUid: 'admin'}, {createdAt: serverTimestamp()}, {aiImported: true}]) {

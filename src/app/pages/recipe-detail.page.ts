@@ -1,7 +1,7 @@
 import { FavoriteHeartComponent } from '../shared/recipes/favorite-heart.component';
 import { StepProgress } from '../features/cooking/step-progress';
 import { categoryIcons, categoryLabels } from '../domain/recipes/categories';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Ingredient, Recipe, formatQuantity, scaleAmount } from '../domain/recipes/recipe.model';
 import { RecipeService } from '../data-access/recipes/recipe.service';
@@ -34,6 +34,51 @@ export class RecipeDetailPage implements OnInit {
   readonly auth = inject(AuthService);
   readonly favorites = inject(FavoriteState);
   readonly recipe = signal<Recipe | null>(null);
+  readonly selectedAuthor = signal('');
+  readonly choosingAuthor = signal(false);
+  readonly authorBusy = signal(false);
+  readonly authorError = signal('');
+  readonly candidates = computed(() => {
+    const profiles = this.auth.profiles();
+    return profiles.filter(p => p.uid !== this.recipe()?.authorUid).map(p => ({
+      uid: p.uid,
+      label: profiles.some(other => other.uid !== p.uid && other.name === p.name)
+        ? `${p.name} (${p.email})` : p.name,
+    }));
+  });
+
+  async chooseAuthor(): Promise<void> {
+    if (!this.permissions.isAdmin() || this.authorBusy()) return;
+    this.authorBusy.set(true);
+    this.authorError.set('');
+    try {
+      await this.auth.refreshProfiles();
+      this.selectedAuthor.set('');
+      this.choosingAuthor.set(true);
+    } catch {
+      this.authorError.set('Списъкът с автори не се зареди. Опитайте отново.');
+    } finally {
+      this.authorBusy.set(false);
+    }
+  }
+
+  async changeAuthor(uid: string): Promise<void> {
+    const recipe = this.recipe();
+    if (!recipe || !this.permissions.isAdmin() || this.authorBusy() ||
+        !this.candidates().some(candidate => candidate.uid === uid)) return;
+    this.authorBusy.set(true);
+    this.authorError.set('');
+    try {
+      await this.recipes.transferAuthor(recipe.id, uid);
+      this.recipe.set({ ...recipe, authorUid: uid });
+      this.choosingAuthor.set(false);
+    } catch {
+      this.authorError.set('Авторът не беше сменен. Проверете достъпа на избрания потребител.');
+    } finally {
+      this.authorBusy.set(false);
+    }
+  }
+
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly servings = signal(1);

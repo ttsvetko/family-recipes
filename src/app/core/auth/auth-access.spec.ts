@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   onChange: undefined as ((user: { uid: string; emailVerified: boolean } | null) => Promise<void>) | undefined,
-  admin: vi.fn(), read: vi.fn(), popup: vi.fn(),
+  write: vi.fn().mockResolvedValue(undefined), admin: vi.fn(), read: vi.fn(), popup: vi.fn(),
 }));
 
 vi.mock('../firebase/firebase.client', () => ({ getFirebaseAuth: () => ({}) }));
@@ -14,7 +14,7 @@ vi.mock('firebase/auth', () => ({
 }));
 vi.mock('firebase/firestore', () => ({
   collection: vi.fn(() => ({})), query: vi.fn(() => ({})), limit: vi.fn(() => ({})),
-  doc: vi.fn(), getDocFromServer: mocks.admin,
+  setDoc: mocks.write, doc: vi.fn(), getDocFromServer: mocks.admin,
   getDocsFromServer: mocks.read,
 }));
 
@@ -23,6 +23,18 @@ import { AuthService } from './auth.service';
 describe('server-side family access check', () => {
   beforeEach(() => { mocks.read.mockReset();
     mocks.admin.mockReset().mockRejectedValue({code: 'permission-denied'}); });
+
+  it('saves the Google profile only after family access succeeds', async () => {
+    const auth = new AuthService();
+    const user = {uid: 'iva', emailVerified: true, email: 'iva@example.com',
+      providerData: [{providerId: 'google.com', displayName: 'Ива'}]};
+    mocks.read.mockRejectedValueOnce({code: 'permission-denied'});
+    await mocks.onChange?.(user);
+    expect(mocks.write).not.toHaveBeenCalled();
+    await mocks.onChange?.(user);
+    expect(auth.isAuthorized()).toBe(true);
+    await vi.waitFor(() => expect(mocks.write).toHaveBeenCalledWith(undefined, {name: 'Ива', email: user.email}));
+  });
 
   it('uses a popup on mobile and shares the observer access check', async () => {
     vi.stubGlobal('navigator', {userAgent: 'iPhone'});
