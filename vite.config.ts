@@ -11,6 +11,14 @@ export default defineConfig(({ mode }) => ({
     apply: 'build',
     writeBundle(options, bundle) {
       if (!options.dir) return;
+      const compiled = Object.values(bundle).map(item => item.type === "chunk" ? item.code : "").join("");
+      const prod = "family-recipes-8bbd3";
+      const dev = "family-recipes-dev-8bbd3";
+      const local = "demo-family-recipes";
+      const expected = mode === "production" ? prod : mode === "cloud" ? dev : local;
+      if ([prod, dev, local].some(id => compiled.includes(id) !== (id === expected))) {
+        this.error("Unexpected Firebase project in " + mode + " build");
+      }
       const assets = Object.keys(bundle).filter(file => /\.(js|css|woff2)$/.test(file)).sort();
       const worker = readFileSync('public/sw.js', 'utf8');
       const hash = createHash('sha256').update(worker).update(assets.join('|'));
@@ -47,6 +55,7 @@ export default defineConfig(({ mode }) => ({
           new URL(
             mode === 'demo'
               ? './src/environments/environment.demo.ts'
+              : mode === 'cloud' ? './src/environments/environment.cloud.ts'
               : mode === 'production'
               ? './src/environments/environment.prod.ts'
               : './src/environments/environment.ts',

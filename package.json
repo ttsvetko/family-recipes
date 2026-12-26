@@ -9,6 +9,8 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:cloud": "vite --mode cloud",
+    "build:dev": "vite build --mode cloud --outDir dist-dev",
     "emulators": "firebase emulators:start --only auth,firestore,storage --project demo-family-recipes",
     "seed": "node tools/seed.mjs",
     "dev:demo": "vite --mode demo --host 127.0.0.1 --port 5174 --strictPort",
