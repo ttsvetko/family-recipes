@@ -8,9 +8,11 @@
       }
     </div>
     <mat-card-content class="recipe-card-content">
-      <h3>{{ recipe.title }}</h3>
+      <div class="summary">
+        <h3>{{ recipe.title }}</h3>
+        @if (recipe.description) { <p>{{ recipe.description }}</p> }
+      </div>
       @if (authorLabel(); as label) { <small>{{ label }}</small> }
-      @if (recipe.description) { <p>{{ recipe.description }}</p> }
       <div class="labels">
         <app-category [category]="recipe.category" badge />
         @if (recipe.difficulty) { <span>{{ recipe.difficulty }}</span> }

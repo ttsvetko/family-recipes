@@ -33,6 +33,29 @@ h3 { font:var(--mat-sys-title-medium); font-weight:700; margin:0; }
 .labels {display:flex;align-items:center;gap:.3rem .6rem;flex-wrap:wrap;font-size:.8rem}
 .meta mat-icon { display:none; }
 
+.summary { display:grid; gap:inherit; align-content:start; min-width:0; }
+
+@media (width > 600px) {
+  .recipe-card-content { grid-template-rows:1fr auto auto auto; }
+  small { grid-row:2; overflow-wrap:anywhere; }
+  .labels { grid-row:3; align-content:start; }
+  .meta { grid-row:4; align-content:start; }
+
+  @supports (grid-template-rows:subgrid) {
+    /* Share the cover, summary, author, category and serving rows across cards. */
+    :host, .recipe-card, .recipe-link {
+      display:grid;
+      grid-row:span 5;
+      grid-template-rows:subgrid;
+      row-gap:0;
+    }
+    .recipe-card-content {
+      grid-row:2 / -1;
+      grid-template-rows:subgrid;
+    }
+  }
+}
+
 @media (max-width:600px) {
   .recipe-card { border-radius:1.25rem; }
   .recipe-link {
