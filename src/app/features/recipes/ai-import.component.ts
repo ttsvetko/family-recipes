@@ -1,4 +1,6 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import {RecipeService} from '../../data-access/recipes/recipe.service';
+import {normalizeSearchText} from '../../domain/recipes/recipe.model';
+import { Component, inject, resource, computed, input, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
@@ -26,7 +28,32 @@ export class AiImportComponent {
   readonly error = signal('');
   readonly batch = computed(() => this.session().batch());
 
-  readonly entries = computed(() => this.batch()?.recipes.map(item => ({ item, warnings: reviewWarnings(item) })) ?? []);
+  private readonly recipes=inject(RecipeService);
+  private readonly titles=computed(
+    ()=>this.batch()?.recipes.map((r,i)=>normalizeSearchText(this.session().rows()[i]?.draft?.title ?? r.title)),
+    {equal:(a,b)=>a===b || (!!a && !!b && a.length===b.length && a.every((t,i)=>t===b[i]))}
+  );
+  readonly duplicates=resource({
+    params:this.titles,
+    loader:({params})=>this.recipes.existingTitles(params),
+  });
+  readonly entries = computed(() => {
+    const items=this.batch()?.recipes ?? [];
+    const titles=this.titles() ?? [];
+    const repeated=new Set<string>(),seen=new Set<string>();
+    for(const title of titles){
+      if(seen.has(title))repeated.add(title);
+      seen.add(title);
+    }
+    const existing=this.duplicates.hasValue()?this.duplicates.value():undefined;
+    return items.map((item,i)=>{
+      const warnings=reviewWarnings(item);
+      const key=titles[i]!;
+      if(key && repeated.has(key))warnings.push('Повторено заглавие в този импорт.');
+      if(key && existing?.has(key))warnings.push('В каталога вече има рецепта със същото заглавие.');
+      return {item,warnings};
+    });
+  });
 
   startOver(): void {
     const progress = this.session();

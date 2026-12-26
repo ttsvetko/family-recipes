@@ -23,6 +23,8 @@
   <mat-card appearance="outlined">
     <mat-card-content>
       <h2>{{ total === 0 ? 'Няма извлечени рецепти' : progress.saved() === total ? 'Завършен импорт' : 'Текущ импорт' }}</h2>
+      @if (duplicates.isLoading()) { <p role="status">Проверка за повторени заглавия…</p> }
+      @if (duplicates.error()) { <p role="alert">Каталогът не можа да се провери за повторения.</p> }
       @if (total) {
         <p role="status">Запазени {{ progress.saved() }} от {{ total }} · Чернови {{ progress.drafts() }} · Остават за преглед {{ total - progress.saved() - progress.drafts() }}</p>
         <mat-progress-bar mode="determinate" [value]="100 * progress.saved() / total" aria-label="Запазени рецепти" />
@@ -32,7 +34,7 @@
           <button type="button" mat-flat-button (click)="progress.resumed.set(true)">{{ progress.saved() === total ? 'Виж резултатите' : 'Продължи импорта' }}</button>
         }
         @if (progress.resumed() && total > 1 && progress.saved() < total) {
-          <button type="button" mat-flat-button [disabled]="progress.busy()" (click)="importAll.emit()">
+          <button type="button" mat-flat-button [disabled]="progress.busy() || duplicates.isLoading()" (click)="importAll.emit()">
             <mat-icon fontSet="material-symbols-outlined">playlist_add_check</mat-icon>
             {{ progress.busy() ? 'Импортиране…' : progress.saved() ? 'Импортирай останалите' : 'Импортирай всички' }}
           </button>

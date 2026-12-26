@@ -82,6 +82,19 @@ export class RecipeService {
     return this.createWithId(draft, authorUid);
   }
 
+  async existingTitles(titles: string[]) {
+    const db=getFirebaseFirestore();
+    if(!db)return new Set<string>();
+    const matches=new Set<string>();
+    const unique=[...new Set(titles.filter(Boolean))];
+    for(let i=0;i<unique.length;i+=30){
+      const result=await getDocs(query(collection(db,'recipes'),where('normalizedTitle','in',unique.slice(i,i+30))));
+      if(result.metadata.fromCache)throw Error('Offline');
+      for(const row of result.docs)matches.add(row.get('normalizedTitle'));
+    }
+    return matches;
+  }
+
   newId(): string {
     const firestore = getFirebaseFirestore();
     if (!firestore) throw new Error('Firebase не е конфигуриран за тази среда.');
