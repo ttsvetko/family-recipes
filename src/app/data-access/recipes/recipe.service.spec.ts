@@ -14,6 +14,7 @@ vi.mock('firebase/firestore', () => ({
   startAfter: (last: { index: number }) => ({ offset: last.index + 1 }),
   query: (...args: unknown[]) => Object.assign({ offset: 0 }, ...args),
   getDocs: read,
+  where: vi.fn(), getCountFromServer:vi.fn(async()=>({data:()=>({count:1})})),
 }));
 
 it('loads only one initial batch and can find an ingredient beyond recipe 1000', async () => {
@@ -63,4 +64,22 @@ it('skips corrupt rows while advancing past the full raw batch',async()=>{
   expect(page.skipped).toBe(24);
   expect(page.cursor).toBe(docs[23]);
   expect((await service.listCatalog(page)).skipped).toBe(25);
+});
+
+it('shares concurrent catalog and category queries and expires counts after five minutes',async()=>{
+  const {getCountFromServer}=await import('firebase/firestore');
+  const service=runInInjectionContext(Injector.create({providers:[{provide:HttpClient,useValue:{}}]}),()=>new RecipeService());
+  read.mockResolvedValueOnce({docs:[],size:0});
+  const first=service.listCatalog();
+  expect(service.listCatalog()).toBe(first);
+  await first;
+  vi.useFakeTimers();
+  try{
+    await Promise.all([service.categoryCounts(),service.categoryCounts()]);
+    await service.categoryCounts();
+    expect(getCountFromServer).toHaveBeenCalledTimes(8);
+    vi.advanceTimersByTime(300001);
+    await service.categoryCounts();
+    expect(getCountFromServer).toHaveBeenCalledTimes(16);
+  }finally{vi.useRealTimers();}
 });

@@ -40,7 +40,23 @@ export class RecipeService {
 
   private cached?: { page: RecipePage; expires: number };
 
-  async categoryCounts(): Promise<Record<string, number>> {
+  private counts?: {value: Promise<Record<string,number>>; expires:number};
+  private requests = new Map<RecipePage|undefined, Promise<RecipePage>>();
+  private invalidate(){
+    this.cached=undefined;
+    this.counts=undefined;
+    this.requests=new Map();
+  }
+
+  categoryCounts(): Promise<Record<string,number>> {
+    if(this.counts && Date.now()<this.counts.expires)return this.counts.value;
+    const value=this.fetchCounts();
+    this.counts={value,expires:Date.now()+300_000};
+    value.catch(()=>{if(this.counts?.value===value)this.counts=undefined;});
+    return value;
+  }
+
+  private async fetchCounts(): Promise<Record<string, number>> {
     if (environment.useMockData) {
       const { recipes } = await this.listCatalog();
       return Object.fromEntries(recipeCategories.map(id => [id, recipes.filter(r => r.category === id).length]));
@@ -54,7 +70,21 @@ export class RecipeService {
     return Object.fromEntries(counts);
   }
 
-  async listCatalog(previous?: RecipePage): Promise<RecipePage> {
+  listCatalog(previous?: RecipePage): Promise<RecipePage> {
+    const requests=this.requests;
+    const active=requests.get(previous);
+    if(active)return active;
+    const request=this.loadPage(previous).then(page=>{
+      if(this.requests===requests && this.cached?.page!==page && (!previous || this.cached?.page===previous)){
+        this.cached={page,expires:Date.now()+60_000};
+      }
+      return page;
+    }).finally(()=>requests.delete(previous));
+    requests.set(previous,request);
+    return request;
+  }
+
+  private async loadPage(previous?: RecipePage): Promise<RecipePage> {
     if (environment.useMockData) return firstValueFrom(this.http.get<RecipePage>('/api/mock/recipes'));
     if (!previous && this.cached && Date.now() < this.cached.expires) return this.cached.page;
     const db = getFirebaseFirestore();
@@ -73,7 +103,6 @@ export class RecipeService {
       recipes: [...(previous?.recipes ?? []), ...valid],
       cursor: snapshot.size > size ? batch.at(-1) : undefined,
     };
-    this.cached = {page, expires: Date.now() + 60_000};
     return page;
   }
 
@@ -117,7 +146,7 @@ export class RecipeService {
     const recipeRef = id ? doc(firestore, 'recipes', id) : doc(collection(firestore, 'recipes'));
     const recipe = createRecipeDocument(draft, authorUid, recipeRef.id);
     await setDoc(recipeRef, recipe);
-    this.cached = undefined;
+    this.invalidate();
     return recipeRef.id;
   }
 
@@ -136,20 +165,20 @@ export class RecipeService {
       updatedAt: serverTimestamp(),
     }));
     await setDoc(recipeRef, next);
-    this.cached = undefined;
+    this.invalidate();
   }
 
   async transferAuthor(id: string, authorUid: string): Promise<void> {
     const db = getFirebaseFirestore();
     if (!db) throw new Error('Firebase не е конфигуриран.');
     await updateDoc(doc(db, 'recipes', id), { authorUid, authorName: deleteField(), updatedAt: serverTimestamp() });
-    this.cached = undefined;
+    this.invalidate();
   }
 
   async delete(id: string): Promise<void> {
     const firestore = getFirebaseFirestore();
     if (!firestore) throw new Error('Firebase не е конфигуриран за тази среда.');
     await deleteDoc(doc(firestore, 'recipes', id));
-    this.cached = undefined;
+    this.invalidate();
   }
 }
