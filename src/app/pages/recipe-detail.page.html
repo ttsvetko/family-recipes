@@ -22,7 +22,7 @@
   @else if (recipe(); as item) {
     <article class="recipe-article">
       <mat-card class="recipe-hero">
-        <app-recipe-cover [priority]="true" [category]="item.category" [path]="item.imagePath" [alt]="item.imageAlt || item.title"/>
+        <app-recipe-cover [priority]="true" [cardPath]="item.imageCardPath" [category]="item.category" [path]="item.imagePath" [alt]="item.imageAlt || item.title"/>
         <mat-card-content>
           <h1 mat-card-title><strong>{{ item.title }}</strong></h1>
           @if (permissions.authorLabel(item); as label) { <p><small>{{ label }}</small></p> }

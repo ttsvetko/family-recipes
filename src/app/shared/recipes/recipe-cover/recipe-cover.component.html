@@ -1,6 +1,6 @@
 @if (url(); as src) {
-  <img [src]="src" [alt]="alt()" [attr.loading]="priority() ? 'eager' : 'lazy'"
-    [attr.fetchpriority]="priority() ? 'high' : 'auto'" (error)="failed()" />
+  <img #photo [attr.srcset]="candidates()" decoding="async" [src]="src" [alt]="alt()" [attr.loading]="priority() ? 'eager' : 'lazy'"
+    [attr.fetchpriority]="priority() ? 'high' : 'auto'" (error)="failed(photo.currentSrc)" />
 } @else {
   <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">{{ icons[category()] }}</mat-icon>
 }
