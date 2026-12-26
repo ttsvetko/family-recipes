@@ -25,6 +25,7 @@
         <app-recipe-cover [priority]="true" [category]="item.category" [path]="item.imagePath" [alt]="item.imageAlt || item.title"/>
         <mat-card-content>
           <h1 mat-card-title><strong>{{ item.title }}</strong></h1>
+          @if (permissions.authorLabel(item); as label) { <p><small>{{ label }}</small></p> }
           @if (item.description) { <p><small>{{ item.description }}</small></p> }
           <div class="facts">
             @if (item.prepMinutes || item.cookMinutes) {

@@ -7,6 +7,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Recipe, RecipeCategory, recipeSchema } from '../domain/recipes/recipe.model';
 import { RecipeService, type RecipePage } from '../data-access/recipes/recipe.service';
 import { RecipeSort, SearchService } from '../features/recipes/search.service';
+import { RecipePermissionsService } from '../core/auth/recipe-permissions.service';
 import { AuthService } from '../core/auth/auth.service';
 import { FavoriteState } from '../data-access/favorites/favorite-state';
 import { MatButtonModule } from '@angular/material/button';
@@ -37,6 +38,7 @@ export class CatalogPage implements OnInit {
   private readonly searchService = inject(SearchService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  readonly permissions = inject(RecipePermissionsService);
   readonly auth = inject(AuthService);
   readonly favorites = inject(FavoriteState);
   readonly favoriteIds = this.favorites.ids;

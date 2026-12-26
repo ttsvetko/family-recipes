@@ -16,6 +16,7 @@ import {RecipeCoverComponent} from '../recipe-cover/recipe-cover.component';
 export class RecipeCardComponent {
  readonly item=input.required<Recipe>();
  readonly params=input<Params>({});
+ readonly authorLabel=input<string | null>(null);
  readonly authorized=input(false);
  readonly favorite=input(false);
  readonly busy=input(false);

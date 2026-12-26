@@ -108,7 +108,7 @@
         }
         <div class="recipe-grid">
           @for (recipe of results().slice(0,visibleCount()); track recipe.id) {
-            <app-recipe-card [item]="recipe" [params]="currentParams()" [authorized]="auth.isAuthorized()"
+            <app-recipe-card [item]="recipe" [authorLabel]="permissions.authorLabel(recipe)" [params]="currentParams()" [authorized]="auth.isAuthorized()"
               [favorite]="isFavorite(recipe.id)" [busy]="favorites.busy(recipe.id)"
               (opened)="remember(recipe.id)" (toggle)="favorites.toggle(recipe.id)" />
           }

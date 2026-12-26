@@ -14,6 +14,12 @@ export class RecipePermissionsService {
   });
   readonly isAdmin = computed(() => this.role() === 'admin');
 
+  authorLabel(recipe: Recipe): string | null {
+    if (!this.isAdmin()) return null;
+    const name = recipe.authorName?.trim();
+    return name && name !== recipe.authorUid ? `Автор: ${name}` : 'Неизвестен автор';
+  }
+
   canCreateRecipe(): boolean {
     return this.role() !== null;
   }

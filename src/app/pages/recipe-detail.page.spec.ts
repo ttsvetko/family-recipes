@@ -24,7 +24,15 @@ it('shows Edit to the author and admins and keeps favorites available', () => {
   fixture.detectChanges();
   expect(edit()).toBeNull();
   expect(element.querySelector('.heart')).not.toBeNull();
+  expect(element.textContent).not.toContain('Семейна кухня');
   currentUser.set({ uid: 'admin' });
   fixture.detectChanges();
   expect(edit()).not.toBeNull();
+  expect(element.textContent).toContain('Автор: Семейна кухня');
+  for (const authorName of [undefined, '  ', 'private-uid']) {
+    instance.recipe.set({ ...mockRecipes[0]!, authorUid: 'private-uid', authorName });
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Неизвестен автор');
+    expect(element.textContent).not.toContain('private-uid');
+  }
 });
