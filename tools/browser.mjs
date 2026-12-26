@@ -200,7 +200,7 @@ try {
  await page.evaluate(async()=> (await navigator.serviceWorker.ready).update());
  const apply=page.getByRole('button',{name:'Обнови',exact:true});
  await page.getByText('По-късно',{exact:true}).click();
- assert.equal(await apply.count(),0);
+ await apply.waitFor({state:'detached'});
  await page.goto(base+'settings');
  await page.getByText('По-късно',{exact:true}).click();
  await page.getByText('Покажи обновяването',{exact:true}).click();
