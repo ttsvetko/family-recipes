@@ -8,7 +8,7 @@ import { ImportWarningsComponent } from './import-warnings.component';
 import { ImportSession } from './import-session';
 import { RouterLink } from '@angular/router';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { aiImportSchema, reviewWarnings } from './ai-import';
+import { newBatchSchema, importByteLimit, reviewWarnings } from './ai-import';
 
 @Component({
   selector: 'app-ai-import',
@@ -49,6 +49,7 @@ export class AiImportComponent {
     input.value = '';
     this.reset('');
     try {
+      if(file.size>importByteLimit){this.error.set('Файлът надвишава 2 MB.');return;}
       this.reset(await file.text());
       this.parse();
     } catch { this.error.set('Файлът не може да бъде прочетен.'); }
@@ -57,7 +58,10 @@ export class AiImportComponent {
   parse(): void {
     this.reset(this.text());
     try {
-      const result = aiImportSchema.safeParse(JSON.parse(this.text()));
+      if(new Blob([this.text()]).size>importByteLimit){this.error.set('Данните надвишават 2 MB.');return;}
+      const raw=JSON.parse(this.text());
+      if(Array.isArray(raw?.recipes) && raw.recipes.length>100){this.error.set('Разделете импорта на групи до 100 рецепти.');return;}
+      const result = newBatchSchema.safeParse(raw);
       if (result.success) this.session().start(result.data);
       else this.error.set('Провери формата на данните в ' + (result.error.issues[0]?.path.join('.') || 'JSON документа'));
     } catch { this.error.set('Невалиден JSON. Постави само JSON обекта.'); }

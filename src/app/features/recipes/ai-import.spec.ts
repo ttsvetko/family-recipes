@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aiImportSchema, canImportAi, reviewWarnings } from './ai-import';
+import { newBatchSchema, aiImportSchema, canImportAi, reviewWarnings } from './ai-import';
 
 const recipe = {
   title: 'Салата', category: 'salads', baseServings: null, tags: [], warnings: ['Липсват порции'],
@@ -52,4 +52,10 @@ describe('import warnings', () => {
     const data = aiImportSchema.parse({ formatVersion: 1, recipes: [item], warnings: [] });
     expect(reviewWarnings(data.recipes[0]!)).toEqual(['Липсват стъпки за приготвяне.', 'Липсва количество за кокоса.']);
   });
+});
+
+it('limits new batches only, keeping earlier progress readable',()=>{
+  const data={formatVersion:1,recipes:Array(101).fill(recipe),warnings:[]};
+  expect(newBatchSchema.safeParse(data).success).toBe(false);
+  expect(aiImportSchema.safeParse(data).success).toBe(true);
 });
