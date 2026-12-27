@@ -25,6 +25,16 @@ service cloud.firestore {
       allow get: if isAllowedFamilyUser() && request.auth.uid == uid && isAdmin();
     }
 
+    match /authorNames/{uid} {
+      allow read: if isAllowedFamilyUser();
+      allow create, update: if isAllowedFamilyUser() && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.resource.data.keys().hasOnly(['name'])
+        && request.resource.data.name == request.auth.token.name
+        && request.resource.data.name is string && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 256;
+    }
+
     match /users/{uid} {
       allow read: if isAllowedFamilyUser() && isAdmin();
       allow create, update: if isAllowedFamilyUser() && request.auth.uid == uid

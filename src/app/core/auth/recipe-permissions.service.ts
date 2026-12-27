@@ -15,7 +15,7 @@ export class RecipePermissionsService {
   readonly isAdmin = computed(() => this.role() === 'admin');
 
   authorLabel(recipe: Recipe): string | null {
-    if (!this.isAdmin()) return null;
+    if (!this.role()) return null;
     const name = this.auth.profiles().find(profile => profile.uid === recipe.authorUid)?.name;
     return name && name !== recipe.authorUid ? `Автор: ${name}` : 'Неизвестен автор';
   }

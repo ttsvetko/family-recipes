@@ -28,15 +28,17 @@ export interface AuthorProfile {
 
 export async function saveProfile(uid: string, name: string, email: string): Promise<void> {
   const db = getFirebaseFirestore();
-  if (db) await setDoc(doc(db, 'users', uid), { name, email });
+  if (!db) return;
+  await setDoc(doc(db, 'users', uid), { name, email });
+  await setDoc(doc(db, 'authorNames', uid), { name });
 }
 
-export async function listProfiles(): Promise<AuthorProfile[]> {
+export async function listProfiles(admin: boolean): Promise<AuthorProfile[]> {
   const db = getFirebaseFirestore();
   if (!db) throw new Error('Firebase не е конфигуриран.');
-  const result = await getDocsFromServer(collection(db, 'users'));
+  const result = await getDocsFromServer(collection(db, admin ? 'users' : 'authorNames'));
   return result.docs.map(entry => ({
     uid: entry.id, name: String(entry.get('name') ?? '').trim(), email: String(entry.get('email') ?? ''),
-  })).filter(profile => profile.email && profile.name && profile.name !== profile.uid)
+  })).filter(profile => (!admin || profile.email) && profile.name && profile.name !== profile.uid)
     .sort((a, b) => a.name.localeCompare(b.name, 'bg'));
 }

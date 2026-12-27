@@ -187,6 +187,13 @@ describe('Firestore recipe rules', () => {
     await assertFails(setDoc(doc(member, 'users/iva'), {...profile, name: 'Друг'}));
     await assertSucceeds(setDoc(doc(member, 'users/iva'), profile));
     await assertFails(getDocs(collection(owner, 'users')));
+    const nameRef = doc(member, 'authorNames/iva');
+    await assertFails(setDoc(nameRef, profile));
+    await assertFails(setDoc(nameRef, {name: 'Друг'}));
+    await assertFails(setDoc(doc(member, 'authorNames/other'), {name: 'Ива'}));
+    await assertSucceeds(setDoc(nameRef, {name: 'Ива'}));
+    await assertSucceeds(getDocs(collection(owner, 'authorNames')));
+    await assertFails(getDocs(collection(testEnv.unauthenticatedContext().firestore(), 'authorNames')));
     await assertSucceeds(getDocs(collection(admin, 'users')));
     await assertFails(getDoc(doc(testEnv.unauthenticatedContext().firestore(), 'users/iva')));
     await assertFails(setDoc(doc(owner, path), {...recipe(), authorName: 'Ани'}));

@@ -20,29 +20,33 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response.ok) void caches.open(CACHE_NAME).then((cache) => cache.put(request, response.clone()));
-          return response;
-        })
-        .catch(async () => (await caches.match(request)) ?? (await caches.match(ROOT)) ?? (await caches.match(ROOT + 'offline.html'))),
-    );
-    return;
-  }
+  const navigation = request.mode === 'navigate';
+  if (!navigation && !url.pathname.startsWith(ROOT + 'assets/') && !APP_SHELL.includes(url.pathname)) return;
 
-  if (url.pathname.startsWith(ROOT + 'assets/') || APP_SHELL.includes(url.pathname)) {
-    event.respondWith(
-      caches.match(request).then((cached) => {
-        const fresh = fetch(request)
-          .then((response) => {
-            if (response.ok) void caches.open(CACHE_NAME).then((cache) => cache.put(request, response.clone()));
-            return response;
-          })
-          .catch(() => cached);
-        return cached ?? fresh;
-      }),
-    );
-  }
+  // Clone before respondWith releases the body to the browser. Keep the
+  // background refresh alive even when a cached response wins.
+  const cached = caches.match(request);
+  const fresh = fetch(request).then(response => ({
+    response,
+    copy: response.ok ? response.clone() : null,
+  }));
+  event.waitUntil(fresh.then(async ({copy}) => {
+    if (copy) await (await caches.open(CACHE_NAME)).put(request, copy);
+  }, () => {}));
+
+  event.respondWith((async () => {
+    if (!navigation) {
+      const hit = await cached;
+      if (hit) return hit;
+    }
+    try {
+      return (await fresh).response;
+    } catch (error) {
+      if (navigation) {
+        const fallback = await cached ?? await caches.match(ROOT) ?? await caches.match(ROOT + 'offline.html');
+        if (fallback) return fallback;
+      }
+      throw error;
+    }
+  })());
 });

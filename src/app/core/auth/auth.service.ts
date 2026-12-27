@@ -100,13 +100,13 @@ export class AuthService {
 
   async refreshProfiles(): Promise<void> {
     const generation = this.authGeneration;
-    if (!this.adminUid()) return;
+    if (!this.isAuthorized()) return;
     const { listProfiles } = await import('./family-access');
-    const profiles = await listProfiles();
+    const profiles = await listProfiles(!!this.adminUid());
     if (generation === this.authGeneration) this.profiles.set(profiles);
   }
 
-  private async syncProfile(user: User, admin: boolean): Promise<void> {
+  private async syncProfile(user: User): Promise<void> {
     const name = user.providerData?.find(provider => provider.providerId === 'google.com')?.displayName
       || user.displayName;
     if (name?.trim() && user.email) {
@@ -115,7 +115,7 @@ export class AuthService {
         console.warn('Името на потребителя не беше записано.');
       });
     }
-    if (admin) await this.refreshProfiles();
+    await this.refreshProfiles();
   }
 
   private async checkAccess(user: User | null): Promise<void> {
@@ -138,7 +138,7 @@ export class AuthService {
         if (generation === this.authGeneration) {
           this.adminUid.set(admin ? user.uid : null);
           this.isAuthorized.set(true);
-          void this.syncProfile(user, admin).catch(() => console.warn('Списъкът с автори не беше зареден.'));
+          void this.syncProfile(user).catch(() => console.warn('Списъкът с автори не беше зареден.'));
         }
       }
     } catch (error: unknown) {

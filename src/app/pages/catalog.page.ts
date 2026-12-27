@@ -62,11 +62,17 @@ export class CatalogPage implements OnInit {
   readonly category = signal<RecipeCategory | ''>('');
   readonly difficulties = recipeSchema.shape.difficulty.unwrap().options;
   readonly difficulty = signal<NonNullable<Recipe['difficulty']> | ''>('');
+  private readonly requestedAuthor = signal('');
+  readonly canFilterAuthor = computed(() => this.scope !== 'mine' && this.auth.isAuthorized());
+  readonly author = computed(() => this.canFilterAuthor()
+    ? this.auth.profiles().find(profile => profile.uid === this.requestedAuthor())
+    : undefined);
   readonly tag = signal('');
   readonly maxMinutes = signal<number | null>(null);
   readonly sort = signal<RecipeSort>('newest');
   readonly currentParams = computed(() => ({
     scope: this.scope === 'all' ? null : this.scope,
+    author: this.canFilterAuthor() ? this.requestedAuthor() || null : null,
     q: this.query() || null,
     category: this.category() || null,
     difficulty: this.difficulty() || null,
@@ -85,6 +91,7 @@ export class CatalogPage implements OnInit {
   });
 
   readonly results = computed(() => this.searchService.searchLoadedRecipes(this.collection(), {
+    authorUid: this.author()?.uid,
     query: this.query(), category: this.category(), difficulty: this.difficulty(),
     tag: this.tag(), maxMinutes: this.maxMinutes(), sort: this.sort(),
   }));
@@ -128,6 +135,7 @@ export class CatalogPage implements OnInit {
     });
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params => {
       this.visibleCount.set(12);
+      this.requestedAuthor.set(params.get('author') ?? '');
       this.query.set(params.get('q') ?? '');
       this.category.set(this.categories.find(option => option.value === params.get('category'))?.value ?? '');
       this.difficulty.set(this.difficulties.find(value => value === params.get('difficulty')) ?? '');
@@ -144,6 +152,7 @@ export class CatalogPage implements OnInit {
     void this.loadRecipes();
   }
 
+  setAuthor(uid: string): void { this.requestedAuthor.set(uid); this.syncFilters(); }
   setQuery(value: string): void { this.query.set(value); this.syncFilters(); }
   setCategory(value: RecipeCategory | ''): void { this.category.set(value); this.syncFilters(); }
   clearCategoryFilter(): void { this.setCategory(''); }
@@ -157,6 +166,7 @@ export class CatalogPage implements OnInit {
   }
 
   clearFilters(): void {
+    this.requestedAuthor.set('');
     this.query.set('');
     this.category.set('');
     this.difficulty.set('');

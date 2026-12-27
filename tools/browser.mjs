@@ -34,8 +34,14 @@ const engine=process.argv[2]??'chromium';
 const browser=await ({chromium,firefox,webkit})[engine].launch({executablePath:process.env.RECIPE_BROWSER_PATH});
 try {
  const context=await browser.newContext({viewport:{width:375,height:812}});
- await context.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
- const page=await context.newPage();
+ // Keep Playwright interception off the service worker's own network requests.
+ // The v3 worker forwards navigations with fetch(request) during rollback.
+ async function newLocalPage(){
+   const tab=await context.newPage();
+   await tab.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
+   return tab;
+ }
+ const page=await newLocalPage();
  page.setDefaultTimeout(12000);
  const failures=[];
  page.on('pageerror',err=>failures.push(err.message));
@@ -88,13 +94,14 @@ try {
      await page.getByRole('alert').waitFor();
      await seconds.fill('2');
      await page.getByText('Задай',{exact:true}).click();
-     assert.equal(await page.getByRole('timer').innerText(),'00:02');
+     await page.getByRole('timer').filter({hasText:/^00:02$/}).waitFor();
      await page.getByText('Старт',{exact:true}).click();
      await page.getByText('Времето изтече!').waitFor();
      await page.getByRole('button',{name:'Промени'}).click();
      await page.getByText('10 мин',{exact:true}).click();
-     assert.equal(await page.getByRole('timer').innerText(),'10:00');
+     await page.getByRole('timer').filter({hasText:/^10:00$/}).waitFor();
      await page.getByText('Следваща →').click();
+     await page.getByText(/Стъпка 2 от/).waitFor();
      await page.reload();
      await page.getByText(/Стъпка 2 от/).waitFor();
      await page.getByRole('timer').filter({hasText:'10:00'}).waitFor();
@@ -114,20 +121,25 @@ try {
  }
  await page.goto(base);
  await page.locator('.shortcuts button').click();
- await page.waitForURL(url=>url.searchParams.get('difficulty')==='Лесна');
- await page.locator('.recipe-card').first().waitFor();
- assert.deepEqual(await page.locator('.recipe-card .labels > span').allTextContents(),Array(4).fill('Лесна'));
+ // Angular updates the URL before the filtered grid has rendered.
+ async function checkDifficulty(level,count){
+   await page.waitForURL(url=>url.searchParams.get('difficulty')===level);
+   await page.getByRole('heading',{name:`Резултати (${count})`,exact:true}).waitFor();
+   assert.deepEqual(await page.locator('.recipe-card .labels > span').allTextContents(),Array(count).fill(level));
+ }
+ await checkDifficulty('Лесна',4);
  await page.reload();
  await page.locator('.shortcuts button[aria-pressed=true]').waitFor();
  await page.locator('.shortcuts button').click();
  await page.waitForURL(base);
+ await page.getByRole('heading',{name:/^Нови рецепти /}).waitFor();
  await page.getByRole('button',{name:'Филтри',exact:true}).click();
  await page.getByRole('combobox',{name:'Трудност'}).click();
  await page.getByRole('option',{name:'Трудна'}).click();
- await page.waitForURL(url=>url.searchParams.get('difficulty')==='Трудна');
- assert.deepEqual(await page.locator('.recipe-card .labels > span').allTextContents(),['Трудна','Трудна']);
+ await checkDifficulty('Трудна',2);
  await page.getByRole('button',{name:'Премахни филтъра за трудност'}).click();
  await page.waitForURL(base);
+ await page.getByRole('heading',{name:/^Нови рецепти /}).waitFor();
  await page.getByRole('button',{name:'Филтри',exact:true}).click();
  const link=page.locator('.recipe-link').nth(5);
  await link.scrollIntoViewIfNeeded();
@@ -197,7 +209,7 @@ try {
  if(engine!=='firefox') await context.setOffline(false);
  const before=await page.evaluate(()=>localStorage.getItem('family-recipes.shopping-list.v1'));
  assert(before?.includes('Моркови'));
- const other=await context.newPage();
+ const other=await newLocalPage();
  other.setDefaultTimeout(10000);
  await other.goto(base+'shopping');
  const product=other.locator('.product input');
@@ -210,16 +222,20 @@ try {
  await page.goto(base+'settings');
  await page.getByText('По-късно',{exact:true}).click();
  await page.getByText('Покажи обновяването',{exact:true}).click();
- await page.locator('main code').waitFor();
- assert.match(await page.locator('main code').innerText(),/^[a-f0-9]{16}$/);
+ await page.locator('main code').filter({hasText:/^[a-f0-9]{16}$/}).waitFor();
  await apply.click();
  await page.locator('aside [role=alert]').waitFor();
  assert.equal(await product.inputValue(),'Лук');
  await product.fill('');
  await Promise.all([page.waitForEvent('load'), other.waitForEvent('load'), apply.click()]);
+ await page.locator('main code').waitFor();
  await other.getByText('Моркови',{exact:true}).waitFor();
  assert.equal(await other.evaluate(()=>localStorage.getItem('family-recipes.shopping-list.v1')),before);
  await other.close();
+ // The legacy worker fetches uncached scripts from the network. Disable page
+ // interception too before switching controllers so Chromium handles the entire
+ // navigation and its subresources through the native service worker pipeline.
+ await page.unrouteAll({behavior:"wait"});
  await page.waitForFunction(async()=> (await caches.keys()).some(name=>name.endsWith(':next')));
  upgrade=false;
  for(const rollback of [true,false]){
@@ -242,9 +258,22 @@ try {
      return names.some(name=>name.startsWith('family-recipes:')&&name.endsWith(':v3')===isOld)
        && !names.some(name=>name.startsWith('family-recipes:')&&name.endsWith(':v3')!==isOld);
    },{scope:base,isOld:rollback},{timeout:30000});
-   console.log('Checking shopping after '+(rollback?'rollback':'upgrade'));
-   await page.goto(base+'shopping',{waitUntil:'domcontentloaded',timeout:30000});
-   await page.getByText('Моркови',{exact:true}).waitFor();
+   const phase=rollback?'rollback':'upgrade';
+   console.log('Checking shopping after '+phase);
+   const scripts=new Map();
+   const recordScript=request=>{
+     if(request.resourceType()==='script') scripts.set(request.url(),request.failure()?.errorText);
+   };
+   page.on('requestfailed',recordScript);
+   try {
+     await page.goto(base+'shopping',{waitUntil:'domcontentloaded',timeout:30000});
+     await page.getByText('Моркови',{exact:true}).waitFor();
+   } catch(error) {
+     if(scripts.size) throw new Error(phase+' failed to load scripts: '+JSON.stringify([...scripts]),{cause:error});
+     throw error;
+   } finally {
+     page.off('requestfailed',recordScript);
+   }
    assert.equal(await page.evaluate(()=>localStorage.getItem('family-recipes.shopping-list.v1')),before);
  }
  console.log('Rollback to v3 and upgrade passed');

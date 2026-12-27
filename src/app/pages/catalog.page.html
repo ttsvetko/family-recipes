@@ -58,6 +58,17 @@
               @for (level of difficulties; track level) { <mat-option [value]="level">{{ level }}</mat-option> }
             </mat-select>
           </mat-form-field>
+          @if (canFilterAuthor()) {
+            <mat-form-field appearance="outline">
+              <mat-label>Автор</mat-label>
+              <mat-select [ngModel]="author()?.uid ?? ''" (ngModelChange)="setAuthor($event)">
+                <mat-option value="">Всички</mat-option>
+                @for (profile of auth.profiles(); track profile.uid) {
+                  <mat-option [value]="profile.uid">{{ profile.name }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          }
           <mat-form-field appearance="outline"><mat-label>Таг</mat-label><input matInput type="search" [ngModel]="tag()" (ngModelChange)="setTag($event)" placeholder="например постно" /></mat-form-field>
           <mat-form-field appearance="outline"><mat-label>До (минути)</mat-label><input matInput type="number" min="1" [ngModel]="maxMinutes()" (ngModelChange)="setMaxMinutes($event)" /></mat-form-field>
           <mat-form-field appearance="outline"><mat-label>Подреждане</mat-label><mat-select [ngModel]="sort()" (ngModelChange)="setSort($event)"><mat-option value="newest">Най-нови</mat-option><mat-option value="oldest">Най-стари</mat-option><mat-option value="title-asc">Име А–Я</mat-option><mat-option value="title-desc">Име Я–А</mat-option></mat-select></mat-form-field>
@@ -67,6 +78,11 @@
     } @error { <p role="alert">Филтърът не се зареди. Презаредете страницата.</p> }
     <div class="results">
     <ng-content select=".shortcuts" />
+    @if (author(); as selected) {
+      <button mat-button type="button" (click)="setAuthor('')" aria-label="Премахни филтъра за автор">
+        <mat-icon fontSet="material-symbols-outlined">close</mat-icon>Автор: {{ selected.name }}
+      </button>
+    }
     @if (difficulty(); as level) {
       <button mat-button type="button" (click)="setDifficulty('')" aria-label="Премахни филтъра за трудност">
         <mat-icon fontSet="material-symbols-outlined">close</mat-icon>Трудност: {{ level }}
@@ -85,7 +101,7 @@
         </mat-chip-set>
       }
     } @error { <p role="alert">Филтърът не се зареди. Презаредете страницата.</p> }
-    @if (scope === 'all' && !query() && !category() && !difficulty() && !tag() && !maxMinutes() && !filtersExpanded()) {
+    @if (scope === 'all' && !query() && !category() && !difficulty() && !author() && !tag() && !maxMinutes() && !filtersExpanded()) {
       <ng-content select=".preview" />
     }
     @if (favorites.error(); as warning) {
@@ -128,7 +144,7 @@
         </div>
       } @else {
         @if (scope === 'all') {
-          <h2>{{ sort() === 'newest' && !query() && !category() && !difficulty() && !tag() && !maxMinutes() ? 'Нови рецепти' : 'Резултати' }} ({{results().length}}{{isPartial() ? '+' : ''}})</h2>
+          <h2>{{ sort() === 'newest' && !query() && !category() && !difficulty() && !author() && !tag() && !maxMinutes() ? 'Нови рецепти' : 'Резултати' }} ({{results().length}}{{isPartial() ? '+' : ''}})</h2>
         } @else {
           <h2 class="collection-count"><span>{{ results().length }}{{isPartial() ? '+' : ''}} {{ results().length === 1 ? 'рецепта' : 'рецепти' }}</span></h2>
         }

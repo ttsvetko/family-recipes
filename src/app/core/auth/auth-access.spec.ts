@@ -21,7 +21,7 @@ vi.mock('firebase/firestore', () => ({
 import { AuthService } from './auth.service';
 
 describe('server-side family access check', () => {
-  beforeEach(() => { mocks.read.mockReset();
+  beforeEach(() => { mocks.read.mockReset().mockResolvedValue({docs: []});
     mocks.admin.mockReset().mockRejectedValue({code: 'permission-denied'}); });
 
   it('saves the Google profile only after family access succeeds', async () => {
@@ -47,7 +47,7 @@ describe('server-side family access check', () => {
       });
       await auth.signInWithGoogle();
       expect(auth.isAuthorized()).toBe(true);
-      expect(mocks.read).toHaveBeenCalledOnce();
+      await vi.waitFor(() => expect(mocks.read).toHaveBeenCalledTimes(2));
       mocks.popup.mockRejectedValueOnce({code:'auth/popup-blocked'});
       await auth.signInWithGoogle();
       expect(auth.authError()).toContain('изскачащите');
@@ -65,11 +65,14 @@ describe('server-side family access check', () => {
   });
 
   it('authorizes a verified user after the server permits their favorites query', async () => {
-    mocks.read.mockResolvedValue({});
+    mocks.read.mockResolvedValueOnce({}).mockResolvedValueOnce({
+      docs: [{id: 'iva', get: (key: string) => key === 'name' ? 'Ива' : undefined}],
+    });
     const auth = new AuthService();
     await mocks.onChange?.({ uid: 'member', emailVerified: true });
     expect(auth.isAuthorized()).toBe(true);
     expect(auth.isLoading()).toBe(false);
+    await vi.waitFor(() => expect(auth.profiles()).toEqual([{uid: 'iva', name: 'Ива', email: ''}]));
   });
 
   it('clears admin access on account changes and falls back to user on probe failure', async () => {

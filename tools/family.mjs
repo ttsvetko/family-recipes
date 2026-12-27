@@ -35,6 +35,7 @@ function transform(code,id){
     if(id.endsWith('/app.config.ts'))return "import {AuthService} from './core/auth/auth.service';\n"+code.replace('providers: [',`providers: [
       {provide:AuthService,useValue:{
         currentUser:()=>({uid:'chef',displayName:'Chef',email:'chef@example.com'}),
+        profiles:()=>[{uid:'chef',name:'Chef'},{uid:'other',name:'Ива'}],
         adminUid:()=>null,isAuthenticated:()=>true,isAuthorized:()=>true,isLoading:()=>false,waitUntilReady:async()=>{}
       }},`);
 }
@@ -70,7 +71,9 @@ try {
  await title.fill('Тестова супа');
  await page.waitForFunction(()=>Object.keys(localStorage).some(k=>k.includes('recipe-draft')&&localStorage.getItem(k).includes('Тестова супа')));
  await page.reload();
- await page.getByText('Възстанови',{exact:true}).click();
+ const restore=page.getByText('Възстанови',{exact:true});
+ await restore.click();
+ await restore.waitFor({state:'detached'});
  assert.equal(await title.inputValue(),'Тестова супа');
  await upload('public/food/soups.webp');
  await page.locator('textarea[formcontrolname=instruction]').first().fill('Смесете продуктите.');
@@ -82,6 +85,7 @@ try {
  await title.fill('Редактирана супа');
  await page.locator('button[type=submit]').click();
  await page.getByRole('heading',{name:'Редактирана супа'}).waitFor();
+ await page.getByText('Автор: Chef',{exact:true}).waitFor();
  await page.locator('.recipe-hero img[src*="9199"]').waitFor();
  if(process.env.RECIPE_CAPTURES){
    await page.setViewportSize({width:375,height:812});
@@ -113,6 +117,15 @@ try {
    await page.setViewportSize({width:1280,height:720});
  }
  await page.goto(origin+'/');
+ await page.locator('.recipe-card').getByText('Автор: Chef',{exact:true}).waitFor();
+ await page.getByRole('combobox',{name:'Автор'}).click();
+ await page.getByRole('option',{name:'Ива'}).click();
+ await page.waitForURL(url=>url.searchParams.get('author')==='other');
+ await page.locator('.empty-catalog').waitFor();
+ await page.reload();
+ await page.locator('.empty-catalog').waitFor();
+ await page.getByRole('button',{name:'Премахни филтъра за автор'}).click();
+ await page.waitForURL(origin+'/');
  await checkHeart(true,'.recipe-card');
  await page.locator('.recipe-card .heart').click();
  await checkHeart(false,'.recipe-card');

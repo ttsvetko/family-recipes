@@ -26,6 +26,10 @@ it('shows Edit to the author and admins and keeps favorites available', async ()
   fixture.detectChanges();
   expect(edit()).toBeNull();
   expect(element.querySelector('.heart')).not.toBeNull();
+  expect(element.textContent).toContain('Автор: Семейна кухня');
+  expect(element.textContent).not.toContain('Смени автора');
+  currentUser.set({ uid: '' });
+  fixture.detectChanges();
   expect(element.textContent).not.toContain('Семейна кухня');
   currentUser.set({ uid: 'admin' });
   fixture.detectChanges();

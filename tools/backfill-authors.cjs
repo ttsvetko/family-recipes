@@ -9,7 +9,7 @@ async function backfill(db, auth, apply) {
   }
   const allowed = [...new Set(emails)];
   const counts = {
-    allowed: allowed.length, skipped: 0, existing: 0, missing: 0, incomplete: 0,
+    allowed: allowed.length, namesToSync: 0, skipped: 0, existing: 0, missing: 0, incomplete: 0,
     created: 0, repaired: 0, verified: 0,
     reasons: { notFound: 0, noGoogle: 0, disabled: 0, unverified: 0, emailMismatch: 0, noValidName: 0 },
   };
@@ -37,6 +37,12 @@ async function backfill(db, auth, apply) {
         patch.name = name;
       }
       if (snapshot.get('email') !== user.email) patch.email = user.email;
+      const nameRef = db.collection('authorNames').doc(user.uid);
+      const displayName = patch.name ?? saved;
+      if ((await nameRef.get()).get('name') !== displayName) {
+        counts.namesToSync++;
+        if (apply) await nameRef.set({ name: displayName });
+      }
       if (!Object.keys(patch).length) {
         counts.existing++;
         continue;
