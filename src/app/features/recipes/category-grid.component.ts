@@ -15,4 +15,5 @@ export class CategoryGridComponent {
   readonly counts = input<Partial<Record<RecipeCategory, number>>>({});
 
   readonly preview = input(false);
+  readonly previewCount = input(3);
 }

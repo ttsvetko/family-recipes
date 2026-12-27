@@ -64,3 +64,51 @@
 
   small { color: var(--mat-sys-on-surface-variant); }
 }
+
+@media (min-width: 1200px) {
+  :host { --desktop-gutter: 3vw; }
+  .app-toolbar {
+    padding-inline: var(--desktop-gutter);
+    gap: clamp(.4rem, 2vw - 1rem, 1rem);
+    background: var(--card);
+  }
+  .app-toolbar .site-name { font-size: 1.5rem; margin-right: 1rem; }
+  .site-name img { width: 42px; height: 42px; }
+  .desktop-nav { display: flex; align-items: center; gap: clamp(.85rem, 3vw - 1.4rem, 2rem); height: 100%; }
+  .desktop-nav a {
+    display: grid;
+    align-items: center;
+    height: 100%;
+    font: 750 .95rem 'Manrope Variable';
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .desktop-nav a:is(.active, :hover) {
+    color: var(--action);
+    box-shadow: inset 0 -3px var(--brand);
+  }
+  .new-recipe {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: 0 1rem;
+    height: 42px;
+    background: linear-gradient(135deg, #ffa231, #ff721b);
+    color: #281101;
+    border-radius: 2rem;
+    text-decoration: none;
+    font: 800 .92rem 'Manrope Variable';
+    span { font-size: 1.4rem; }
+    &:hover { background: #ffa231; }
+  }
+  .app-toolbar a.active { color: var(--action); }
+  .header-account { flex: none; }
+}
+
+@media (min-width: 1200px) and (max-width: 1350px) {
+  .app-toolbar .site-name { font-size: 1.25rem; margin-right: .25rem; }
+  .site-name img { width: 36px; height: 36px; }
+  .desktop-nav { gap: .75rem; }
+  .desktop-nav a, .new-recipe { font-size: .875rem; }
+  .new-recipe { padding-inline: .75rem; }
+}

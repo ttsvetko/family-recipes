@@ -1,3 +1,5 @@
+import { CatalogHeader } from '../layouts/catalog-header';
+import { NgTemplateOutlet } from '@angular/common';
 import { categoryLabels, categoryOptions } from '../domain/recipes/categories';
 import { RecipeCardComponent } from '../shared/recipes/recipe-card/recipe-card.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -28,11 +30,12 @@ class CatalogReturn {
 @Component({
   selector: 'app-catalog',
   standalone: true,
-  imports: [RecipeCardComponent, FormsModule, RouterLink, MatButtonModule, MatChip, MatChipSet, MatChipRemove, MatChipLeadingIcon, MatFormFieldModule, MatIconModule, MatInputModule, MatSelect, MatOption],
+  imports: [NgTemplateOutlet, RecipeCardComponent, FormsModule, RouterLink, MatButtonModule, MatChip, MatChipSet, MatChipRemove, MatChipLeadingIcon, MatFormFieldModule, MatIconModule, MatInputModule, MatSelect, MatOption],
   templateUrl: './catalog.page.html',
   styleUrl: './catalog.page.scss',
 })
 export class CatalogPage implements OnInit {
+  readonly header = inject(CatalogHeader);
   readonly demoMode = environment.useMockData;
   private readonly recipeService = inject(RecipeService);
   private readonly searchService = inject(SearchService);

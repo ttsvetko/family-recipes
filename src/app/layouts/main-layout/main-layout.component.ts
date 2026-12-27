@@ -1,3 +1,4 @@
+import { CatalogHeader } from '../catalog-header';
 import {menuExpanded,rememberMenu} from '../../core/preferences/menu-preference';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -21,6 +22,10 @@ import { MatToolbarModule } from '@angular/material/toolbar';
   styleUrl: './main-layout.component.scss',
 })
 export class MainLayoutComponent {
+  readonly header = inject(CatalogHeader);
+  readonly desktopLinks = computed(() => this.links().filter(link =>
+    ['/', '/categories', '/favorites', '/mine', '/shopping'].includes(link.path)));
+  readonly moreLinks = computed(() => this.links().filter(link => ['/about', '/import'].includes(link.path)));
   readonly activeOptions = { paths:'exact', queryParams:'ignored', fragment:'ignored', matrixParams:'ignored' } as const;
   readonly router = inject(Router);
   get detail() {

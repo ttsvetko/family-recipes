@@ -137,6 +137,12 @@ try {
  await page.goBack();
  await page.waitForFunction(href=>document.activeElement?.getAttribute('href')===href,href);
  await page.setViewportSize({width:1280,height:850});
+ await page.locator('.desktop-nav a[aria-current="page"]').waitFor();
+ await page.locator('.app-toolbar .new-recipe').waitFor();
+ await page.locator('.app-toolbar a[aria-label="Настройки"]').waitFor();
+ await page.locator('.filters .search-field input').waitFor();
+ await page.locator('mat-sidenav').waitFor({state:"detached"});
+ await page.setViewportSize({width:1024,height:850});
  const iconPositions=()=>page.locator('.rail mat-icon').evaluateAll(icons=>icons.map(icon=>{
    const {x,y,width,height}=icon.getBoundingClientRect();
    return [x,y,width,height];
@@ -227,12 +233,17 @@ try {
      assert.equal(await page.evaluate(()=>document.querySelector('.shopping-page')!==null),true);
      await page.goto(origin+'/outside-scope');
    }
-   await page.waitForFunction(async isOld=>{
+   // Cache cleanup can finish before the new worker finishes activating.
+   // During upgrade the current page is outside the registration scope.
+   await page.waitForFunction(async ({scope,isOld})=>{
+     const registration=await navigator.serviceWorker.getRegistration(scope);
+     if(registration?.active?.state!=='activated' || registration.installing || registration.waiting) return false;
      const names=await caches.keys();
      return names.some(name=>name.startsWith('family-recipes:')&&name.endsWith(':v3')===isOld)
        && !names.some(name=>name.startsWith('family-recipes:')&&name.endsWith(':v3')!==isOld);
-   },rollback);
-   await page.goto(base+'shopping');
+   },{scope:base,isOld:rollback},{timeout:30000});
+   console.log('Checking shopping after '+(rollback?'rollback':'upgrade'));
+   await page.goto(base+'shopping',{waitUntil:'domcontentloaded',timeout:30000});
    await page.getByText('Моркови',{exact:true}).waitFor();
    assert.equal(await page.evaluate(()=>localStorage.getItem('family-recipes.shopping-list.v1')),before);
  }

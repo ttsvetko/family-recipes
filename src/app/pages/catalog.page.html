@@ -2,13 +2,27 @@
   @if (demoMode) { <p class="demo-notice" role="status">Демо · примерни рецепти</p> }
   <section class="catalog" [attr.data-scope]="scope" aria-label="Каталог с рецепти">
     @if (scope === 'all') {
-      <img class="basil" src="dishes/basil.webp" alt="" />
-    }
-    @else {
+      <picture class="garnish">
+        <source media="(min-width: 1200px)" srcset="dishes/chili.webp" />
+        <source media="(min-width: 768px)" srcset="dishes/lemon.webp" />
+        <img src="dishes/basil.webp" alt="" />
+      </picture>
+      <svg class="spices" viewBox="0 0 200 100" aria-hidden="true">
+        <g fill="#493324">
+          <circle cx="142" cy="39" r="3" style="--dx:-115px; --dy:29px; --delay:-.3s"/>
+          <circle cx="155" cy="36" r="2" style="--dx:-74px; --dy:48px; --delay:-.1s"/>
+          <circle cx="132" cy="53" r="2.5" style="--dx:-90px; --dy:21px; --delay:-4s"/>
+          <path fill="#64852c" d="M126 45Q131 35 140 39Q136 48 126 45" style="--dx:-79px; --dy:9px; --delay:-.5s"/>
+          <path fill="#8ca535" d="M144 32Q149 24 155 32Q149 37 144 32" style="--dx:-114px; --dy:8px; --delay:-4.3s"/>
+          <path fill="#bf4119" d="M125 48l6 -2 1 4 -5 2Z" style="--dx:-52px; --dy:18px; --delay:-3.8s"/>
+          <path fill="#cc7929" d="M152 48l5 2 -4 3Z" style="--dx:-106px; --dy:36px; --delay:-4.1s"/>
+        </g>
+      </svg>
+    } @else {
       <span class="collection-art" aria-hidden="true"></span>
     }
     <h1>{{ scope === 'favorites' ? 'Любими рецепти' : scope === 'mine' ? 'Моите рецепти' : 'Какво ще готвим днес?' }}</h1>
-    <div class="search-row">
+    <ng-template #search>
       <div class="search-field">
         <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">search</mat-icon>
         <input #searchInput type="search" aria-label="Търсене на рецепта или съставка" placeholder="Търси рецепта…" [ngModel]="query()" (ngModelChange)="setQuery($event)" />
@@ -19,13 +33,23 @@
           </button>
         }
       </div>
+    </ng-template>
+    @if (!header.desktop()) {
+    <div class="search-row">
+      <ng-container [ngTemplateOutlet]="search" />
       <button type="button" aria-label="Филтри" (click)="toggleFilters()" [attr.aria-expanded]="filtersExpanded()" aria-controls="catalog-filters">
         <mat-icon fontSet="material-symbols-outlined">tune</mat-icon>
       </button>
     </div>
-    @defer (when filtersExpanded()) {
-      @if (filtersExpanded()) {
+    }
+    <div class="catalog-body">
+    @defer (when header.desktop() || filtersExpanded()) {
+      @if (header.desktop() || filtersExpanded()) {
         <div id="catalog-filters" class="filters" aria-label="Допълнителни филтри" role="group">
+          @if (header.desktop()) {
+            <strong><mat-icon fontSet="material-symbols-outlined">tune</mat-icon>Филтри</strong>
+            <ng-container [ngTemplateOutlet]="search" />
+          }
           <mat-form-field appearance="outline"><mat-label>Категория</mat-label><mat-select [ngModel]="category()" (ngModelChange)="setCategory($event)"><mat-option value="">Всички</mat-option>@for (option of categories; track option.value) { <mat-option [value]="option.value">{{ option.label }}</mat-option> }</mat-select></mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>Трудност</mat-label>
@@ -41,6 +65,7 @@
         </div>
       }
     } @error { <p role="alert">Филтърът не се зареди. Презаредете страницата.</p> }
+    <div class="results">
     <ng-content select=".shortcuts" />
     @if (difficulty(); as level) {
       <button mat-button type="button" (click)="setDifficulty('')" aria-label="Премахни филтъра за трудност">
@@ -119,5 +144,7 @@
         }
       }
     }
+    </div>
+    </div>
   </section>
 </main>

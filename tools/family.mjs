@@ -47,7 +47,7 @@ const js=readdirSync(join(outDir,'assets')).filter(n=>n.endsWith('.js')).map(n=>
 assert(js.includes("chef@example.com")&&js.includes(projectId)&&!js.includes('family-recipes-8bbd3'));
 const server=await preview({build:{outDir},preview:{host:'127.0.0.1',port:4190,strictPort:true}});
 const browser=await chromium.launch();
-const page=await browser.newPage();
+const page=await browser.newPage({viewport:{width:1280,height:720}});
 try {
  page.setDefaultTimeout(10000);
  page.on('console',m=>{if(m.type()==='error')console.warn(m.text().slice(0,200))});
@@ -55,7 +55,13 @@ try {
  page.on('dialog',dialog=>dialog.accept());
  await page.route('**/*',route=>[origin,'http://127.0.0.1:8080','http://127.0.0.1:9199'].includes(new URL(route.request().url()).origin)?route.continue():route.abort());
  await page.goto(origin+'/new');
- await page.locator('mat-nav-list a[href="/import"]').waitFor();
+ const more=page.getByRole('button',{name:'Още',exact:true});
+ const menu=page.getByRole('menu');
+ const importLink=menu.locator('a[href="/import"]');
+ await more.click();
+ await importLink.waitFor();
+ await page.keyboard.press('Escape');
+ await menu.waitFor({state:'hidden'});
  const title=page.locator('input[formcontrolname=title]');
  const upload=async file=>{
    await page.locator('input[accept*=webp]').setInputFiles(file);
@@ -136,6 +142,8 @@ try {
  await page.goto(origin+'/import');
  await page.waitForURL(origin+'/');
  await page.locator('.recipe-card').first().waitFor();
- assert.equal(await page.locator('mat-nav-list a[href="/import"]').count(),0);
+ await more.click();
+ await menu.locator('a[href="/about"]').waitFor();
+ assert.equal(await importLink.count(),0);
  console.log('Draft, create, edit, bulk import and revoked access passed');
 }catch(error){console.error((await page.locator('body').innerText()).slice(0,500));throw error;}finally{await browser.close();await server.close();await env.cleanup();}

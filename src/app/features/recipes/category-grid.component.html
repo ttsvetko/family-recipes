@@ -1,5 +1,5 @@
 <div class="categories" [class.preview]="preview()">
-  @for (option of (preview() ? options.slice(0,3) : options); track option.value) {
+  @for (option of (preview() ? options.slice(0, previewCount()) : options); track option.value) {
     <app-category [category]="option.value" [count]="counts()[option.value]" [class.compact]="preview()" />
   }
 </div>

@@ -9,6 +9,6 @@
       </nav>
 <section class="preview">
       <div class="section-title"><h2>Категории</h2><a mat-button routerLink="/categories">Виж всички</a></div>
-      <app-category-grid [preview]="true" />
+      <app-category-grid [preview]="true" [previewCount]="catalog.header.desktop() ? 6 : 3" />
 </section>
 </app-catalog>

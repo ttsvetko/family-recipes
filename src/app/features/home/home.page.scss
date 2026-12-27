@@ -22,3 +22,7 @@ h2{font-weight:800;letter-spacing:-.03em}
   background:var(--squiggle) center / contain no-repeat;
   transform:rotate(-8deg);
 }
+
+@media (min-width: 1200px) {
+  .shortcuts, .section-title { display: none; }
+}

@@ -1,11 +1,40 @@
 <mat-toolbar class="app-toolbar" [class.hidden]="isMobile() && detail">
+  @if (!header.desktop()) {
   <button mat-icon-button class="menu-button" type="button" (click)="toggleMenu()" [attr.aria-label]="menuOpen() ? 'Скрий менюто' : 'Отвори менюто'" aria-controls="main-drawer" [attr.aria-expanded]="menuOpen()"><mat-icon fontSet="material-symbols-outlined" aria-hidden="true">menu</mat-icon></button>
+  }
   <a class="site-name" routerLink="/"><img src="icons/app-192.png" width="30" height="30" alt="" />Рецепти</a>
+  @if (header.desktop()) {
+    <nav class="desktop-nav" aria-label="Основна навигация">
+      @for (link of desktopLinks(); track link.path) {
+        <a [routerLink]="link.path" routerLinkActive="active" [routerLinkActiveOptions]="activeOptions"
+           ariaCurrentWhenActive="page">{{ 'short' in link ? link.short : link.title }}</a>
+      }
+      <button mat-icon-button [matMenuTriggerFor]="more" aria-label="Още">
+        <span aria-hidden="true">•••</span>
+      </button>
+      <mat-menu #more="matMenu">
+        @for (link of moreLinks(); track link.path) {
+          <a mat-menu-item [routerLink]="link.path">
+            <mat-icon fontSet="material-symbols-outlined">{{link.icon}}</mat-icon>{{link.title}}
+          </a>
+        }
+      </mat-menu>
+    </nav>
+  }
   <span class="toolbar-spacer"></span>
+  @if (header.desktop()) {
+    <a class="new-recipe" routerLink="/new">
+      <span aria-hidden="true">+</span> Нова рецепта
+    </a>
+    <a mat-icon-button routerLink="/settings" routerLinkActive="active" ariaCurrentWhenActive="page"
+       aria-label="Настройки" title="Настройки">
+      <mat-icon fontSet="material-symbols-outlined">settings</mat-icon>
+    </a>
+  }
   <div class="header-account">
     @if (auth.currentUser(); as user) {
       @let name = user.displayName || user.email || 'Профил';
-      @if (isMobile()) {
+      @if (isMobile() || header.desktop()) {
         <button mat-icon-button type="button" [matMenuTriggerFor]="accountMenu" [attr.aria-label]="'Профил на ' + name">
           <mat-icon fontSet="material-symbols-outlined">account_circle</mat-icon>
         </button>
@@ -43,6 +72,7 @@
 }
 @if (signOutError()) { <p class="header-error" role="alert">{{ signOutError() }}</p> }
 <mat-sidenav-container autosize class="app-container">
+  @if (!header.desktop()) {
   <mat-sidenav #drawer id="main-drawer" [mode]="isMobile() ? 'over' : 'side'" [class.compact]="!isMobile() && !desktopMenuOpen()" [opened]="!isMobile() || menuOpen()" (openedChange)="onMenuOpenedChange($event)" fixedInViewport [fixedTopGap]="isMobile() ? 56 : 64" role="navigation" aria-label="Основна навигация">
     <mat-nav-list class="rail" aria-label="Меню">
       @for (link of links(); track link.path) {
@@ -55,6 +85,7 @@
       }
     </mat-nav-list>
   </mat-sidenav>
+  }
   <mat-sidenav-content>
     <router-outlet (activate)="scrollToTop()" />
     @if (!editing && !detail && isMobile()) {
